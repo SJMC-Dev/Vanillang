@@ -19,7 +19,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `if`       | 条件语句开头                                     | `if (player.inDimension("minecraft:overworld"))`、`if (num == 1)`                         |
 | `else`     | 表示上一条件不满足                               | `else return 0`、`else if (world.checkBlockState([-11, 63, 2], "minecraft:grass_block"))` |
 | `for`      | 变量循环控制                                     | `for (let i in 0..99)`、`for (let player: Player in players)`                             |
-| `while`    | 条件循环控制                                     | `while (n >= 1)`、`while (players.size() != 3)`、`while (let entity = @n[sort="random"])` |
+| `while`    | 条件循环控制                                     | `while (n >= 1)`、`while (let entity = Entity.fromSelector(@n[sort="random"]))`           |
 | `label`    | 定义循环控制流的标签                             | `label outerLoop`、`label innerLoop`                                                      |
 | `break`    | 跳出当前循环或跳出循环到标签处                   | `break`、`break outerLoop`                                                                |
 | `continue` | 跳出本轮循环迭代                                 | `continue`                                                                                |
@@ -39,7 +39,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 
 | 关键字   | 用途                                 | 示例                                                                 |
 | -------- | ------------------------------------ | -------------------------------------------------------------------- |
-| `byte`   | 表示有符号字节型                     | `let flag: byte = 1B`、`let initial: byte = 'V'`                     |
+| `byte`   | 表示有符号字节型                     | `let flag: byte = 1B`                                                |
 | `ubyte`  | 表示无符号字节型                     | `func setAlpha(alpha: ubyte) -> void`                                |
 | `short`  | 表示有符号短整型                     | `let offset: short = 256s`                                           |
 | `ushort` | 表示无符号短整型                     | `private durability: ushort`                                         |
@@ -60,14 +60,14 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `type`       | 重命名一个类型                                           | `type NamespaceId = String`                                                             |
 | `enum`       | 声明一个枚举类型                                         | `enum Color`、`enum Gamemode`                                                           |
 | `opaque`     | 声明一个不透明类型                                       | `opaque Entity`、`opaque Player extends Entity`                                         |
-| `extends`    | 继承一个基类，或表示泛型必须是一个类的子类               | `class Player extends Entity`、`where T extends Array<T>`                               |
+| `extends`    | 继承一个基类，或表示泛型必须是一个类的子类               | `class Derived extends Base`、`where T extends Array<T>`                                |
 | `implements` | 实现一个或多个接口，或表示泛型必须实现某个接口           | `class Text implements Data`, `where T implements Iterable<T>`                          |
 | `this`       | 指代当前实例对象                                         | `this.id = id`                                                                          |
 | `super`      | 指代上一层基类                                           | `super.getName()`                                                                       |
 | `private`    | 声明私有成员                                             | `private id: String`、`private func stepOnce() -> void`                                 |
 | `protected`  | 声明保护成员                                             | `protected name: String`、`protected func setBaseClassPropertyValue() -> void`          |
 | `public`     | 声明公有成员，可省略                                     | `public func getName() -> String`                                                       |
-| `static`     | 标识一个静态成员                                         | `static gameStatus: String`                                                             |
+| `static`     | 标识一个静态成员                                         | `static gameStatus: String = "gaming"`                                                  |
 | `instanceof` | 判断一个实例是否为某个类或其子类，或为某个接口的实现类   | `if (player instanceof Entity)`                                                         |
 | `final`      | 声明一个类不能被继承                                     | `final class World`                                                                     |
 | `override`   | 标识一个成员函数覆盖了基类的同名函数                     | `override func getName() -> String`                                                     |
@@ -97,6 +97,6 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 
 ## 元数据关键字
 
-| 关键字     | 用途                                                                                                                                                   | 示例                               |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
-| `metadata` | 定义类、变量、函数等的元数据，供编译器识别并影响编译器行为，目前支持的元数据项为 `deprecated`、`experimental`、`nowarnings` 和 `gameversion <version>` | `metadata(deprecated, nowarnings)` |
+| 关键字     | 用途                                                       | 示例                               |
+| ---------- | ---------------------------------------------------------- | ---------------------------------- |
+| `metadata` | 定义类、变量、函数等的元数据，供编译器识别并影响编译器行为 | `metadata(deprecated, nowarnings)` |

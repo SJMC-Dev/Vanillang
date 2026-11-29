@@ -128,7 +128,6 @@ if (表达式) 语句 [else 语句]
 ```
 
 写法和大多数语言一样，需要注意的是条件表达式的类型只能为 `bool`。
-如果条件表达式是 `instanceof` 表达式并且左操作数是局部变量，则 then 分支的语句内变量收窄到右边的类型注解所表示的类型。
 
 示例：
 
@@ -154,7 +153,9 @@ if-let 语句用于解包一个可选类型的值，变量声明的初始化表�
 
 ```vanillang
 if (let entity = Entity.fromSelector(@e[limit=1, type="minecraft:creeper"])) {
-    world.print(entity.getData()["id"])
+    if (let entityData = entity.getData()) {
+        world.print(entityData["id"])
+    }
 }
 ```
 
@@ -205,7 +206,7 @@ switch (局部变量或变量声明) {
 
 ```vanillang
 switch (entity) {
-    case Player when entity.getHealth() == 10 -> {
+    case Player when entity.getHealth().valueOr(0) >= 10 -> {
         world.print("HP is greater than or equals 10", entity)
     }
     default -> {
