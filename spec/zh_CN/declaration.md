@@ -175,15 +175,15 @@ class Foo extends Bar implements Baz, Qux {
         this.a = a
     }
 
-    func setB(b: int) -> void {
+    func setB(b: float) -> void {
         this.b = b
     }
 }
 
-final class Box<T> where T notnone {
+final class Box<T> where T notnone, T hasop ==(T) -> bool {
     value: T
 
-    op ==(other: T) -> bool {
+    op ==(other: Box<T>) -> bool {
         return value == other.value
     }
 }
@@ -455,7 +455,7 @@ FunctionDeclaration ::= RegularFunctionDeclaration | NativeFunctionDeclaration;
 RegularFunctionDeclaration ::= FunctionHeader [GenericConstraint] FunctionBody;
 NativeFunctionDeclaration ::= 'native' FunctionHeader [GenericConstraint];
 FunctionHeader ::= 'func' Identifier ['<' GenericParameterList '>'] '(' [ParameterList] ')' ['->' (Type | 'void')];
-FunctionBody ::= '{' Statement* '};
+FunctionBody ::= '{' Statement* '}';
 ParameterList ::= Parameter (',' Parameter)*;
 Parameter ::= Identifier ':' Type;
 
