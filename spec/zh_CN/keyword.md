@@ -59,6 +59,7 @@ Vanillang 关键字具有特殊用途，不可作用标识符，下面的表格�
 | `interface`  | 声明一个接口                                             | `interface Data`                                                                        |
 | `type`       | 重命名一个类型                                           | `type NamespaceId = String`                                                             |
 | `enum`       | 声明一个枚举类型                                         | `enum Color`、`enum Gamemode`                                                           |
+| `opaque`     | 声明一个不透明类型                                       | `opaque Entity`、`opaque Player extends Entity`                                         |
 | `extends`    | 继承一个基类，或表示泛型必须是一个类的子类               | `class Player extends Entity`、`where T extends Array<T>`                               |
 | `implements` | 实现一个或多个接口，或表示泛型必须实现某个接口           | `class Text implements Data`, `where T implements Iterable<T>`                          |
 | `this`       | 指代当前实例对象                                         | `this.id = id`                                                                          |

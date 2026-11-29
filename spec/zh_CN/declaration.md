@@ -477,7 +477,7 @@ InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] [
 InterfaceBody ::= '{' InterfaceMember* '}';
 InterfaceMember ::= [Metadata] (FunctionHeader | OperatorOverloadingHeader)
 
-EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] [GenericConstraint] EnumBody;
+EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] [GenericConstraint] EnumBody;
 EnumBody ::= '{' (EnumMember | EnumProperty | EnumMethod | EnumOperator)* '}';
 EnumMember ::= [Metadata] Identifier ['(' [EnumAssociatedValueList] ')'];
 EnumAssociatedValueList ::= EnumAssociatedValue (',' EnumAssociatedValue)*;
