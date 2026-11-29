@@ -290,6 +290,7 @@ namespace vnlc {
     class EnumDeclarationNode : public TypeDeclarationNode {
     private:
         std::vector<std::unique_ptr<EnumMemberNode>> members;
+        std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
         std::vector<std::unique_ptr<ValueDeclarationNode>> staticProperties;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
@@ -301,6 +302,7 @@ namespace vnlc {
             AccessModifier accessModifier,
             std::unique_ptr<IdentifierNode>&& name,
             std::vector<std::unique_ptr<EnumMemberNode>>&& members,
+            std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
             std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
@@ -314,6 +316,7 @@ namespace vnlc {
             AccessModifier accessModifier,
             std::unique_ptr<IdentifierNode>&& name,
             std::vector<std::unique_ptr<EnumMemberNode>>&& members,
+            std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
             std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
@@ -325,6 +328,7 @@ namespace vnlc {
         ) noexcept;
 
         [[nodiscard]] const std::vector<std::unique_ptr<EnumMemberNode>>& getMembers() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<TypeAnnotationNode>>& getImplementedInterfaces() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getStaticProperties() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getMethods() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getOperators() const noexcept;

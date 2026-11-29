@@ -1,5 +1,7 @@
 #include "DeclarationNode.hpp"
 #include "metadata/MetadataTerm.hpp"
+#include "type/TypeAnnotationNode.hpp"
+#include <memory>
 
 namespace vnlc {
     DeclarationNode::DeclarationNode(AccessModifier accessModifier, std::unique_ptr<IdentifierNode>&& name, const Token& firstToken, const Token& lastToken) noexcept
@@ -350,6 +352,7 @@ namespace vnlc {
         AccessModifier accessModifier,
         std::unique_ptr<IdentifierNode>&& name,
         std::vector<std::unique_ptr<EnumMemberNode>>&& members,
+        std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
         std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
@@ -360,6 +363,7 @@ namespace vnlc {
     ) noexcept
         : TypeDeclarationNode(std::move(genericParameters), std::move(genericConstraints), accessModifier, std::move(name), firstToken, lastToken),
           members(std::move(members)),
+          implementedInterfaces(std::move(implementedInterfaces)),
           staticProperties(std::move(staticProperties)),
           methods(std::move(methods)),
           operators(std::move(operators)) {}
@@ -368,6 +372,7 @@ namespace vnlc {
         AccessModifier accessModifier,
         std::unique_ptr<IdentifierNode>&& name,
         std::vector<std::unique_ptr<EnumMemberNode>>&& members,
+        std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
         std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
@@ -379,12 +384,17 @@ namespace vnlc {
     ) noexcept
         : TypeDeclarationNode(std::move(genericParameters), std::move(genericConstraints), accessModifier, std::move(name), firstToken, lastToken, std::move(metadataTerms)),
           members(std::move(members)),
+          implementedInterfaces(std::move(implementedInterfaces)),
           staticProperties(std::move(staticProperties)),
           methods(std::move(methods)),
           operators(std::move(operators)) {}
 
     const std::vector<std::unique_ptr<EnumMemberNode>>& EnumDeclarationNode::getMembers() const noexcept {
         return members;
+    }
+
+    const std::vector<std::unique_ptr<TypeAnnotationNode>>& EnumDeclarationNode::getImplementedInterfaces() const noexcept {
+        return implementedInterfaces;
     }
 
     const std::vector<std::unique_ptr<ValueDeclarationNode>>& EnumDeclarationNode::getStaticProperties() const noexcept {
