@@ -113,6 +113,7 @@ const MAX_PLAYERS_ONLINE = 10
 - 可以位于模块顶层、类、接口、枚举和不透明类型中
 - 位于类型上下文中时，也叫方法声明
 - 返回值能被推断时，可以省略
+- 支持默认值参数，必须位于非默认值参数之后
 - 支持泛型参数与泛型约束
 - 可以使用 `native` 修饰符将一个函数的实现声明为原生的，此时不允许包含函数体
 - 接口中的函数声明不能带有实现，也无法使用 `native` 关键字
@@ -131,6 +132,7 @@ native func setTime(time: int) -> void
 
 注：
 
+- 默认值参数的初始化在数据包加载时进行，它们在 `onLoad()` 执行前初始化
 - 签名为 `onLoad()` 的模块顶层函数会在数据包加载后执行，该函数必须返回 `void`，它在所有模块级变量和静态成员初始化完成后执行
 - 签名为 `onTick()` 的模块顶层函数会在每个游戏刻执行，该函数必须返回 `void`
 - 上述两个函数可以在不同模块中声明多次，但语言规范不保证这些同名函数之间的执行顺序，实际应用中强烈建议一个数据包项目只声明单个 `onLoad()` 和 `onTick()`；库项目中不声明这两个函数
@@ -457,7 +459,7 @@ NativeFunctionDeclaration ::= 'native' FunctionHeader [GenericConstraint];
 FunctionHeader ::= 'func' Identifier ['<' GenericParameterList '>'] '(' [ParameterList] ')' ['->' (Type | 'void')];
 FunctionBody ::= '{' Statement* '}';
 ParameterList ::= Parameter (',' Parameter)*;
-Parameter ::= Identifier ':' Type;
+Parameter ::= Identifier ':' Type ['=' Expression];
 
 TypeDeclaration ::= ClassDeclaration | InterfaceDeclaration | EnumDeclaration | OpaqueDeclaration | TypeAliasDeclaration;
 
