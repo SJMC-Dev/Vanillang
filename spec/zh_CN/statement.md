@@ -367,7 +367,7 @@ ControlFlowStatement ::= IfStatement | SwitchStatement | [ 'label' Identifier ] 
 IfStatement ::= 'if' '(' (Expression | VariableDeclaration) ')' Statement [ 'else' Statement ];
 
 SwitchStatement ::= 'switch' '(' (Expression | VariableDeclaration) ')' '{' (SwitchCase '->' Statement)* [ 'default' '->' Statement ] '}';
-SwitchCase ::= ('case' Literal) | ('case' Type [ 'when' Expression ]);
+SwitchCase ::= ('case'  ['+' | '-'] Literal) | ('case' Type [ 'when' Expression ]);
 
 WhileStatement ::= 'while' '(' (Expression | VariableDeclaration) ')' Statement;
 

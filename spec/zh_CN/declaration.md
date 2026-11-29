@@ -450,7 +450,7 @@ ImportPathItem ::= 'self' ['as' Identifier] | ImportPath | '*';
 VariableDeclaration ::= LetPrimary '=' Expression;
 LetPrimary ::= 'let' Identifier [':' Type];
 
-ConstantDeclaration ::= ConstPrimary '=' Literal;
+ConstantDeclaration ::= ConstPrimary '=' ['+' | '-'] Literal;
 ConstPrimary ::= 'const' Identifier [':' Type];
 
 FunctionDeclaration ::= RegularFunctionDeclaration | NativeFunctionDeclaration;
