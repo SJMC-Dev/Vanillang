@@ -84,7 +84,7 @@ a >>>= 2
 
 表达式自身可以单独作为语句，一个独立的表达式语句前面也可以选择加上 `try` 来进行错误或空值传播。
 
-更多信息参考[表达式部分](./expression.md)
+关于表达式的更多信息参考[表达式部分](./expression.md)
 
 示例：
 
@@ -337,7 +337,7 @@ return 0
 
 ## reload 语句
 
-用于重载加载数据包，用法：
+用于重新加载数据包，用法：
 
 ```vanillang
 reload
@@ -368,7 +368,7 @@ IfStatement ::= 'if' '(' (Expression | VariableDeclaration) ')' Statement [ 'els
 SwitchStatement ::= 'switch' '(' (Expression | VariableDeclaration) ')' '{' (SwitchCase '->' Statement)* [ 'default' '->' Statement ] '}';
 SwitchCase ::= ('case' Literal) | ('case' Type [ 'when' Expression ]);
 
-WhileStatement ::= 'while' '(' Expression | VariableDeclaration ')' Statement;
+WhileStatement ::= 'while' '(' (Expression | VariableDeclaration) ')' Statement;
 
 ForStatement ::= 'for' '(' LetPrimary 'in' Expression ')' Statement;
 

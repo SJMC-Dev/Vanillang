@@ -391,7 +391,7 @@ static const MAX_ENTITIES = 20
 - 返回值能被推断时，可以省略
 - 不支持泛型参数与泛型约束
 - 可以使用 `native` 修饰符将实现声明为原生的，此时不允许包含函数体
-- 接口中的函数声明不能带有实现，也无法使用 `native` 关键字
+- 接口中的运算符重载声明不能带有实现，也无法使用 `native` 关键字
 - 带有隐含的 `this` 参数，用户无需也不能显式声明，编译器会为它分配第一个参数位
 - 重写基类运算符或实现接口运算符后，该运算符重载自动多态，子类或实现类型中需要显式使用 `override` 标注
 - 运算符签名由运算符名和参数列表唯一确定
@@ -465,7 +465,7 @@ TypeDeclaration ::= ClassDeclaration | InterfaceDeclaration | EnumDeclaration | 
 
 ClassDeclaration ::= ['final'] 'class' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] [GenericConstraint] ClassBody;
 ClassBody ::= '{' ClassMember* '}';
-ClassMember ::= [Metadata] ['public' | `protected` | 'private'] (Property | Method | Constructor | Operator);
+ClassMember ::= [Metadata] ['public' | 'protected' | 'private'] (Property | Method | Constructor | Operator);
 Property ::= ['static' ['const']] Identifier [':' Type] ['=' Expression];
 Method ::=  ['static' | 'override'] FunctionDeclaration;
 Constructor ::= 'init' '(' [ParameterList] ')' FunctionBody;
@@ -473,11 +473,11 @@ Operator ::=  ['override'] OperatorOverloading;
 OperatorOverloading ::= RegularOperatorOverloading | NativeOperatorOverloading;
 RegularOperatorOverloading ::= OperatorOverloadingHeader FunctionBody;
 NativeOperatorOverloading ::= 'native' OperatorOverloadingHeader;
-OperatorOverloadingHeader ::= `op` OverloadableOperator '(' [ParameterList] ')' ['->' (Type | 'void')];
+OperatorOverloadingHeader ::= 'op' OverloadableOperator '(' [ParameterList] ')' ['->' (Type | 'void')];
 
 InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] [GenericConstraint] InterfaceBody;
 InterfaceBody ::= '{' InterfaceMember* '}';
-InterfaceMember ::= [Metadata] (FunctionHeader | OperatorOverloadingHeader)
+InterfaceMember ::= [Metadata] (FunctionHeader | OperatorOverloadingHeader);
 
 EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] [GenericConstraint] EnumBody;
 EnumBody ::= '{' (EnumMember | EnumProperty | EnumMethod | EnumOperator)* '}';
@@ -486,11 +486,11 @@ EnumAssociatedValueList ::= EnumAssociatedValue (',' EnumAssociatedValue)*;
 EnumAssociatedValue ::= Identifier ':' Type;
 EnumProperty ::= [Metadata] ['public' | 'private'] 'static' ['const'] Identifier [':' Type] ['=' Expression];
 EnumMethod ::= [Metadata] ['public' | 'private'] ['static'] FunctionDeclaration;
-EnumOperator ::= [Metadata] ['public' | 'private'] OperatorOverloading
+EnumOperator ::= [Metadata] ['public' | 'private'] OperatorOverloading;
 
 OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] [GenericConstraint] OpaqueBody;
-OpaqueBody ::= '{' OpaqueMember* '}'
-OpaqueMember ::= [Metadata] ['public' | `protected` | 'private'] (OpaqueMethod | OpaqueOperator);
+OpaqueBody ::= '{' OpaqueMember* '}';
+OpaqueMember ::= [Metadata] ['public' | 'protected' | 'private'] (OpaqueMethod | OpaqueOperator);
 OpaqueMethod ::= ['static' | 'override'] FunctionDeclaration;
 OpaqueOperator ::= ['override'] OperatorOverloading;
 

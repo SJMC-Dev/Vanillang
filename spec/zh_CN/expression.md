@@ -239,7 +239,7 @@ Boolean ::= 'true' | 'false';
 ListLikeLiteral ::= '[' [('B' | 'I' | 'L') ';'] [Expression (',' Expression)*] ']';
 DictLiteral ::= '{' [DictEntry (',' DictEntry)*] '}';
 Selector ::= ('@p' | '@r' | '@a' | '@e' | '@s' | '@n') ['[' SelectorArgumentList ']'];
-ArgumentList ::= (Expression (',' Expression)* ['context' '=' DictLiteral]) | ('context' '=' DictLiteral);
+ArgumentList ::= (Expression (',' Expression)* [',' context' '=' DictLiteral]) | ('context' '=' DictLiteral);
 
 Interpolation ::= '$(' Expression ')';
 DictEntry ::= (GeneralizedIdentifier | StringLiteral) ':' Expression;
