@@ -162,8 +162,8 @@ native func setTime(time: int) -> void
 
 ```vanillang
 class Foo extends Bar implements Baz, Qux {
-    private a: int
-    private b: float
+    private a: int = 0
+    private b: float = 0.0
 
     func getA() -> int {
         return a
@@ -357,7 +357,7 @@ type Box<T> = T
 成员属性声明有以下特性：
 
 - 只能位于类声明和枚举声明（仅限静态属性）中
-- 实例属性不能拥有初始化表达式，必须在构造器中使用赋值语句显式初始化
+- 实例属性如果没有初始化表达式，则必须在构造器中使用赋值语句显式初始化；如果同时具有初始化表达式与构造器赋值初始化，则以构造器赋值初始化为准
 - 静态属性必须拥有初始化表达式，类型已知时可以省略类型注解
 - 静态属性可以是常量，此时要使用 `const` 修饰，初始化表达式只能是编译时可求值的字面量
 - 常量静态成员的类型和使用常量声明语法定义的常量一样，只能是基本类型和 `vanillang.types.String`
