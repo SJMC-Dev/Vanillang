@@ -235,7 +235,7 @@ enum 枚举名[<泛型参数列表>] [implements 接口列表] [where 泛型约�
 - 可以实现一个或多个接口
 - 支持声明枚举成员，它与所在的枚举存在事实上的继承关系，始终是公有的，前面不能有访问修饰符
 - 支持声明实例方法、静态属性、静态方法和运算符重载
-- 实例方法、静态属性和静态方法可以使用和类一样的访问修饰符，访问修饰符应该始终位于声明的最前面
+- 实例方法、静态属性和静态方法可以是 `public` 和 `private` 的，访问修饰符应该始终位于声明的最前面
 - 可以把枚举理解为没有实例属性和构造器的类
 
 这些都是合法的枚举声明：
@@ -481,11 +481,11 @@ InterfaceMember ::= [Metadata] (FunctionHeader | OperatorOverloadingHeader);
 
 EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] [GenericConstraint] EnumBody;
 EnumBody ::= '{' (EnumMember | EnumProperty | EnumMethod | EnumOperator)* '}';
-EnumMember ::= [Metadata] Identifier ['(' [EnumAssociatedValueList] ')'];
+EnumMember ::= [Metadata] Identifier ['(' EnumAssociatedValueList ')'];
 EnumAssociatedValueList ::= EnumAssociatedValue (',' EnumAssociatedValue)*;
 EnumAssociatedValue ::= Identifier ':' Type;
 EnumProperty ::= [Metadata] ['public' | 'private'] 'static' ['const'] Identifier [':' Type] ['=' Expression];
-EnumMethod ::= [Metadata] ['public' | 'private'] ['static'] FunctionDeclaration;
+EnumMethod ::= [Metadata] ['public' | 'private'] ['static' | 'override'] FunctionDeclaration;
 EnumOperator ::= [Metadata] ['public' | 'private'] OperatorOverloading;
 
 OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] [GenericConstraint] OpaqueBody;
