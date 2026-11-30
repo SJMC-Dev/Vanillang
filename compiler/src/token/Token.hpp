@@ -2,7 +2,6 @@
 
 #include <string_view>
 #include <unordered_map>
-#include <vector>
 
 namespace vnlc {
     enum class TokenKind : std::uint8_t {
@@ -54,6 +53,7 @@ namespace vnlc {
         ABSTRACT,
         TYPE,
         ENUM,
+        OPAQUE,
         RECORD,
         EXTENDS,
         IMPLEMENTS,
@@ -210,6 +210,4 @@ namespace vnlc {
         [[nodiscard]] std::size_t getLength() const noexcept;
         [[nodiscard]] std::string_view getValue() const noexcept;
     };
-
-    using Tokens = std::vector<Token>;
 } // namespace vnlc

@@ -46,6 +46,7 @@ namespace vnlc {
         { "abstract", TokenKind::ABSTRACT },
         { "type", TokenKind::TYPE },
         { "enum", TokenKind::ENUM },
+        { "opaque", TokenKind::OPAQUE },
         { "record", TokenKind::RECORD },
         { "extends", TokenKind::EXTENDS },
         { "implements", TokenKind::IMPLEMENTS },
@@ -129,6 +130,7 @@ namespace vnlc {
             matchTokenKind(TokenKind::ABSTRACT);
             matchTokenKind(TokenKind::TYPE);
             matchTokenKind(TokenKind::ENUM);
+            matchTokenKind(TokenKind::OPAQUE);
             matchTokenKind(TokenKind::RECORD);
             matchTokenKind(TokenKind::EXTENDS);
             matchTokenKind(TokenKind::IMPLEMENTS);
