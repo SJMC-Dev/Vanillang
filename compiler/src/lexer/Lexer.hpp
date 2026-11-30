@@ -5,6 +5,21 @@
 #include <string_view>
 
 namespace vnlc {
+    class LexerResult {
+    private:
+        std::vector<Token> tokens;
+
+    public:
+        LexerResult(std::vector<Token>&& tokens);
+
+        LexerResult(const LexerResult&) = delete;
+        LexerResult& operator=(const LexerResult&) = delete;
+        LexerResult(LexerResult&&) noexcept = default;
+        LexerResult& operator=(LexerResult&&) noexcept = default;
+
+        [[nodiscard]] const std::vector<Token>& getTokens() const noexcept;
+    };
+
     enum class LexerMode : std::uint8_t {
         DEFAULT,
         SINGLE_QUOTE_STRING,
@@ -64,6 +79,6 @@ namespace vnlc {
     public:
         explicit Lexer(std::string_view code);
 
-        [[nodiscard]] Tokens scan();
+        [[nodiscard]] std::vector<Token> scan();
     };
 } // namespace vnlc

@@ -6,6 +6,12 @@
 #include <unordered_map>
 
 namespace vnlc {
+    LexerResult::LexerResult(std::vector<Token>&& tokens) : tokens(tokens) {}
+
+    const std::vector<Token>& LexerResult::getTokens() const noexcept {
+        return tokens;
+    }
+
     Lexer::Lexer(std::string_view code) : code(code) {}
 
     char Lexer::peek(std::size_t index) const noexcept {
@@ -761,8 +767,8 @@ namespace vnlc {
         return { TokenKind::LEXICAL_ERROR, value(), lastLine, lastColumn, lastOffset };
     }
 
-    Tokens Lexer::scan() {
-        Tokens tokens{};
+    std::vector<Token> Lexer::scan() {
+        std::vector<Token> tokens{};
 
         while (hasNext()) {
             tokens.emplace_back(next());
