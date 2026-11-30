@@ -1,11 +1,22 @@
 #pragma once
 
-#include "diagnostic/DiagnosticPhase.hpp"
-#include "diagnostic/DiagnosticSeverity.hpp"
 #include <string>
 #include <string_view>
 
 namespace vnlc {
+    enum class DiagnosticSeverity : std::uint8_t {
+        ERROR,
+        WARNING,
+        NOTE,
+    };
+
+    enum class DiagnosticPhase : std::uint8_t {
+        SYNTAX,
+        SEMANTIC,
+        CODEGEN,
+        INTERNAL,
+    };
+
     class Diagnostic {
     private:
         DiagnosticPhase phase;

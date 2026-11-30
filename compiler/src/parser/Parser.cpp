@@ -37,13 +37,13 @@
 #include "ast/typeannotation/PrimitiveTypeAnnotationKind.hpp"
 #include "ast/typeannotation/PrimitiveTypeAnnotationNode.hpp"
 #include "ast/typeannotation/VoidTypeAnnotationNode.hpp"
+#include "enum/Enum.hpp"
 #include "error/IllegalModuleOrPackageNameError.hpp"
 #include "error/SyntaxError.hpp"
 #include "outline/ClassDeclarationOutline.hpp"
 #include "outline/EnumDeclarationOutline.hpp"
 #include "outline/InterfaceDeclarationOutline.hpp"
 #include "outline/TypeAliasDeclarationOutline.hpp"
-#include "parser/ParseResult.hpp"
 #include "token/Token.hpp"
 #include "token/TokenKind.hpp"
 #include "token/TokenKindUtil.hpp"
@@ -64,33 +64,76 @@
 #include <unordered_set>
 
 namespace vnlc {
-    Parser::Parser(Lexer&& lexer, const CollectionResult& collectionResult, std::size_t maxBufferSize)
-        : tokenStream(std::move(lexer), maxBufferSize),
-          collectionResult(collectionResult),
-          importBindings() {}
+    Outline::Outline(std::vector<std::string>&& names, std::unordered_map<std::string, Outline>&& children) : names(std::move(names)), children(std::move(children)) {}
+
+    bool Outline::hasName(const std::string& name) const noexcept {
+        return std::ranges::find(names, name) == names.end();
+    }
+
+    const Outline& Outline::getChildByName(const std::string& name) const noexcept {
+        return children.at(name);
+    }
+
+    ParseResult::ParseResult(std::unique_ptr<ModuleNode>&& moduleNode, std::vector<Diagnostic>&& errors) noexcept : moduleNode(std::move(moduleNode)), errors(std::move(errors)) {}
+
+    const ModuleNode& ParseResult::getModuleNode() const noexcept {
+        return *moduleNode;
+    }
+
+    const std::vector<Diagnostic>& ParseResult::getErrors() const noexcept {
+        return errors;
+    }
+
+    Parser::Parser(std::vector<Token>& tokens) : tokens(std::ref(tokens)), offset(0) {
+        endsWithNewlineOrEof = check(TokenKind::NEWLINE) || check(TokenKind::END_OF_FILE);
+    }
 
     const Token& Parser::peek() const {
-        return tokenStream.peek();
+        return tokens.get()[offset];
+    }
+
+    bool Parser::hasNextToken() const noexcept {
+        return offset < tokens.get().size();
     }
 
     void Parser::advance() {
-        tokenStream.advance();
+        if (hasNextToken()) {
+            offset++;
+
+            if (check(TokenKind::NEWLINE) || check(TokenKind::END_OF_FILE)) {
+                endsWithNewlineOrEof = true;
+
+                while (check(TokenKind::NEWLINE)) {
+                    offset++;
+                }
+            }
+        }
+    }
+
+    void Parser::reset() {
+        offset = 0;
+        endsWithNewlineOrEof = tokens.get()[0].getKind() == TokenKind::NEWLINE || tokens.get()[0].getKind() == TokenKind::END_OF_FILE;
     }
 
     bool Parser::check(TokenKind expectedKind) {
-        return tokenStream.check(expectedKind);
+        return peek().getKind() == expectedKind;
     }
 
     bool Parser::checkGeneralizedIdentifier() {
-        return tokenStream.hasNextToken() && TokenKindUtil::isGeneralizedIdentifier(peek().getKind());
+        return hasNextToken() && TokenKindUtil::isGeneralizedIdentifier(peek().getKind());
     }
 
     bool Parser::checkAny(const std::unordered_set<TokenKind>& expectedKinds) {
-        return tokenStream.hasNextToken() && expectedKinds.contains(peek().getKind());
+        return hasNextToken() && expectedKinds.contains(peek().getKind());
     }
 
     bool Parser::match(TokenKind expectedKind) {
-        return tokenStream.match(expectedKind);
+        if (check(expectedKind)) {
+            advance();
+            return true;
+        }
+
+        return false;
     }
 
     bool Parser::matchAny(const std::unordered_set<TokenKind>& expectedKinds) {
@@ -98,6 +141,7 @@ namespace vnlc {
             advance();
             return true;
         }
+
         return false;
     }
 
@@ -107,12 +151,12 @@ namespace vnlc {
         }
 
         if (check(TokenKind::DOUBLE_RIGHT_ANGLE)) {
-            tokenStream.replaceCurrent(Token(TokenKind::RIGHT_ANGLE, ">", peek().getLine(), peek().getColumn() + 1, peek().getOffset() + 1));
+            tokens.get()[offset] = Token(TokenKind::RIGHT_ANGLE, ">", peek().getLine(), peek().getColumn() + 1, peek().getOffset() + 1);
             return true;
         }
 
         if (check(TokenKind::TRIPLE_RIGHT_ANGLE)) {
-            tokenStream.replaceCurrent(Token(TokenKind::DOUBLE_RIGHT_ANGLE, ">>", peek().getLine(), peek().getColumn() + 1, peek().getOffset() + 1));
+            tokens.get()[offset] = Token(TokenKind::DOUBLE_RIGHT_ANGLE, ">>", peek().getLine(), peek().getColumn() + 1, peek().getOffset() + 1);
             return true;
         }
 
@@ -126,64 +170,6 @@ namespace vnlc {
         Token lastToken = peek();
 
         return std::make_unique<IdentifierNode>(std::move(nameValue), firstToken, lastToken);
-    }
-
-    template <typename PrimitiveKind>
-    std::optional<PrimitiveKind> Parser::getPrimitiveKind(TokenKind kind) {
-        switch (kind) {
-            case TokenKind::BYTE_TYPE:
-                return PrimitiveKind::BYTE;
-            case TokenKind::UBYTE_TYPE:
-                return PrimitiveKind::UNSIGNED_BYTE;
-            case TokenKind::SHORT_TYPE:
-                return PrimitiveKind::SHORT;
-            case TokenKind::USHORT_TYPE:
-                return PrimitiveKind::UNSIGNED_SHORT;
-            case TokenKind::INT_TYPE:
-                return PrimitiveKind::INT;
-            case TokenKind::UINT_TYPE:
-                return PrimitiveKind::UNSIGNED_INT;
-            case TokenKind::LONG_TYPE:
-                return PrimitiveKind::LONG;
-            case TokenKind::ULONG_TYPE:
-                return PrimitiveKind::UNSIGNED_LONG;
-            case TokenKind::FLOAT_TYPE:
-                return PrimitiveKind::FLOAT;
-            case TokenKind::DOUBLE_TYPE:
-                return PrimitiveKind::DOUBLE;
-            case TokenKind::BOOL_TYPE:
-                return PrimitiveKind::BOOLEAN;
-            default:
-                return std::nullopt;
-        }
-    }
-
-    SimpleLiteralExpressionKind Parser::getNumberLiteralKind(std::string_view literal) {
-        std::string lowercaseLiteral(literal);
-        std::ranges::transform(lowercaseLiteral, lowercaseLiteral.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-
-        const bool hexadecimal = lowercaseLiteral.starts_with("0x");
-        const bool nonDecimal = hexadecimal || lowercaseLiteral.starts_with("0o") || (lowercaseLiteral.starts_with("0b") && lowercaseLiteral.length() > 2);
-
-        if (!nonDecimal && lowercaseLiteral.find_first_of(".e") != std::string::npos) {
-            return lowercaseLiteral.ends_with('d') ? SimpleLiteralExpressionKind::DOUBLE : SimpleLiteralExpressionKind::FLOAT;
-        }
-
-        const std::string_view digitsAndSuffix = std::string_view(lowercaseLiteral).substr(nonDecimal ? 2 : 0);
-        const std::size_t suffixStart = digitsAndSuffix.find_first_not_of(hexadecimal ? "0123456789abcdef" : "0123456789");
-        const std::string_view suffix = suffixStart == std::string_view::npos ? "i" : digitsAndSuffix.substr(suffixStart);
-        const bool isUnsigned = suffix.length() == 2 ? suffix.front() == 'u' : nonDecimal;
-
-        switch (suffix.back()) {
-            case 'b':
-                return isUnsigned ? SimpleLiteralExpressionKind::UNSIGNED_BYTE : SimpleLiteralExpressionKind::BYTE;
-            case 's':
-                return isUnsigned ? SimpleLiteralExpressionKind::UNSIGNED_SHORT : SimpleLiteralExpressionKind::SHORT;
-            case 'l':
-                return isUnsigned ? SimpleLiteralExpressionKind::UNSIGNED_LONG : SimpleLiteralExpressionKind::LONG;
-            default:
-                return isUnsigned ? SimpleLiteralExpressionKind::UNSIGNED_INT : SimpleLiteralExpressionKind::INT;
-        }
     }
 
     ParseResult Parser::parse(const Config& config) {
@@ -237,7 +223,7 @@ namespace vnlc {
 
         Token firstToken = peek();
 
-        tokenStream.skipNewlines();
+        skipNewlines();
 
         while (check(TokenKind::IMPORT)) {
             auto result = parseImportDeclaration();
@@ -249,7 +235,7 @@ namespace vnlc {
             const std::string name(alias == nullptr ? target->getName() : alias->getIdentifierString());
             importBindings.emplace(name, std::move(path));
         };
-        const auto collectImportBinding = [&](const auto& self, const ImportDeclarationItem& item, const ImportedItem* parent, std::vector<std::string> path) {
+        const auto collectImportBinding = [&](const auto& self, const ImportDeclarationInfo& item, const ImportedItem* parent, std::vector<std::string> path) {
             const ImportedItem* target = parent;
             if (!item.self) {
                 for (const auto& part : item.namePrefix) {
@@ -319,7 +305,7 @@ namespace vnlc {
 
     TopIdentifierDeclarationParsingResult Parser::parseTopIdentifierDeclaration() {
         bool hasMetadata = false;
-        std::vector<DeclarationItem::MetadataTerm> metadataTerms;
+        DeclarationInfo::MetadataTerms metadataTerms;
 
         enum class AccessModifier : std::uint8_t {
             PUBLIC,
@@ -345,7 +331,7 @@ namespace vnlc {
         if (check(TokenKind::LET)) {
             VariableDeclarationParsingContext context{
                 .position = VariableDeclarationParsingContext::Position::TOP_LEVEL,
-                .accessModifier = static_cast<ValueDeclarationKind::AccessModifier>(accessModifier),
+                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
                 .hasMetadata = hasMetadata,
                 .metadataTerms = std::move(metadataTerms),
             };
@@ -362,16 +348,16 @@ namespace vnlc {
                 .declaration = std::move(result.declaration),
             };
         } else if (check(TokenKind::FUNC) || check(TokenKind::NATIVE)) {
-            FunctionDeclarationKind::Implementation implementation = FunctionDeclarationKind::Implementation::REGULAR;
+            DeclarationInfo::FunctionImplementation implementation = DeclarationInfo::FunctionImplementation::REGULAR;
             if (match(TokenKind::NATIVE)) {
-                implementation = FunctionDeclarationKind::Implementation::NATIVE;
+                implementation = DeclarationInfo::FunctionImplementation::NATIVE;
             }
 
             FunctionDeclarationParsingContext context{
                 .implementation = implementation,
-                .context = FunctionDeclarationKind::Context::TOP_LEVEL,
-                .accessModifier = static_cast<FunctionDeclarationKind::AccessModifier>(accessModifier),
-                .binding = FunctionDeclarationKind::Binding::STATIC,
+                .context = DeclarationInfo::Context::TOP_LEVEL,
+                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
+                .binding = DeclarationInfo::FunctionReceiverKind::STATIC,
                 .hasMetadata = hasMetadata,
                 .metadataTerms = std::move(metadataTerms),
             };
@@ -389,7 +375,7 @@ namespace vnlc {
             };
         } else if (check(TokenKind::CLASS) || check(TokenKind::INTERFACE) || check(TokenKind::ENUM) || check(TokenKind::TYPE) || check(TokenKind::FINAL)) {
             TypeDeclarationParsingContext context{
-                .accessModifier = static_cast<TypeDeclarationKind::AccessModifier>(accessModifier),
+                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
                 .hasMetadata = hasMetadata,
                 .metadataTerms = std::move(metadataTerms),
             };
@@ -435,10 +421,10 @@ namespace vnlc {
     VariableDeclarationParsingResult Parser::parseVariableDeclaration(VariableDeclarationParsingContext context) {
         Token firstToken = peek();
 
-        auto pos = context.position == VariableDeclarationParsingContext::Position::TOP_LEVEL ? ValueDeclarationKind::Context::TOP_LEVEL : ValueDeclarationKind::Context::BLOCK;
+        auto pos = context.position == VariableDeclarationParsingContext::Position::TOP_LEVEL ? DeclarationInfo::Context::TOP_LEVEL : DeclarationInfo::Context::BLOCK;
 
         LetPrimaryParsingContext primaryContext{
-            .kind = ValueDeclarationKind::Kind::LET,
+            .kind = DeclarationInfo::ValueKind::LET,
         };
         auto primaryResult = parseLetPrimary(primaryContext);
 
@@ -487,7 +473,7 @@ namespace vnlc {
         auto signatureResult = parseFunctionHeader();
 
         std::unique_ptr<BlockStatementNode> body; // nullptr if native or declared in an interface
-        if (context.context != FunctionDeclarationKind::Context::INTERFACE && context.implementation == FunctionDeclarationKind::Implementation::REGULAR) {
+        if (context.context != DeclarationInfo::Context::INTERFACE && context.implementation == DeclarationInfo::FunctionImplementation::REGULAR) {
             auto bodyResult = parseFunctionBody();
             body = std::move(bodyResult.body);
         }
@@ -618,7 +604,7 @@ namespace vnlc {
             if (context.hasMetadata) {
                 node = std::make_unique<ValueDeclarationNode>(
                     context.kind,
-                    ValueDeclarationKind::Context::CLASS,
+                    DeclarationInfo::Context::CLASS,
                     context.accessModifier,
                     std::move(name),
                     std::move(typeResult.type),
@@ -630,7 +616,7 @@ namespace vnlc {
             } else {
                 node = std::make_unique<ValueDeclarationNode>(
                     context.kind,
-                    ValueDeclarationKind::Context::CLASS,
+                    DeclarationInfo::Context::CLASS,
                     context.accessModifier,
                     std::move(name),
                     std::move(typeResult.type),
@@ -651,7 +637,7 @@ namespace vnlc {
             if (context.hasMetadata) {
                 node = std::make_unique<ValueDeclarationNode>(
                     context.kind,
-                    ValueDeclarationKind::Context::CLASS,
+                    DeclarationInfo::Context::CLASS,
                     context.accessModifier,
                     std::move(name),
                     std::move(typeResult.type),
@@ -661,16 +647,8 @@ namespace vnlc {
                     std::move(context.metadataTerms)
                 );
             } else {
-                node = std::make_unique<ValueDeclarationNode>(
-                    context.kind,
-                    ValueDeclarationKind::Context::CLASS,
-                    context.accessModifier,
-                    std::move(name),
-                    std::move(typeResult.type),
-                    nullptr,
-                    firstToken,
-                    lastToken
-                );
+                node = std::make_unique<
+                    ValueDeclarationNode>(context.kind, DeclarationInfo::Context::CLASS, context.accessModifier, std::move(name), std::move(typeResult.type), nullptr, firstToken, lastToken);
             }
 
             return PropertyParsingResult{
@@ -683,7 +661,7 @@ namespace vnlc {
         Token firstToken = peek();
 
         bool hasMetadata = false;
-        std::vector<DeclarationItem::MetadataTerm> metadataTerms;
+        DeclarationInfo::MetadataTerms metadataTerms;
         if (check(TokenKind::METADATA)) {
             hasMetadata = true;
             auto metadataResult = parseMetadata();
@@ -705,10 +683,10 @@ namespace vnlc {
             node = std::move(result.declaration);
         } else {
             FunctionDeclarationParsingContext context{
-                .implementation = FunctionDeclarationKind::Implementation::REGULAR,
-                .context = FunctionDeclarationKind::Context::INTERFACE,
-                .accessModifier = FunctionDeclarationKind::AccessModifier::PUBLIC,
-                .binding = FunctionDeclarationKind::Binding::INSTANCE,
+                .implementation = DeclarationInfo::FunctionImplementation::REGULAR,
+                .context = DeclarationInfo::Context::INTERFACE,
+                .accessModifier = DeclarationInfo::AccessModifier::PUBLIC,
+                .binding = DeclarationInfo::FunctionReceiverKind::INSTANCE,
                 .hasMetadata = hasMetadata,
                 .metadataTerms = std::move(metadataTerms),
             };
@@ -739,7 +717,7 @@ namespace vnlc {
             throw SyntaxError("Expected '(' after 'metadata' keyword", peek().getLine(), peek().getColumn());
         }
 
-        std::vector<DeclarationItem::MetadataTerm> metadataTerms;
+        DeclarationInfo::MetadataTerms metadataTerms;
 
         do {
             auto result = parseMetadataTerm();
@@ -914,7 +892,7 @@ namespace vnlc {
         std::unique_ptr<IdentifierNode> name;
         std::unique_ptr<TypeAnnotationNode> baseClass; // nullptr if no base class
         std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
-        std::vector<std::unique_ptr<IdentifierNode>> genericParameterNames;
+        std::vector<std::unique_ptr<IdentifierNode>> genericParameters;
         std::vector<std::unique_ptr<ValueDeclarationNode>> properties;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
         std::vector<std::unique_ptr<ConstructorDeclarationNode>> constructors;
@@ -939,7 +917,7 @@ namespace vnlc {
         if (match(TokenKind::LEFT_ANGLE)) {
 
             auto genericParameterListResult = parseGenericParameterList();
-            genericParameterNames = std::move(genericParameterListResult.parameters);
+            genericParameters = std::move(genericParameterListResult.parameters);
 
             if (!match(TokenKind::RIGHT_ANGLE)) {
                 throw SyntaxError("Expected '>' after generic parameter list", peek().getLine(), peek().getColumn());
@@ -983,7 +961,7 @@ namespace vnlc {
                     std::move(name),
                     std::move(baseClass),
                     std::move(implementedInterfaces),
-                    std::move(genericParameterNames),
+                    std::move(genericParameters),
                     std::move(properties),
                     std::move(methods),
                     std::move(constructors),
@@ -1001,7 +979,7 @@ namespace vnlc {
                     std::move(name),
                     std::move(baseClass),
                     std::move(implementedInterfaces),
-                    std::move(genericParameterNames),
+                    std::move(genericParameters),
                     std::move(properties),
                     std::move(methods),
                     std::move(constructors),
@@ -1015,7 +993,7 @@ namespace vnlc {
 
     InterfaceDeclarationParsingResult Parser::parseInterfaceDeclaration(InterfaceDeclarationParsingContext context) {
         std::unique_ptr<IdentifierNode> name;
-        std::vector<std::unique_ptr<IdentifierNode>> genericParameterNames;
+        std::vector<std::unique_ptr<IdentifierNode>> genericParameters;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
         std::vector<std::unique_ptr<OperatorDeclarationNode>> operators;
 
@@ -1033,7 +1011,7 @@ namespace vnlc {
 
         if (match(TokenKind::LEFT_ANGLE)) {
             auto genericParameterListResult = parseGenericParameterList();
-            genericParameterNames = std::move(genericParameterListResult.parameters);
+            genericParameters = std::move(genericParameterListResult.parameters);
 
             if (!match(TokenKind::RIGHT_ANGLE)) {
                 throw SyntaxError("Expected '>' after generic parameter list", peek().getLine(), peek().getColumn());
@@ -1057,7 +1035,7 @@ namespace vnlc {
                 .declaration = std::make_unique<InterfaceDeclarationNode>(
                     context.accessModifier,
                     std::move(name),
-                    std::move(genericParameterNames),
+                    std::move(genericParameters),
                     std::move(methods),
                     std::move(operators),
                     firstToken,
@@ -1068,15 +1046,15 @@ namespace vnlc {
         } else {
             return InterfaceDeclarationParsingResult{
                 .declaration = std::make_unique<
-                    InterfaceDeclarationNode>(context.accessModifier, std::move(name), std::move(genericParameterNames), std::move(methods), std::move(operators), firstToken, lastToken),
+                    InterfaceDeclarationNode>(context.accessModifier, std::move(name), std::move(genericParameters), std::move(methods), std::move(operators), firstToken, lastToken),
             };
         }
     }
 
     EnumDeclarationParsingResult Parser::parseEnumDeclaration(EnumDeclarationParsingContext context) {
         std::unique_ptr<IdentifierNode> name;
-        std::vector<std::unique_ptr<IdentifierNode>> genericParameterNames;
-        std::vector<std::unique_ptr<EnumMemberDeclarationNode>> memberDeclarations;
+        std::vector<std::unique_ptr<IdentifierNode>> genericParameters;
+        std::vector<std::unique_ptr<EnumMemberNode>> members;
 
         Token firstToken = peek();
 
@@ -1092,7 +1070,7 @@ namespace vnlc {
 
         if (match(TokenKind::LEFT_ANGLE)) {
             auto genericParameterListResult = parseGenericParameterList();
-            genericParameterNames = std::move(genericParameterListResult.parameters);
+            genericParameters = std::move(genericParameterListResult.parameters);
 
             if (!match(TokenKind::RIGHT_ANGLE)) {
                 throw SyntaxError("Expected '>' after generic parameter list", peek().getLine(), peek().getColumn());
@@ -1108,7 +1086,7 @@ namespace vnlc {
                 .declaration = std::make_unique<EnumDeclarationNode>(
                     context.accessModifier,
                     std::move(name),
-                    std::move(genericParameterNames),
+                    std::move(genericParameters),
                     std::move(bodyResult.declarations),
                     firstToken,
                     lastToken,
@@ -1118,14 +1096,14 @@ namespace vnlc {
         } else {
             return EnumDeclarationParsingResult{
                 .declaration =
-                    std::make_unique<EnumDeclarationNode>(context.accessModifier, std::move(name), std::move(genericParameterNames), std::move(bodyResult.declarations), firstToken, lastToken),
+                    std::make_unique<EnumDeclarationNode>(context.accessModifier, std::move(name), std::move(genericParameters), std::move(bodyResult.declarations), firstToken, lastToken),
             };
         }
     }
 
     TypeAliasDeclarationParsingResult Parser::parseTypeAliasDeclaration(TypeAliasDeclarationParsingContext context) {
-        std::unique_ptr<IdentifierNode> aliasName;
-        std::vector<std::unique_ptr<IdentifierNode>> genericParameterNames;
+        std::unique_ptr<IdentifierNode> name;
+        std::vector<std::unique_ptr<IdentifierNode>> genericParameters;
         std::unique_ptr<TypeAnnotationNode> originalType;
 
         Token firstToken = peek();
@@ -1137,12 +1115,12 @@ namespace vnlc {
         if (!check(TokenKind::IDENTIFIER)) {
             throw SyntaxError("Expected type alias name", peek().getLine(), peek().getColumn());
         } else {
-            aliasName = constructCurrentIdentifierNode();
+            name = constructCurrentIdentifierNode();
         }
 
         if (match(TokenKind::LEFT_ANGLE)) {
             auto genericParameterListResult = parseGenericParameterList();
-            genericParameterNames = std::move(genericParameterListResult.parameters);
+            genericParameters = std::move(genericParameterListResult.parameters);
 
             if (!match(TokenKind::RIGHT_ANGLE)) {
                 throw SyntaxError("Expected '>' after generic parameter list", peek().getLine(), peek().getColumn());
@@ -1161,8 +1139,8 @@ namespace vnlc {
             return TypeAliasDeclarationParsingResult{
                 .declaration = std::make_unique<TypeAliasDeclarationNode>(
                     context.accessModifier,
-                    std::move(aliasName),
-                    std::move(genericParameterNames),
+                    std::move(name),
+                    std::move(genericParameters),
                     std::move(typeResult.type),
                     firstToken,
                     lastToken,
@@ -1171,8 +1149,8 @@ namespace vnlc {
             };
         } else {
             return TypeAliasDeclarationParsingResult{
-                .declaration = std::make_unique<
-                    TypeAliasDeclarationNode>(context.accessModifier, std::move(aliasName), std::move(genericParameterNames), std::move(typeResult.type), firstToken, lastToken),
+                .declaration =
+                    std::make_unique<TypeAliasDeclarationNode>(context.accessModifier, std::move(name), std::move(genericParameters), std::move(typeResult.type), firstToken, lastToken),
             };
         }
     }
@@ -1200,7 +1178,7 @@ namespace vnlc {
 
         return MetadataTermParsingResult{
             .term =
-                DeclarationItem::MetadataTerm{
+                DeclarationInfo::MetadataTerm{
                     .key = std::move(key),
                     .value = std::move(value),
                 },
@@ -1257,7 +1235,7 @@ namespace vnlc {
     }
 
     ImportPathParsingResult Parser::parseImportPath() {
-        std::unique_ptr<ImportDeclarationItem> paths;
+        std::unique_ptr<ImportDeclarationInfo> paths;
         std::vector<std::unique_ptr<IdentifierNode>> namePrefix;
 
         while (true) {
@@ -1273,9 +1251,9 @@ namespace vnlc {
                 advance();
 
                 if (match(TokenKind::ASTERISK)) {
-                    paths = std::make_unique<ImportDeclarationItem>(ImportDeclarationItem{
+                    paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
                         .namePrefix = std::move(namePrefix),
-                        .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationItem>>{},
+                        .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
                         .alias = nullptr,
                         .self = false,
                         .wildcard = true,
@@ -1302,9 +1280,9 @@ namespace vnlc {
             } else {
                 std::unique_ptr<IdentifierNode> alias = constructCurrentIdentifierNode();
 
-                paths = std::make_unique<ImportDeclarationItem>(ImportDeclarationItem{
+                paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
                     .namePrefix = std::move(namePrefix),
-                    .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationItem>>{},
+                    .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
                     .alias = std::move(alias),
                     .self = false,
                     .wildcard = false,
@@ -1314,9 +1292,9 @@ namespace vnlc {
 
             auto listResult = parseImportPathList();
 
-            paths = std::make_unique<ImportDeclarationItem>(ImportDeclarationItem{
+            paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
                 .namePrefix = std::move(namePrefix),
-                .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationItem>>(std::move(listResult.paths)),
+                .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>(std::move(listResult.paths)),
                 .alias = nullptr,
                 .self = false,
                 .wildcard = false,
@@ -1326,9 +1304,9 @@ namespace vnlc {
                 throw SyntaxError("Expected '}' after import path list", peek().getLine(), peek().getColumn());
             }
         } else {
-            paths = std::make_unique<ImportDeclarationItem>(ImportDeclarationItem{
+            paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
                 .namePrefix = std::move(namePrefix),
-                .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationItem>>{},
+                .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
                 .alias = nullptr,
                 .self = false,
                 .wildcard = false,
@@ -1410,9 +1388,9 @@ namespace vnlc {
 
         return ParameterParsingResult{
             .declaration = std::make_unique<ValueDeclarationNode>(
-                ValueDeclarationKind::Kind::PARAMETER,
-                ValueDeclarationKind::Context::FUNCTION,
-                ValueDeclarationKind::AccessModifier::PUBLIC,
+                DeclarationInfo::ValueKind::PARAMETER,
+                DeclarationInfo::Context::FUNCTION,
+                DeclarationInfo::AccessModifier::PUBLIC,
                 std::move(name),
                 std::move(type),
                 nullptr,
@@ -1452,7 +1430,7 @@ namespace vnlc {
     }
 
     ImportPathListParsingResult Parser::parseImportPathList() {
-        std::vector<std::unique_ptr<ImportDeclarationItem>> paths;
+        std::vector<std::unique_ptr<ImportDeclarationInfo>> paths;
 
         do {
             auto itemResult = parseImportPathItem();
@@ -1515,14 +1493,14 @@ namespace vnlc {
     }
 
     EnumBodyParsingResult Parser::parseEnumBody() {
-        std::vector<std::unique_ptr<EnumMemberDeclarationNode>> declarations;
+        std::vector<std::unique_ptr<EnumMemberNode>> declarations;
 
         if (!match(TokenKind::LEFT_BRACE)) {
             throw SyntaxError("Expected '{' at the beginning of enum body", peek().getLine(), peek().getColumn());
         }
 
         while (!check(TokenKind::RIGHT_BRACE)) {
-            auto result = parseEnumMemberDeclaration();
+            auto result = parseEnumMember();
             declarations.push_back(std::move(result.declaration));
         }
 
@@ -1551,9 +1529,9 @@ namespace vnlc {
             }
 
             return ImportPathItemParsingResult{
-                .paths = std::make_unique<ImportDeclarationItem>(ImportDeclarationItem{
+                .paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
                     .namePrefix = std::move(namePrefix),
-                    .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationItem>>{},
+                    .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
                     .alias = std::move(alias),
                     .self = true,
                     .wildcard = false,
@@ -1563,9 +1541,9 @@ namespace vnlc {
             namePrefix.emplace_back(constructCurrentIdentifierNode());
 
             return ImportPathItemParsingResult{
-                .paths = std::make_unique<ImportDeclarationItem>(ImportDeclarationItem{
+                .paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
                     .namePrefix = std::move(namePrefix),
-                    .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationItem>>{},
+                    .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
                     .alias = nullptr,
                     .self = false,
                     .wildcard = true,
@@ -1584,7 +1562,7 @@ namespace vnlc {
         Token firstToken = peek();
 
         bool hasMetadata = false;
-        std::vector<DeclarationItem::MetadataTerm> metadataTerms;
+        DeclarationInfo::MetadataTerms metadataTerms;
 
         enum class AccessModifier : std::uint8_t {
             PUBLIC,
@@ -1662,10 +1640,10 @@ namespace vnlc {
         } else if (match(TokenKind::OVERRIDE)) {
             if (check(TokenKind::FUNC)) {
                 FunctionDeclarationParsingContext functionDeclarationContext{
-                    .implementation = FunctionDeclarationKind::Implementation::REGULAR,
-                    .context = FunctionDeclarationKind::Context::CLASS,
-                    .accessModifier = static_cast<FunctionDeclarationKind::AccessModifier>(accessModifier),
-                    .binding = static_cast<FunctionDeclarationKind::Binding>(binding),
+                    .implementation = DeclarationInfo::FunctionImplementation::REGULAR,
+                    .context = DeclarationInfo::Context::CLASS,
+                    .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
+                    .binding = static_cast<DeclarationInfo::FunctionReceiverKind>(binding),
                     .hasMetadata = hasMetadata,
                     .metadataTerms = std::move(metadataTerms),
                 };
@@ -1727,10 +1705,10 @@ namespace vnlc {
                 };
             } else {
                 FunctionDeclarationParsingContext functionDeclarationContext{
-                    .implementation = FunctionDeclarationKind::Implementation::NATIVE,
-                    .context = FunctionDeclarationKind::Context::CLASS,
-                    .accessModifier = static_cast<FunctionDeclarationKind::AccessModifier>(accessModifier),
-                    .binding = static_cast<FunctionDeclarationKind::Binding>(binding),
+                    .implementation = DeclarationInfo::FunctionImplementation::NATIVE,
+                    .context = DeclarationInfo::Context::CLASS,
+                    .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
+                    .binding = static_cast<DeclarationInfo::FunctionReceiverKind>(binding),
                     .hasMetadata = hasMetadata,
                     .metadataTerms = std::move(metadataTerms),
                 };
@@ -1751,10 +1729,10 @@ namespace vnlc {
 
         if (check(TokenKind::FUNC)) {
             FunctionDeclarationParsingContext functionDeclarationContext{
-                .implementation = FunctionDeclarationKind::Implementation::REGULAR,
-                .context = FunctionDeclarationKind::Context::CLASS,
-                .accessModifier = static_cast<FunctionDeclarationKind::AccessModifier>(accessModifier),
-                .binding = static_cast<FunctionDeclarationKind::Binding>(binding),
+                .implementation = DeclarationInfo::FunctionImplementation::REGULAR,
+                .context = DeclarationInfo::Context::CLASS,
+                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
+                .binding = static_cast<DeclarationInfo::FunctionReceiverKind>(binding),
                 .hasMetadata = hasMetadata,
                 .metadataTerms = std::move(metadataTerms),
             };
@@ -1772,8 +1750,8 @@ namespace vnlc {
             };
         } else {
             PropertyParsingContext propertyContext{
-                .kind = binding == Binding::STATIC ? ValueDeclarationKind::Kind::STATIC_PROPERTY : ValueDeclarationKind::Kind::INSTANCE_PROPERTY,
-                .accessModifier = static_cast<ValueDeclarationKind::AccessModifier>(accessModifier),
+                .kind = binding == Binding::STATIC ? DeclarationInfo::ValueKind::STATIC_PROPERTY : DeclarationInfo::ValueKind::INSTANCE_PROPERTY,
+                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
                 .hasMetadata = hasMetadata,
                 .metadataTerms = std::move(metadataTerms),
             };
@@ -1833,11 +1811,11 @@ namespace vnlc {
         }
     }
 
-    EnumMemberDeclarationParsingResult Parser::parseEnumMemberDeclaration() {
+    EnumMemberParsingResult Parser::parseEnumMember() {
         Token firstToken = peek();
 
         bool hasMetadata = false;
-        std::vector<DeclarationItem::MetadataTerm> metadataTerms;
+        DeclarationInfo::MetadataTerms metadataTerms;
         std::unique_ptr<IdentifierNode> name;
         std::vector<std::unique_ptr<ValueDeclarationNode>> associatedValues;
 
@@ -1873,12 +1851,12 @@ namespace vnlc {
         }
 
         if (hasMetadata) {
-            return EnumMemberDeclarationParsingResult{
-                .declaration = std::make_unique<EnumMemberDeclarationNode>(std::move(name), std::move(associatedValues), firstToken, lastToken, std::move(metadataTerms)),
+            return EnumMemberParsingResult{
+                .declaration = std::make_unique<EnumMemberNode>(std::move(name), std::move(associatedValues), firstToken, lastToken, std::move(metadataTerms)),
             };
         } else {
-            return EnumMemberDeclarationParsingResult{
-                .declaration = std::make_unique<EnumMemberDeclarationNode>(std::move(name), std::move(associatedValues), firstToken, lastToken),
+            return EnumMemberParsingResult{
+                .declaration = std::make_unique<EnumMemberNode>(std::move(name), std::move(associatedValues), firstToken, lastToken),
             };
         }
     }
@@ -1919,9 +1897,9 @@ namespace vnlc {
 
         return EnumAssociatedValueParsingResult{
             .declaration = std::make_unique<ValueDeclarationNode>(
-                ValueDeclarationKind::Kind::ENUM_ASSOCIATED_VALUE,
-                ValueDeclarationKind::Context::ENUM_MEMBER,
-                ValueDeclarationKind::AccessModifier::PUBLIC,
+                DeclarationInfo::ValueKind::ENUM_ASSOCIATED_VALUE,
+                DeclarationInfo::Context::ENUM_MEMBER,
+                DeclarationInfo::AccessModifier::PUBLIC,
                 std::move(name),
                 std::move(type),
                 nullptr,
@@ -2530,7 +2508,7 @@ namespace vnlc {
                     } else if (const auto* enumDeclaration = dynamic_cast<const EnumDeclarationOutline*>(declaration.get())) {
                         isTypeDeclaration = enumDeclaration->getName() == identifierName;
                     } else if (const auto* typeAliasDeclaration = dynamic_cast<const TypeAliasDeclarationOutline*>(declaration.get())) {
-                        isTypeDeclaration = typeAliasDeclaration->getAliasName() == identifierName;
+                        isTypeDeclaration = typeAliasDeclaration->getName() == identifierName;
                     }
 
                     if (isTypeDeclaration) {
@@ -2643,6 +2621,34 @@ namespace vnlc {
     }
 
     LiteralParsingResult Parser::parseLiteral() {
+        auto getNumberLiteralTypeKind = [](std::string_view literal) {
+            std::string lowercaseLiteral(literal);
+            std::ranges::transform(lowercaseLiteral, lowercaseLiteral.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+
+            const bool hexadecimal = lowercaseLiteral.starts_with("0x");
+            const bool nonDecimal = hexadecimal || lowercaseLiteral.starts_with("0o") || (lowercaseLiteral.starts_with("0b") && lowercaseLiteral.length() > 2);
+
+            if (!nonDecimal && lowercaseLiteral.find_first_of(".e") != std::string::npos) {
+                return lowercaseLiteral.ends_with('d') ? PrimitiveTypeKind::DOUBLE : PrimitiveTypeKind::FLOAT;
+            }
+
+            const std::string_view digitsAndSuffix = std::string_view(lowercaseLiteral).substr(nonDecimal ? 2 : 0);
+            const std::size_t suffixStart = digitsAndSuffix.find_first_not_of(hexadecimal ? "0123456789abcdef" : "0123456789");
+            const std::string_view suffix = suffixStart == std::string_view::npos ? "si" : digitsAndSuffix.substr(suffixStart);
+            const bool isUnsigned = suffix.length() == 2 ? suffix.front() == 'u' : nonDecimal;
+
+            switch (suffix.back()) {
+                case 'b':
+                    return isUnsigned ? PrimitiveTypeKind::UNSIGNED_BYTE : PrimitiveTypeKind::BYTE;
+                case 's':
+                    return isUnsigned ? PrimitiveTypeKind::UNSIGNED_SHORT : PrimitiveTypeKind::SHORT;
+                case 'l':
+                    return isUnsigned ? PrimitiveTypeKind::UNSIGNED_LONG : PrimitiveTypeKind::LONG;
+                default:
+                    return isUnsigned ? PrimitiveTypeKind::UNSIGNED_INT : PrimitiveTypeKind::INT;
+            }
+        };
+
         Token firstToken = peek();
 
         if (match(TokenKind::NUMBER)) {
@@ -2650,17 +2656,6 @@ namespace vnlc {
 
             return LiteralParsingResult{
                 .expression = std::make_unique<SimpleLiteralExpressionNode>(getNumberLiteralKind(firstToken.getValue()), firstToken.getValue(), firstToken, lastToken),
-            };
-        } else if (match(TokenKind::CHAR)) {
-            Token lastToken = peek();
-
-            return LiteralParsingResult{
-                .expression = std::make_unique<SimpleLiteralExpressionNode>(
-                    SimpleLiteralExpressionKind::CHARACTER,
-                    firstToken.getValue().substr(1, firstToken.getValue().length() - 2), // Remove the surrounding single quotes
-                    firstToken,
-                    lastToken
-                ),
             };
         } else if (check(TokenKind::STRING)) {
             auto result = parseString();
@@ -2769,7 +2764,7 @@ namespace vnlc {
             Token lastToken = peek();
 
             return BooleanParsingResult{
-                .expression = std::make_unique<SimpleLiteralExpressionNode>(SimpleLiteralExpressionKind::BOOLEAN, value ? "true" : "false", firstToken, lastToken),
+                .expression = std::make_unique<SimpleLiteralExpressionNode>(PrimitiveTypeKind::BOOLEAN, value ? "true" : "false", firstToken, lastToken),
             };
         } else {
             throw SyntaxError("Expected boolean literal", peek().getLine(), peek().getColumn());
@@ -3083,7 +3078,7 @@ namespace vnlc {
 
         VariableDeclarationParsingContext context{
             .position = VariableDeclarationParsingContext::Position::STATEMENT,
-            .accessModifier = ValueDeclarationKind::AccessModifier::PUBLIC,
+            .accessModifier = DeclarationInfo::AccessModifier::PUBLIC,
             .hasMetadata = false,
             .metadataTerms = {},
         };
@@ -3223,7 +3218,7 @@ namespace vnlc {
         if (check(TokenKind::LET)) {
             VariableDeclarationParsingContext context{
                 .position = VariableDeclarationParsingContext::Position::STATEMENT,
-                .accessModifier = ValueDeclarationKind::AccessModifier::PUBLIC,
+                .accessModifier = DeclarationInfo::AccessModifier::PUBLIC,
                 .hasMetadata = false,
                 .metadataTerms = {},
             };
@@ -3389,14 +3384,14 @@ namespace vnlc {
 
         Token variableFirstToken = peek();
         LetPrimaryParsingContext variableContext{
-            .kind = ValueDeclarationKind::Kind::LOOP_VARIABLE,
+            .kind = DeclarationInfo::ValueKind::LOOP_VARIABLE,
         };
         auto LetPrimaryResult = parseLetPrimary(variableContext);
         Token variableLastToken = peek();
         loopVariable = std::make_unique<ValueDeclarationNode>(
             LetPrimaryResult.kind,
-            ValueDeclarationKind::Context::BLOCK,
-            ValueDeclarationKind::AccessModifier::PUBLIC,
+            DeclarationInfo::Context::BLOCK,
+            DeclarationInfo::AccessModifier::PUBLIC,
             std::move(LetPrimaryResult.name),
             std::move(LetPrimaryResult.type),
             nullptr,
