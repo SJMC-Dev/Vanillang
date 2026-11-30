@@ -1,54 +1,55 @@
 #include "TypeAnnotationNode.hpp"
-#include "type/PrimitiveTypeNames.hpp"
+#include "enum/Enum.hpp"
+#include <utility>
 
 namespace vnlc {
-    TypeAnnotationNode::TypeAnnotationNode(bool questionMarkSuffix, const Token& firstToken, const Token& lastToken) noexcept
-        : AstNode(firstToken, lastToken),
-          questionMarkSuffix(questionMarkSuffix) {}
+    TypeAnnotationNode::TypeAnnotationNode(const Token& firstToken, const Token& lastToken) noexcept : AstNode(firstToken, lastToken) {}
 
-    bool TypeAnnotationNode::hasQuestionMarkSuffix() const noexcept {
-        return questionMarkSuffix;
+    OptionalTypeAnnotationNode::OptionalTypeAnnotationNode(std::unique_ptr<TypeAnnotationNode>&& unwrappedType, const Token& firstToken, const Token& lastToken) noexcept
+        : TypeAnnotationNode(firstToken, lastToken),
+          unwrappedType(std::move(unwrappedType)) {}
+
+    const TypeAnnotationNode& OptionalTypeAnnotationNode::getUnwrappedType() const noexcept {
+        return *unwrappedType;
     }
 
-    std::string TypeAnnotationNode::generateInternalNamePart() const {
-        if (const auto* primitiveType = dynamic_cast<const PrimitiveTypeAnnotationNode*>(this)) {
-            return std::string(primitiveType->getPrimitiveTypeName());
-        }
+    VoidTypeAnnotationNode::VoidTypeAnnotationNode(const Token& firstToken, const Token& lastToken) noexcept : TypeAnnotationNode(firstToken, lastToken) {}
 
-        const auto* customizedType = dynamic_cast<const CustomizedTypeAnnotationNode*>(this);
-        if (customizedType == nullptr) {
-            return {};
-        }
+    AnyTypeAnnotationNode::AnyTypeAnnotationNode(const Token& firstToken, const Token& lastToken) noexcept : TypeAnnotationNode(firstToken, lastToken) {}
 
-        std::string identifier;
-        for (const auto& part : customizedType->getNameParts()) {
-            identifier += std::string(part->getIdentifierString()) + ".";
-        }
+    PrimitiveTypeAnnotationNode::PrimitiveTypeAnnotationNode(PrimitiveTypeKind kind, const Token& firstToken, const Token& lastToken) noexcept
+        : TypeAnnotationNode(firstToken, lastToken),
+          kind(kind) {}
 
-        if (identifier.ends_with(".")) {
-            identifier.pop_back();
-        }
+    PrimitiveTypeKind PrimitiveTypeAnnotationNode::getKind() const noexcept {
+        return kind;
+    }
 
-        if (!customizedType->getGenericArguments().empty()) {
-            identifier += ".-";
-            for (const auto& genericArgument : customizedType->getGenericArguments()) {
-                identifier += genericArgument->generateInternalNamePart() + "-";
-            }
-            identifier.pop_back();
-            identifier += "-.";
-        }
+    FunctionTypeAnnotationNode::FunctionTypeAnnotationNode(
+        std::vector<std::unique_ptr<TypeAnnotationNode>>&& parameterTypes,
+        std::unique_ptr<TypeAnnotationNode>&& returnType,
+        const Token& firstToken,
+        const Token& lastToken
+    ) noexcept
+        : TypeAnnotationNode(firstToken, lastToken),
+          parameterTypes(std::move(parameterTypes)),
+          returnType(std::move(returnType)) {}
 
-        return identifier;
+    const std::vector<std::unique_ptr<TypeAnnotationNode>>& FunctionTypeAnnotationNode::getParameterTypes() const noexcept {
+        return parameterTypes;
+    }
+
+    const TypeAnnotationNode& FunctionTypeAnnotationNode::getReturnType() const noexcept {
+        return *returnType;
     }
 
     CustomizedTypeAnnotationNode::CustomizedTypeAnnotationNode(
-        bool questionMarkSuffix,
         std::vector<std::unique_ptr<IdentifierNode>>&& nameParts,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
         const Token& firstToken,
         const Token& lastToken
     ) noexcept
-        : TypeAnnotationNode(questionMarkSuffix, firstToken, lastToken),
+        : TypeAnnotationNode(firstToken, lastToken),
           nameParts(std::move(nameParts)),
           genericArguments(std::move(genericArguments)) {}
 
@@ -59,42 +60,4 @@ namespace vnlc {
     const std::vector<std::unique_ptr<TypeAnnotationNode>>& CustomizedTypeAnnotationNode::getGenericArguments() const noexcept {
         return genericArguments;
     }
-
-    PrimitiveTypeAnnotationNode::PrimitiveTypeAnnotationNode(PrimitiveTypeAnnotationKind kind, bool questionMarkSuffix, const Token& firstToken, const Token& lastToken) noexcept
-        : TypeAnnotationNode(questionMarkSuffix, firstToken, lastToken),
-          kind(kind) {}
-
-    PrimitiveTypeAnnotationKind PrimitiveTypeAnnotationNode::getKind() const noexcept {
-        return kind;
-    }
-
-    std::string_view PrimitiveTypeAnnotationNode::getPrimitiveTypeName() const noexcept {
-        switch (kind) {
-            case PrimitiveTypeAnnotationKind::BYTE:
-                return PrimitiveTypeNames::Byte;
-            case PrimitiveTypeAnnotationKind::UNSIGNED_BYTE:
-                return PrimitiveTypeNames::UnsignedByte;
-            case PrimitiveTypeAnnotationKind::SHORT:
-                return PrimitiveTypeNames::Short;
-            case PrimitiveTypeAnnotationKind::UNSIGNED_SHORT:
-                return PrimitiveTypeNames::UnsignedShort;
-            case PrimitiveTypeAnnotationKind::INT:
-                return PrimitiveTypeNames::Int;
-            case PrimitiveTypeAnnotationKind::UNSIGNED_INT:
-                return PrimitiveTypeNames::UnsignedInt;
-            case PrimitiveTypeAnnotationKind::LONG:
-                return PrimitiveTypeNames::Long;
-            case PrimitiveTypeAnnotationKind::UNSIGNED_LONG:
-                return PrimitiveTypeNames::UnsignedLong;
-            case PrimitiveTypeAnnotationKind::FLOAT:
-                return PrimitiveTypeNames::Float;
-            case PrimitiveTypeAnnotationKind::DOUBLE:
-                return PrimitiveTypeNames::Double;
-            case PrimitiveTypeAnnotationKind::BOOLEAN:
-                return PrimitiveTypeNames::Boolean;
-        }
-        return {};
-    }
-
-    VoidTypeAnnotationNode::VoidTypeAnnotationNode(const Token& firstToken, const Token& lastToken) noexcept : TypeAnnotationNode(false, firstToken, lastToken) {}
 } // namespace vnlc
