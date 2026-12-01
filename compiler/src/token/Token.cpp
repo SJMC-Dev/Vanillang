@@ -79,6 +79,7 @@ namespace vnlc {
         { "assert", TokenKind::ASSERT },
         { "typeof", TokenKind::TYPEOF },
         { "defer", TokenKind::DEFER },
+        { "macro", TokenKind::MACRO },
         { "asset", TokenKind::ASSET },
         { "define", TokenKind::DEFINE },
         { "metadata", TokenKind::METADATA },
@@ -162,6 +163,7 @@ namespace vnlc {
             matchTokenKind(TokenKind::ASSERT);
             matchTokenKind(TokenKind::TYPEOF);
             matchTokenKind(TokenKind::DEFER);
+            matchTokenKind(TokenKind::MACRO);
             matchTokenKind(TokenKind::ASSET);
             matchTokenKind(TokenKind::DEFINE);
             matchTokenKind(TokenKind::METADATA);

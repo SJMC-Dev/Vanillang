@@ -91,6 +91,7 @@ namespace vnlc {
         ASSERT,
         TYPEOF,
         DEFER,
+        MACRO,
 
         ASSET,
         DEFINE,
