@@ -24,4 +24,5 @@ Vanillang 是为 Minecraft 原版开发设计的领域特定语言，它通过�
 | `generic.md`     | 泛型系统           |
 | `metadata.md`    | 元数据及其用法     |
 | `comment.md`     | 注释相关内容       |
+| `command.md`     | 内联命令块的规范   |
 | `arc.md`         | 自动引用计数规范   |

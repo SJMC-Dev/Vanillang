@@ -348,12 +348,24 @@ return 0
 reload
 ```
 
+## 命令语句
+
+用于编写原版指令，参考[内联命令块介绍](./command.md)
+
+示例：
+
+```vanillang
+command("26.3") {
+    execute as @a[gamemode=creative] run gamemode survival
+}
+```
+
 ---
 
 **附：Vanillang 语句文法产生式**
 
 ```ebnf
-Statement ::= ExpressionStatement | AssignmentStatement | VariableDeclarationStatement | ConstantDeclarationStatement | BlockStatement | ControlFlowStatement;
+Statement ::= ExpressionStatement | AssignmentStatement | VariableDeclarationStatement | ConstantDeclarationStatement | BlockStatement | ControlFlowStatement | CommandStatement;
 
 ExpressionStatement ::= ['try'] Expression;
 
@@ -367,6 +379,8 @@ ConstantDeclarationStatement ::= ConstantDeclaration;
 BlockStatement ::= [Metadata] '{' Statement* '}';
 
 ControlFlowStatement ::= IfStatement | SwitchStatement | [ 'label' Identifier ] WhileStatement | [ 'label' Identifier ] ForStatement | ReturnStatement | BreakStatement | ContinueStatement | ReloadStatement;
+
+CommandStatement ::= 'command' '(' StringLiteral ')' '{' Commands '}'
 
 IfStatement ::= 'if' '(' (Expression | VariableDeclaration) ')' Statement [ 'else' Statement ];
 
