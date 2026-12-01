@@ -97,7 +97,6 @@ namespace vnlc {
     }
 
     FunctionDeclarationNode::FunctionDeclarationNode(
-        FunctionImplementation implementation,
         Context context,
         AccessModifier accessModifier,
         FunctionReceiverKind binding,
@@ -111,7 +110,6 @@ namespace vnlc {
         const Token& lastToken
     ) noexcept
         : DeclarationNode(accessModifier, std::move(name), firstToken, lastToken),
-          implementation(implementation),
           context(context),
           binding(binding),
           parameters(std::move(parameters)),
@@ -121,7 +119,6 @@ namespace vnlc {
           genericConstraints(std::move(genericConstraints)) {}
 
     FunctionDeclarationNode::FunctionDeclarationNode(
-        FunctionImplementation implementation,
         Context context,
         AccessModifier accessModifier,
         FunctionReceiverKind binding,
@@ -136,7 +133,6 @@ namespace vnlc {
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
         : DeclarationNode(accessModifier, std::move(name), firstToken, lastToken, std::move(metadataItems)),
-          implementation(implementation),
           context(context),
           binding(binding),
           parameters(std::move(parameters)),
@@ -144,10 +140,6 @@ namespace vnlc {
           body(std::move(body)),
           genericParameters(std::move(genericParameters)),
           genericConstraints(std::move(genericConstraints)) {}
-
-    FunctionImplementation FunctionDeclarationNode::getImplementation() const noexcept {
-        return implementation;
-    }
 
     Context FunctionDeclarationNode::getContext() const noexcept {
         return context;

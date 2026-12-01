@@ -87,7 +87,6 @@ namespace vnlc {
 
     class FunctionDeclarationNode : public DeclarationNode {
     private:
-        FunctionImplementation implementation;
         Context context;
         FunctionReceiverKind binding;
 
@@ -102,7 +101,6 @@ namespace vnlc {
         FunctionDeclarationNode() = delete;
 
         FunctionDeclarationNode(
-            FunctionImplementation implementation,
             Context context,
             AccessModifier accessModifier,
             FunctionReceiverKind binding,
@@ -117,7 +115,6 @@ namespace vnlc {
         ) noexcept;
 
         FunctionDeclarationNode(
-            FunctionImplementation implementation,
             Context context,
             AccessModifier accessModifier,
             FunctionReceiverKind binding,
@@ -132,7 +129,6 @@ namespace vnlc {
             std::vector<MetadataItem>&& metadataItems
         ) noexcept;
 
-        [[nodiscard]] FunctionImplementation getImplementation() const noexcept;
         [[nodiscard]] Context getContext() const noexcept;
         [[nodiscard]] FunctionReceiverKind getBinding() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getParameters() const noexcept;

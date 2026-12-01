@@ -36,7 +36,6 @@ namespace vnlc {
         { "when", TokenKind::WHEN },
         { "context", TokenKind::CONTEXT },
         { "void", TokenKind::VOID_KEYWORD },
-        { "native", TokenKind::NATIVE },
         { "callee", TokenKind::CALLEE },
         { "in", TokenKind::IN_KEYWORD },
         { "reload", TokenKind::RELOAD },
@@ -120,7 +119,6 @@ namespace vnlc {
             matchTokenKind(TokenKind::WHEN);
             matchTokenKind(TokenKind::CONTEXT);
             matchTokenKind(TokenKind::VOID_KEYWORD);
-            matchTokenKind(TokenKind::NATIVE);
             matchTokenKind(TokenKind::CALLEE);
             matchTokenKind(TokenKind::IN_KEYWORD);
             matchTokenKind(TokenKind::RELOAD);

@@ -42,7 +42,6 @@ namespace vnlc {
         WHEN,
         CONTEXT,
         VOID_KEYWORD,
-        NATIVE,
         CALLEE,
         IN_KEYWORD,
         RELOAD,
