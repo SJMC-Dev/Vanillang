@@ -380,7 +380,7 @@ BlockStatement ::= [Metadata] '{' Statement* '}';
 
 ControlFlowStatement ::= IfStatement | SwitchStatement | [ 'label' Identifier ] WhileStatement | [ 'label' Identifier ] ForStatement | ReturnStatement | BreakStatement | ContinueStatement | ReloadStatement;
 
-CommandStatement ::= 'command' '(' StringLiteral ')' '{' Commands '}'
+CommandStatement ::= 'command' '(' StringLiteral ')' '{' Command* '}';
 
 IfStatement ::= 'if' '(' (Expression | VariableDeclaration) ')' Statement [ 'else' Statement ];
 
