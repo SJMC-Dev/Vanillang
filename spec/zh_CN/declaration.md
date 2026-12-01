@@ -105,7 +105,7 @@ const MAX_PLAYERS_ONLINE = 10
 使用 `func` 关键字声明一个函数，基本语法如下：
 
 ```text
-[native] func 函数名[<泛型参数列表>]([参数: 参数类型注解]*) [-> 返回类型注解] [where 泛型约束] [函数体]
+func 函数名[<泛型参数列表>]([参数: 参数类型注解]*) [-> 返回类型注解] [where 泛型约束] [函数体]
 ```
 
 函数声明有以下特性：
@@ -115,8 +115,7 @@ const MAX_PLAYERS_ONLINE = 10
 - 返回值能被推断时，可以省略
 - 支持默认值参数，必须位于非默认值参数之后
 - 支持泛型参数与泛型约束
-- 可以使用 `native` 修饰符将一个函数的实现声明为原生的，此时不允许包含函数体
-- 接口中的函数声明不能带有实现，也无法使用 `native` 关键字
+- 接口中的函数声明不能带有实现
 - 实例方法带有隐含的 `this` 参数，用户无需也不能显式声明，编译器会为它分配第一个参数位
 - 重写基类方法或实现接口方法后，该方法自动成为多态方法，子类或实现类型中需要显式使用 `override` 标注
 - 作为成员方法时，可以单独为所在类型的泛型参数添加泛型约束
@@ -127,7 +126,11 @@ const MAX_PLAYERS_ONLINE = 10
 
 ```vanillang
 func add(a: int, b: int) -> int { return a + b }
-native func setTime(time: int) -> void
+func setTime(time: int) -> {
+    command("26.3") {
+        $time set $(time)
+    }
+}
 ```
 
 注：
@@ -314,15 +317,9 @@ opaque 类型名[<泛型参数列表>] [extends 基类] [implements 接口列表
 
 ```vanillang
 opaque Entity {
-    static native func fromSelector(selector: Selector) -> Entity?
-
-    native func isAlive() -> bool
 }
 
 opaque Player extends Entity {
-    static native func fromSelector(selector: Selector) -> Player?
-
-    native func getHealth() -> int
 }
 ```
 
@@ -382,7 +379,7 @@ static const MAX_ENTITIES = 20
 使用关键字 `op` 声明一个运算符重载，基本语法如下：
 
 ```text
-[native] op 可重载运算符符号([参数: 参数类型注解]*) [-> 返回类型注解] [函数体]
+op 可重载运算符符号([参数: 参数类型注解]*) [-> 返回类型注解] [函数体]
 ```
 
 运算符重载声明有以下特性：
@@ -390,8 +387,7 @@ static const MAX_ENTITIES = 20
 - 可以位于类、接口、枚举和不透明类型中
 - 返回值能被推断时，可以省略
 - 不支持泛型参数与泛型约束
-- 可以使用 `native` 修饰符将实现声明为原生的，此时不允许包含函数体
-- 接口中的运算符重载声明不能带有实现，也无法使用 `native` 关键字
+- 接口中的运算符重载声明不能带有实现
 - 带有隐含的 `this` 参数，用户无需也不能显式声明，编译器会为它分配第一个参数位
 - 重写基类运算符或实现接口运算符后，该运算符重载自动多态，子类或实现类型中需要显式使用 `override` 标注
 - 运算符签名由运算符名和参数列表唯一确定
@@ -400,8 +396,9 @@ static const MAX_ENTITIES = 20
 这些都是合法的运算符重载：
 
 ```vanillang
-op +(other: String) -> String
-native op [](index: int) -> T?
+op +(other: Complex) -> Complex {
+    return Complex(this.real + other.real, this.imaginary + other.imaginary)
+}
 ```
 
 ## 构造器声明
@@ -453,9 +450,7 @@ LetPrimary ::= 'let' Identifier [':' Type];
 ConstantDeclaration ::= ConstPrimary '=' ['+' | '-'] Literal;
 ConstPrimary ::= 'const' Identifier [':' Type];
 
-FunctionDeclaration ::= RegularFunctionDeclaration | NativeFunctionDeclaration;
-RegularFunctionDeclaration ::= FunctionHeader [GenericConstraint] FunctionBody;
-NativeFunctionDeclaration ::= 'native' FunctionHeader [GenericConstraint];
+FunctionDeclaration ::= FunctionHeader [GenericConstraint] FunctionBody;
 FunctionHeader ::= 'func' Identifier ['<' GenericParameterList '>'] '(' [ParameterList] ')' ['->' (Type | 'void')];
 FunctionBody ::= '{' Statement* '}';
 ParameterList ::= Parameter (',' Parameter)*;
@@ -470,9 +465,7 @@ Property ::= ['static' ['const']] Identifier [':' Type] ['=' Expression];
 Method ::=  ['static' | 'override'] FunctionDeclaration;
 Constructor ::= 'init' '(' [ParameterList] ')' FunctionBody;
 Operator ::=  ['override'] OperatorOverloading;
-OperatorOverloading ::= RegularOperatorOverloading | NativeOperatorOverloading;
-RegularOperatorOverloading ::= OperatorOverloadingHeader FunctionBody;
-NativeOperatorOverloading ::= 'native' OperatorOverloadingHeader;
+OperatorOverloading ::= OperatorOverloadingHeader FunctionBody;
 OperatorOverloadingHeader ::= 'op' OverloadableOperator '(' [ParameterList] ')' ['->' (Type | 'void')];
 
 InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] [GenericConstraint] InterfaceBody;

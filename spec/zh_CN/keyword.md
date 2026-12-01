@@ -29,7 +29,6 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `when`     | 匹配子类实例时提供额外条件                       | `case Ok when foo.value == 1`                                                             |
 | `context`  | 表示当前函数的命令上下文常量，Dict 类型          | `context={as: @p, at: @s}`                                                                |
 | `try`      | 用于得到空值或错误时直接返回                     | `let player: Player = try Player.fromSelector(@r[tag="candidate"])`                       |
-| `native`   | 表示函数是原生函数，没有 Vanillang 实现          | `native func getData() -> Dict?`                                                          |
 | `callee`   | 表示当前函数本身                                 | `return n * callee(n - 1)`                                                                |
 | `in`       | 遍历可迭代对象                                   | `for (let i in 0..9)`                                                                     |
 | `reload`   | 重新加载当前数据包，必须在函数体内使用           | `func reloadDataPack() -> void {reload}`                                                  |

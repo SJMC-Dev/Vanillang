@@ -44,11 +44,6 @@ namespace vnlc {
         CONSTRUCTOR,
     };
 
-    enum class FunctionImplementation : std::uint8_t {
-        REGULAR,
-        NATIVE,
-    };
-
     enum class FunctionReceiverKind : std::uint8_t {
         INSTANCE,
         STATIC,
