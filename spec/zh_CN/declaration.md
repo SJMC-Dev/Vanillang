@@ -79,10 +79,10 @@ let i in 0..9
 
 ## 常量声明
 
-使用 `const` 关键字声明一个编译时常量，基本语法如下：
+使用 `const` 关键字声明一个编译时常量，本质是一个带有类型的字面量别名，基本语法如下：
 
 ```text
-const 常量名 [: 类型注解] = 编译时可求值的字面量
+const 常量名 [: 类型注解] = 合法的常量表达式
 ```
 
 常量声明有以下特性：
@@ -90,14 +90,26 @@ const 常量名 [: 类型注解] = 编译时可求值的字面量
 - 可以位于模块顶层和函数体中
 - 不能位于控制流语句的括号中
 - 类型只能为基本类型
-- 必须包含初始化表达式，表达式必须是一个编译时可求值的字面量
+- 必须包含合法的初始化表达式
 - 类型注解可以省略
+
+常量表达式的合法性判断按照以下规则进行：
+
+- 一个数值类字面量是合法的初始化表达式
+- 一个带有一元加减号的数值类字面量是合法的初始化表达式
+- 一个类型匹配的编译时常量是一个合法的初始化表达式
+- 一个非格式化的字符串字面量是合法的初始化表达式
+- `true` 和 `false` 是合法的初始化表达式
+- 数组或列表是合法初始化表达式，当且仅当它是空的，或每个元素都是一个合法初始化表达式
+- 复合标签字面量是合法初始化表达式，当且仅当它是空的，或每个值都是一个合法初始化表达式
 
 这些都是合法的常量声明：
 
 ```vanillang
 const PI: float = 3.14
 const MAX_PLAYERS_ONLINE = 10
+const INITIAL_STATE = {mode: "survival"}
+const NUM_ARRAY = [1, 2, 3, 4, -5]
 ```
 
 ## 函数声明
@@ -400,7 +412,7 @@ type Box<T: type> = T
 - 实例属性的初始化在基类初始化之前进行，声明中的初始化表达式在构造器调用之前按声明顺序求值
 - 实例属性的初始化表达式中不能出现 `this` 和该类及其基类的实例成员
 - 静态属性必须拥有初始化表达式，类型已知时可以省略类型注解
-- 静态属性可以是常量，此时要使用 `const` 修饰，初始化表达式只能是编译时可求值的字面量
+- 静态属性可以是常量，此时要使用 `const` 修饰，初始化表达式遵循常量表达式合法性规则
 - 常量静态成员的类型和使用常量声明语法定义的常量一样，只能是基本类型
 
 这些都是合法的成员属性声明：
@@ -505,7 +517,7 @@ ImportPathItem ::= 'self' ['as' Identifier] | ImportPath | '*';
 VariableDeclaration ::= LetPrimary '=' Expression;
 LetPrimary ::= 'let' Identifier [':' Type];
 
-ConstantDeclaration ::= ConstPrimary '=' ['+' | '-'] Literal;
+ConstantDeclaration ::= ConstPrimary '=' Expression;
 ConstPrimary ::= 'const' Identifier [':' Type];
 
 FunctionDeclaration ::= FunctionHeader [GenericConstraint] FunctionBody;
