@@ -110,7 +110,7 @@ func 函数名[<泛型参数列表>]([参数: 参数类型注解]*) [-> 返回�
 
 函数声明有以下特性：
 
-- 可以位于模块顶层、类、接口、枚举和不透明类型中
+- 可以位于模块顶层、结构体、类、接口、枚举和不透明类型中
 - 位于类型上下文中时，也叫方法声明
 - 返回值能被推断时，可以省略
 - 支持默认值参数，必须位于非默认值参数之后
@@ -139,6 +139,49 @@ func setTime(time: int) -> void {
 - 签名为 `onLoad()` 的模块顶层函数会在数据包加载后执行，该函数必须返回 `void`，它在所有模块级变量和静态成员初始化完成后执行
 - 签名为 `onTick()` 的模块顶层函数会在每个游戏刻执行，该函数必须返回 `void`
 - 上述两个函数可以在不同模块中声明多次，但语言规范不保证这些同名函数之间的执行顺序，实际应用中强烈建议一个数据包项目只声明单个 `onLoad()` 和 `onTick()`；库项目中不声明这两个函数
+
+## 结构体声明
+
+使用 `struct` 关键字声明一个结构体，基本语法如下：
+
+```text
+struct 结构体名[<泛型参数列表>] [implements 接口列表] [where 泛型约束] {成员声明}
+```
+
+结构体声明有以下特性：
+
+- 只能位于模块顶层
+- 支持泛型参数与泛型约束
+- 不支持继承
+- 可以实现任意多个接口
+- 支持实例成员与静态成员，包括属性和方法
+- 支持声明构造器和运算符重载
+- 用户未显式声明构造器时，由编译器生成一个无参默认构造器
+- 成员有 `public` 和 `private` 两种访问修饰符，访问修饰符应该始终位于成员声明的最前面
+- 编译器不进行递归包含检查，带有不终止的递归包含时，数据包是非良构的
+
+这些都是合法的结构体声明：
+
+```vanillang
+struct Complex {
+    real: float
+    imaginary: float
+
+    init(real: float, imaginary: float) {
+        this.real = real
+        this.imaginary = imaginary
+    }
+
+    op +(other: Complex) -> Complex {
+        return Complex(real + other.real, imaginary + other.imaginary)
+    }
+}
+
+struct Foo {
+    a: int = 0
+    b: float = 0.0
+}
+```
 
 ## 类声明
 
@@ -239,7 +282,6 @@ enum 枚举名[<泛型参数列表>] [implements 接口列表] [where 泛型约�
 - 支持声明枚举成员，它与所在的枚举存在事实上的继承关系，始终是公有的，前面不能有访问修饰符
 - 支持声明实例方法、静态属性、静态方法和运算符重载
 - 实例方法、静态属性和静态方法可以是 `public` 和 `private` 的，访问修饰符应该始终位于声明的最前面
-- 可以把枚举理解为没有实例属性和构造器的类
 
 这些都是合法的枚举声明：
 
@@ -345,7 +387,7 @@ type Box<T: type> = T
 
 ## 成员属性声明
 
-使用以下基本语法在类中声明一个成员属性：
+使用以下基本语法在结构体或类中声明一个成员属性：
 
 ```text
 [static [const]] 属性名[: 类型注解] [= 初始化表达式]
@@ -353,7 +395,7 @@ type Box<T: type> = T
 
 成员属性声明有以下特性：
 
-- 只能位于类声明和枚举声明（仅限静态属性）中
+- 只能位于结构体声明、类声明和枚举声明（仅限静态属性）中
 - 实例属性如果没有初始化表达式，则必须在构造器中使用赋值语句显式初始化；否则构造器中显式初始化的表达式视为初始化后的普通赋值
 - 实例属性的初始化在基类初始化之前进行，声明中的初始化表达式在构造器调用之前按声明顺序求值
 - 实例属性的初始化表达式中不能出现 `this` 和该类及其基类的实例成员
@@ -386,7 +428,7 @@ op 可重载运算符符号([参数: 参数类型注解]*) [-> 返回类型注�
 
 运算符重载声明有以下特性：
 
-- 可以位于类、接口、枚举和不透明类型中
+- 可以位于结构体、类、接口、枚举和不透明类型中
 - 返回值能被推断时，可以省略
 - 不支持泛型参数与泛型约束
 - 接口中的运算符重载声明不能带有实现
@@ -413,7 +455,7 @@ init([参数: 参数类型注解]*) 函数体
 
 构造器声明有以下特性：
 
-- 只能位于类中
+- 只能位于结构体和类中
 - 没有返回类型
 - 不支持泛型参数与泛型约束
 - 带有隐含的 `this` 参数，用户无需也不能显式声明，编译器会为它分配第一个参数位
@@ -472,11 +514,16 @@ FunctionBody ::= '{' Statement* '}';
 ParameterList ::= Parameter (',' Parameter)*;
 Parameter ::= Identifier ':' Type ['=' Expression];
 
-TypeDeclaration ::= ClassDeclaration | InterfaceDeclaration | EnumDeclaration | OpaqueDeclaration | TypeAliasDeclaration;
+TypeDeclaration ::= StructDeclaration | ClassDeclaration | InterfaceDeclaration | EnumDeclaration | OpaqueDeclaration | TypeAliasDeclaration;
+
+StructDeclaration ::= 'struct' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] [GenericConstraint] StructBody;
+StructBody ::= '{' StructMember* '}';
+StructMember ::= [Metadata] ['public' | 'private'] (Property | Method | Constructor | Operator);
 
 ClassDeclaration ::= ['final'] 'class' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] [GenericConstraint] ClassBody;
 ClassBody ::= '{' ClassMember* '}';
 ClassMember ::= [Metadata] ['public' | 'protected' | 'private'] (Property | Method | Constructor | Operator);
+
 Property ::= ['static' ['const']] Identifier [':' Type] ['=' Expression];
 Method ::=  ['static' | 'override'] FunctionDeclaration;
 Constructor ::= 'init' '(' [ParameterList] ')' FunctionBody;

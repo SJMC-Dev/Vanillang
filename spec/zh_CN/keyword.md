@@ -32,7 +32,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `callee`   | 表示当前函数本身                                 | `return n * callee(n - 1)`                                                                |
 | `in`       | 遍历可迭代对象                                   | `for (let i in 0..9)`                                                                     |
 | `reload`   | 重新加载当前数据包，必须在函数体内使用           | `func reloadDataPack() -> void { reload }`                                                |
-| `init`     | 声明类的构造函数                                 | `init(value: int) { this.value = value }`                                                 |
+| `init`     | 声明构造器                                       | `init(value: int) { this.value = value }`                                                 |
 | `command`  | 定义并立即执行一个内联命令块                     | `command("26.3") { time set day }`                                                        |
 
 ## 基本类型
@@ -53,7 +53,8 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 
 | 关键字       | 用途                                                   | 示例                                                                                  |
 | ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `class`      | 声明一个类                                             | `class GameStatus`、`class EntityDetector<T: type>`                                   |
+| `class`      | 声明一个引用类型                                       | `class GameStatus`、`class EntityDetector<T: type>`                                   |
+| `struct`     | 声明一个值类型                                         | `struct Float3 implements Stringable`                                                 |
 | `interface`  | 声明一个接口                                           | `interface Data`                                                                      |
 | `type`       | 声明一个类型别名或标明一个类型泛型参数                 | `type NamespaceId = string`, `enum Optional<T: type>`                                 |
 | `enum`       | 声明一个枚举类型                                       | `enum Color`、`enum Gamemode`                                                         |
@@ -70,7 +71,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `final`      | 声明一个类不能被继承                                   | `final class World`                                                                   |
 | `override`   | 标识一个成员函数覆盖了基类的同名函数                   | `override func getName() -> string`                                                   |
 | `none`       | 实例化一个表示空值的 `Optional`                        | `let optionalPlayer: Player? = none`                                                  |
-| `op`         | 声明一个运算符重载函数                                 | `op +(other: Vec3) -> Vec3`                                                           |
+| `op`         | 声明一个运算符重载函数                                 | `op +(other: Float3) -> Float3`                                                       |
 | `where`      | 表示泛型约束的开始                                     | `where T extends Box<T>`、`where T implements Iterable<T>`、`where T hasop +(T) -> T` |
 | `hasop`      | 表示泛型必须对某个运算符可用                           | `where T hasop <=>(T) -> Ordering?`                                                   |
 | `notnone`    | 表示泛型类型非空，即不能是 `Optional`                  | `where T notnone`                                                                     |
