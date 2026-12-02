@@ -11,7 +11,7 @@ float
 bool
 string
 Optional<int>
-vanillang.types.Result<dict, string>
+vanillang.types.Result<dict<int>, string>
 Foo
 Foo<Bar>
 baz.Bar<Foo, baz.Qux>
@@ -51,23 +51,23 @@ Vanillang 类型收窄按照下列规则：
 
 ## 基本类型
 
-语言内置 9 个基本类型，具体信息如下：
+语言内置 8 个基本类型，具体信息如下：
 
-| 类型名           | 解释         | 取值范围                                       | 泛型约束                                          |
-| ---------------- | ------------ | ---------------------------------------------- | ------------------------------------------------- |
-| `int`            | 整型         | -2147483648 – 2147483647                       | `notnone`、`hasop`                                |
-| `long`           | 长整型       | -9223372036854775808 – 9223372036854775807     | `notnone`                                         |
-| `float`          | 单精度浮点型 | -3.4×10<sup>38</sup> – 3.4×10<sup>38</sup>     | `notnone`、`hasop`                                |
-| `double`         | 双精度浮点型 | -1.79×10<sup>308</sup> – 1.79×10<sup>308</sup> | `notnone`                                         |
-| `bool`           | 布尔型       | `true`、`false`                                | `notnone`、`hasop`                                |
-| `string`         | 字符串       | -                                              | `notnone`、`hasop`、`implements Iterable<string>` |
-| `array<T: type>` | 数组         | -                                              | `notnone`、`hasop`、`implements Iterable<T>`      |
-| `list`           | 列表         | -                                              | `notnone`、`hasop`、`implements Iterable<any>`    |
-| `dict`           | 复合标签     | -                                              | `notnone`、`hasop`                                |
+| 类型名          | 解释         | 取值范围                                       | 泛型约束                                          |
+| --------------- | ------------ | ---------------------------------------------- | ------------------------------------------------- |
+| `int`           | 整型         | -2147483648 – 2147483647                       | `notnone`、`hasop`                                |
+| `long`          | 长整型       | -9223372036854775808 – 9223372036854775807     | `notnone`                                         |
+| `float`         | 单精度浮点型 | -3.4×10<sup>38</sup> – 3.4×10<sup>38</sup>     | `notnone`、`hasop`                                |
+| `double`        | 双精度浮点型 | -1.79×10<sup>308</sup> – 1.79×10<sup>308</sup> | `notnone`                                         |
+| `bool`          | 布尔型       | `true`、`false`                                | `notnone`、`hasop`                                |
+| `string`        | 字符串       | -                                              | `notnone`、`hasop`、`implements Iterable<string>` |
+| `list<T: type>` | 列表         | -                                              | `notnone`、`hasop`、`implements Iterable<T>`      |
+| `dict<T: type>` | 复合标签     | -                                              | `notnone`、`hasop`                                |
 
 注：
 
 - 泛型约束中，具体支持的运算符参考 [expression.md](./expression.md)，此处不再赘述
+- 对于 `list` 和 `dict`，不能由上下文确定 `T` 时，所有列表元素或复合标签值的类型必须相同
 
 ## 函数类型
 
@@ -158,7 +158,7 @@ Vanillang 类型收窄按照下列规则：
 
 ## 任意类型
 
-在部分无法编译时确定类型的上下文中，可以使用任意类型作为一个非空的类型，例如访问 `dict` 的值时。
+在部分无法编译时确定类型的上下文中，可以使用任意类型作为一个非空的类型。
 所有类型都可以转换为任意类型，唯一一个例外是 `vanillang.types.Optional<T>`，因为它在语义上表示可能为空。
 为了确保类型安全，在一个函数中，仅当所有 `return` 语句返回的值类型均为任意类型时，该函数的返回值类型才能被推断为任意类型。
 关键字 `any` 表示一个任意类型的类型注解。
@@ -175,7 +175,7 @@ NonFunctionType ::= UnwrappedType ['?'];
 UnwrappedType ::= PrimitiveType | CustomizedType | 'any' | '(' Type ')';
 FunctionType ::= '(' [TypeList] ')' '->' ReturnType;
 ReturnType ::= Type | 'void';
-PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'array' '<' Type '>' | 'list' | 'dict';
+PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'list' '<' Type '>' | 'dict' '<' Type '>';
 CustomizedType ::= Identifier ('.' Identifier)* ['<' GenericArgumentList '>'];
 GenericArgumentList ::= TypeList;
 TypeList ::= Type (',' Type)*;

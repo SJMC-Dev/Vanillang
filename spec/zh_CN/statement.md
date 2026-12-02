@@ -237,7 +237,7 @@ for 语句用于循环遍历一个可迭代对象，基本语法如下：
 [label 标签] for (let 变量名 in 可迭代对象) 语句
 ```
 
-可迭代对象是指 `string`、`array`、`list` 和实现了 `Iterable` 接口的对象。
+可迭代对象是指 `string`、`list` 和实现了 `Iterable` 接口的对象。
 
 for 语句可以拥有一个标签，标签是一种标识符，用于指定 `break` 和 `continue` 的跳出点，因此不能和其他作用域内的标识符重名。
 

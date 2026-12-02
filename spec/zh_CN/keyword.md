@@ -12,42 +12,41 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 
 ## 函数与控制流
 
-| 关键字     | 用途                                             | 示例                                                                                      |
-| ---------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `func`     | 声明一个函数                                     | `func getPlayerName(player: Player) -> string`                                            |
-| `return`   | 从函数中返回值或提前结束函数                     | `return`、`return 0`、`return @a[gamemode="creative"]`                                    |
-| `if`       | 条件语句开头                                     | `if (player.inDimension("minecraft:overworld"))`、`if (num == 1)`                         |
-| `else`     | 表示上一条件不满足                               | `else return 0`、`else if (world.checkBlockState([-11, 63, 2], "minecraft:grass_block"))` |
-| `for`      | 变量循环控制                                     | `for (let i in 0..99)`、`for (let player: Player in players)`                             |
-| `while`    | 条件循环控制                                     | `while (n >= 1)`、`while (let entity = Entity.fromSelector(@n[sort="random"]))`           |
-| `label`    | 定义循环控制流的标签                             | `label outerLoop`、`label innerLoop`                                                      |
-| `break`    | 跳出当前循环或跳出循环到标签处                   | `break`、`break outerLoop`                                                                |
-| `continue` | 跳出本轮循环迭代                                 | `continue`                                                                                |
-| `switch`   | 表示选择语句                                     | `switch (num)`、`switch (let a = call(b))`                                                |
-| `case`     | 在 `switch` 语句中匹配编译时常量值或子类的实例   | `case 1`、`case "Vanillang"`、`case Ok`、`case Error`                                     |
-| `default`  | 在 `switch` 语句中匹配所有未被 `case` 匹配的情况 | `default`                                                                                 |
-| `when`     | 匹配子类实例时提供额外条件                       | `case Ok when foo.value == 1`                                                             |
-| `context`  | 表示当前函数的命令上下文常量，`dict` 类型        | `context={as: @p, at: @s}`                                                                |
-| `try`      | 用于得到空值或错误时直接返回                     | `let player: Player = try Player.fromSelector(@r[tag="candidate"])`                       |
-| `callee`   | 表示当前函数本身                                 | `return n * callee(n - 1)`                                                                |
-| `in`       | 遍历可迭代对象                                   | `for (let i in 0..9)`                                                                     |
-| `reload`   | 重新加载当前数据包，必须在函数体内使用           | `func reloadDataPack() -> void { reload }`                                                |
-| `init`     | 声明构造器                                       | `init(value: int) { this.value = value }`                                                 |
-| `command`  | 定义并立即执行一个内联命令块                     | `command("26.3") { time set day }`                                                        |
+| 关键字     | 用途                                                 | 示例                                                                                      |
+| ---------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `func`     | 声明一个函数                                         | `func getPlayerName(player: Player) -> string`                                            |
+| `return`   | 从函数中返回值或提前结束函数                         | `return`、`return 0`、`return @a[gamemode="creative"]`                                    |
+| `if`       | 条件语句开头                                         | `if (player.inDimension("minecraft:overworld"))`、`if (num == 1)`                         |
+| `else`     | 表示上一条件不满足                                   | `else return 0`、`else if (world.checkBlockState([-11, 63, 2], "minecraft:grass_block"))` |
+| `for`      | 变量循环控制                                         | `for (let i in 0..99)`、`for (let player: Player in players)`                             |
+| `while`    | 条件循环控制                                         | `while (n >= 1)`、`while (let entity = Entity.fromSelector(@n[sort="random"]))`           |
+| `label`    | 定义循环控制流的标签                                 | `label outerLoop`、`label innerLoop`                                                      |
+| `break`    | 跳出当前循环或跳出循环到标签处                       | `break`、`break outerLoop`                                                                |
+| `continue` | 跳出本轮循环迭代                                     | `continue`                                                                                |
+| `switch`   | 表示选择语句                                         | `switch (num)`、`switch (let a = call(b))`                                                |
+| `case`     | 在 `switch` 语句中匹配编译时常量值或子类的实例       | `case 1`、`case "Vanillang"`、`case Ok`、`case Error`                                     |
+| `default`  | 在 `switch` 语句中匹配所有未被 `case` 匹配的情况     | `default`                                                                                 |
+| `when`     | 匹配子类实例时提供额外条件                           | `case Ok when foo.value == 1`                                                             |
+| `context`  | 表示当前函数的命令上下文常量，形式上是复合标签字面量 | `context={as: @p, at: @s}`                                                                |
+| `try`      | 用于得到空值或错误时直接返回                         | `let player: Player = try Player.fromSelector(@r[tag="candidate"])`                       |
+| `callee`   | 表示当前函数本身                                     | `return n * callee(n - 1)`                                                                |
+| `in`       | 遍历可迭代对象                                       | `for (let i in 0..9)`                                                                     |
+| `reload`   | 重新加载当前数据包，必须在函数体内使用               | `func reloadDataPack() -> void { reload }`                                                |
+| `init`     | 声明构造器                                           | `init(value: int) { this.value = value }`                                                 |
+| `command`  | 定义并立即执行一个内联命令块                         | `command("26.3") { time set day }`                                                        |
 
 ## 基本类型
 
-| 关键字   | 用途                                 | 示例                                                                          |
-| -------- | ------------------------------------ | ----------------------------------------------------------------------------- |
-| `int`    | 表示整型                             | `let score: int = 0`、`func add(a: int, b: int) -> int`                       |
-| `long`   | 表示长整型                           | `let worldTime: long = 1000000000000L`                                        |
-| `float`  | 表示单精度浮点型                     | `let scale: float = 1.5`                                                      |
-| `double` | 表示双精度浮点型                     | `let distance: double = 3.5d`、`let y: double = 64.0D`                        |
-| `bool`   | 表示布尔型，取值为 `true` 或 `false` | `let isNight: bool = false`、`func isOnline(player: Player) -> bool`          |
-| `string` | 表示字符串                           | `let name: string = "Steve"`                                                  |
-| `array`  | 表示数组，是一个泛型类型             | `let names: array<string> = ["Steve", "Alex"]`                                |
-| `list`   | 表示列表，元素是 `any` 类型          | `let entities: list = ["Steve", @n[sort="random", type!="minecraft:player"]]` |
-| `dict`   | 表示复合标签，值是 `any` 类型        | `let info: dict = {name: "Steve", in: "minecraft:overworld"}`                 |
+| 关键字   | 用途                                 | 示例                                                                               |
+| -------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `int`    | 表示整型                             | `let score: int = 0`、`func add(a: int, b: int) -> int`                            |
+| `long`   | 表示长整型                           | `let worldTime: long = 1000000000000L`                                             |
+| `float`  | 表示单精度浮点型                     | `let scale: float = 1.5`                                                           |
+| `double` | 表示双精度浮点型                     | `let distance: double = 3.5d`、`let y: double = 64.0D`                             |
+| `bool`   | 表示布尔型，取值为 `true` 或 `false` | `let isNight: bool = false`、`func isOnline(player: Player) -> bool`               |
+| `string` | 表示字符串                           | `let name: string = "Steve"`                                                       |
+| `list`   | 表示列表，是泛型类型                 | `let entities: list<Selector> = [@p, @n[sort="random", type!="minecraft:player"]]` |
+| `dict`   | 表示复合标签，是泛型类型             | `let info: dict<string> = {name: "Steve", in: "minecraft:overworld"}`              |
 
 ## 类型系统与面向对象
 
