@@ -8,10 +8,10 @@
 泛型参数列表的基本语法如下：
 
 ```text
-<参数1[, 参数2, ..., 参数n]>
+<Param1: type[, Param2: type, ..., ParamN: type]>
 ```
 
-开发者可以声明一个或多个泛型参数，每个参数必须是一个合法的标识符。
+可以声明一个或多个泛型参数，每个参数必须是一个合法的标识符，后面要跟上冒号和 `type` 关键字，这是因为语法上要为远期支持值泛型参数做准备。
 
 ## 泛型约束
 
@@ -38,8 +38,8 @@ T hasop <=>(T) -> Ordering?
 **附：Vanillang 泛型系统文法产生式**
 
 ```ebnf
-GenericParameterList ::= Identifier (',' Identifier)*;
-GenericArgumentList ::= TypeList;
+GenericParameterList ::= GenericParameter (',' GenericParameter)*;
+GenericParameter ::= Identifier ':' 'type';
 GenericConstraint ::= 'where' ConstraintClauseList;
 ConstraintClauseList ::= ConstraintClause (',' ConstraintClause)*;
 ConstraintClause ::= Identifier ('notnone' | 'extends' Type | 'implements' TypeList | 'hasop' OperatorRequirement);

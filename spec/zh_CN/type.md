@@ -163,6 +163,7 @@ UnwrappedType ::= PrimitiveType | CustomizedType | 'any' | '(' Type ')';
 FunctionType ::= '(' [TypeList] ')' '->' ReturnType;
 ReturnType ::= Type | 'void';
 PrimitiveType ::= 'byte' | 'ubyte' | 'short' | 'ushort' | 'int' | 'uint' | 'long' | 'ulong' | 'float' | 'double' | 'bool';
-CustomizedType ::= Identifier ('.' Identifier)* ['<' TypeList '>'];
+CustomizedType ::= Identifier ('.' Identifier)* ['<' GenericArgumentList '>'];
+GenericArgumentList ::= TypeList;
 TypeList ::= Type (',' Type)*;
 ```

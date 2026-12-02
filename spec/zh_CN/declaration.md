@@ -185,7 +185,7 @@ class Foo extends Bar implements Baz, Qux {
     }
 }
 
-final class Box<T> where T notnone, T hasop ==(T) -> bool {
+final class Box<T: type> where T notnone, T hasop ==(T) -> bool {
     value: T
 
     op ==(other: Box<T>) -> bool {
@@ -213,7 +213,7 @@ interface 接口名[<泛型参数列表>] [where 泛型约束] {成员声明}
 这些都是合法的接口声明：
 
 ```vanillang
-interface Cloneable<T> {
+interface Cloneable<T: type> {
     func clone() -> T
 }
 
@@ -244,7 +244,7 @@ enum 枚举名[<泛型参数列表>] [implements 接口列表] [where 泛型约�
 这些都是合法的枚举声明：
 
 ```vanillang
-enum Optional<T> {
+enum Optional<T: type> {
     Some(value: T)
     None
 
@@ -261,7 +261,7 @@ enum Optional<T> {
     }
 }
 
-enum Result<T, E> {
+enum Result<T: type, E: type> {
     Ok(value: T)
     Error(message: E)
 
@@ -340,7 +340,7 @@ type 类型别名[<泛型参数列表>] [where 泛型约束] = 原类型注解
 
 ```vanillang
 type NamespaceId = String
-type Box<T> = T
+type Box<T: type> = T
 ```
 
 ## 成员属性声明

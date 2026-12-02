@@ -55,9 +55,9 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 
 | 关键字       | 用途                                                     | 示例                                                                                    |
 | ------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `class`      | 声明一个类                                               | `class GameStatus`、`class EntityDetector<T>`                                           |
+| `class`      | 声明一个类                                               | `class GameStatus`、`class EntityDetector<T: type>`                                     |
 | `interface`  | 声明一个接口                                             | `interface Data`                                                                        |
-| `type`       | 重命名一个类型                                           | `type NamespaceId = String`                                                             |
+| `type`       | 声明一个类型别名或标明一个类型泛型参数                   | `type NamespaceId = String`, `enum Optional<T: type>`                                   |
 | `enum`       | 声明一个枚举类型                                         | `enum Color`、`enum Gamemode`                                                           |
 | `opaque`     | 声明一个不透明类型                                       | `opaque Entity`、`opaque Player extends Entity`                                         |
 | `extends`    | 继承一个基类，或表示泛型必须是一个类的子类               | `class Derived extends Base`、`where T extends Array<T>`                                |
