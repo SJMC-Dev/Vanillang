@@ -495,7 +495,7 @@ EnumAssociatedValueList ::= EnumAssociatedValue (',' EnumAssociatedValue)*;
 EnumAssociatedValue ::= Identifier ':' Type;
 EnumProperty ::= [Metadata] ['public' | 'private'] 'static' ['const'] Identifier [':' Type] ['=' Expression];
 EnumMethod ::= [Metadata] ['public' | 'private'] ['static' | 'override'] FunctionDeclaration;
-EnumOperator ::= [Metadata] ['public' | 'private'] OperatorOverloading;
+EnumOperator ::= [Metadata] ['public' | 'private'] ['override'] OperatorOverloading;
 
 OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] [GenericConstraint] OpaqueBody;
 OpaqueBody ::= '{' OpaqueMember* '}';

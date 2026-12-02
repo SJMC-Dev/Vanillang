@@ -217,7 +217,7 @@ NullishCoalescingExpression ::= LogicalOrExpression ('??' LogicalOrExpression)*;
 LogicalOrExpression ::= LogicalAndExpression ('||' LogicalAndExpression)*;
 LogicalAndExpression ::= EqualityExpression ('&&' EqualityExpression)*;
 EqualityExpression ::= RelationalExpression (('==' | '!=' | '===' | '!==') RelationalExpression)*;
-RelationalExpression ::= RangeExpression ((('<' | '<=' | '>' | '>=' ) RangeExpression) | ('instanceof' Type))*;
+RelationalExpression ::= RangeExpression ((('<' | '<=' | '>' | '>=' | '<=>') RangeExpression) | ('instanceof' Type))*;
 RangeExpression ::= (BitwiseOrExpression ['..' [BitwiseOrExpression]]) | ('..' BitwiseOrExpression);
 BitwiseOrExpression ::= BitwiseXorExpression ('|' BitwiseXorExpression)*;
 BitwiseXorExpression ::= BitwiseAndExpression ('^' BitwiseAndExpression)*;
