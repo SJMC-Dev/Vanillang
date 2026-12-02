@@ -89,7 +89,7 @@ const 常量名 [: 类型注解] = 编译时可求值的字面量
 
 - 可以位于模块顶层和函数体中
 - 不能位于控制流语句的括号中
-- 类型只能为基本类型和 `vanillang.types.String`
+- 类型只能为基本类型
 - 必须包含初始化表达式，表达式必须是一个编译时可求值的字面量
 - 类型注解可以省略
 
@@ -218,7 +218,7 @@ interface Cloneable<T: type> {
 }
 
 interface Stringable {
-    func toString() -> String
+    func toString() -> string
 }
 ```
 
@@ -339,7 +339,7 @@ type 类型别名[<泛型参数列表>] [where 泛型约束] = 原类型注解
 这些都是合法的类型别名声明：
 
 ```vanillang
-type NamespaceId = String
+type NamespaceId = string
 type Box<T: type> = T
 ```
 
@@ -359,13 +359,13 @@ type Box<T: type> = T
 - 实例属性的初始化表达式中不能出现 `this` 和该类及其基类的实例成员
 - 静态属性必须拥有初始化表达式，类型已知时可以省略类型注解
 - 静态属性可以是常量，此时要使用 `const` 修饰，初始化表达式只能是编译时可求值的字面量
-- 常量静态成员的类型和使用常量声明语法定义的常量一样，只能是基本类型和 `vanillang.types.String`
+- 常量静态成员的类型和使用常量声明语法定义的常量一样，只能是基本类型
 
 这些都是合法的成员属性声明：
 
 ```vanillang
 id: int
-name: String
+name: string
 
 static foo: Foo = Foo(expr)
 static const MAX_ENTITIES = 20
@@ -436,7 +436,7 @@ init([参数: 参数类型注解]*) 函数体
 
 ```vanillang
 # 有基类时适用
-init(id: int, name: String) {
+init(id: int, name: string) {
     this.id = id
     this.name = name
     alias = name

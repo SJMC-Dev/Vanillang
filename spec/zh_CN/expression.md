@@ -39,7 +39,6 @@ Vanillang 有多种表达式类别，首先可以分为有类型表达式和无�
 f"Hello, $(player.getName())"
 r"This is a raw string"
 [1, 2, 3, 4, 5]
-[I; 1, 0, foo, bar, baz]
 [@a, currEntity, "Steve", "Alex"]
 {id: "minecraft:oak_log", state: {axis: "y"}}
 @r[team="red", gamemode="creative"]
@@ -74,12 +73,12 @@ false
 特指运算符是操作数的前缀的表达式，其中操作数本身是一个表达式。
 在没有重载的情况下，一元运算符及其适用类型，以及整个表达式的值和类型见下表：
 
-| 运算符 | 接收类型                                                 | 表达式类型         | 表达式的值       |
-| ------ | -------------------------------------------------------- | ------------------ | ---------------- |
-| `+`    | 数值类基本类型                                           | 与操作数类型一致   | 与操作数的值一致 |
-| `-`    | `byte`、`short`、`int` 和 `float`                        | 与操作数的类型一致 | 操作数的相反数   |
-| `~`    | 除 `uint`、`long` 和 `ulong` 外所有整数基本类型和 `bool` | 与操作数的类型一致 | 操作数的按位非   |
-| `!`    | `bool`                                                   | `bool`             | 操作数的逻辑非   |
+| 运算符 | 接收类型                           | 表达式类型         | 表达式的值       |
+| ------ | ---------------------------------- | ------------------ | ---------------- |
+| `+`    | `int`、`float`、`long` 和 `double` | 与操作数类型一致   | 与操作数的值一致 |
+| `-`    | `int` 和 `float`                   | 与操作数的类型一致 | 操作数的相反数   |
+| `~`    | `int` 和 `bool`                    | 与操作数的类型一致 | 操作数的按位非   |
+| `!`    | `bool`                             | `bool`             | 操作数的逻辑非   |
 
 示例：
 
@@ -89,7 +88,7 @@ false
 +num
 -5
 -num
-~0xffffffff
+~0x7fffffff
 !(a == b)
 ```
 
@@ -100,21 +99,19 @@ false
 
 ### 算术类
 
-| 运算符 | 左操作数类型     | 右操作数类型       | 表达式类型                                | 表达式的值                 |
-| ------ | ---------------- | ------------------ | ----------------------------------------- | -------------------------- |
-| `+`    | `int` 或 `float` | 必须与左操作数一致 | 与左操作数一致                            | 两操作数的和               |
-| `-`    | `int` 或 `float` | 必须与左操作数一致 | 与左操作数一致                            | 两操作数的差               |
-| `*`    | `int` 或 `float` | 必须与左操作数一致 | 与左操作数一致                            | 两操作数的乘积             |
-| `/`    | `int` 或 `float` | `int` 或 `float`   | `float`                                   | 两操作数的商               |
-| `//`   | `int`            | `int`              | `int`                                     | 两操作数整除，结果向下取整 |
-| `%`    | `int`            | `int`              | `int`                                     | 左操作数取余右操作数的值   |
-| `**`   | `int` 或 `float` | `int` 或 `float`   | 左右均为 `int` 时为 `int`，否则为 `float` | 左操作数的右操作数次方     |
+| 运算符 | 左操作数类型               | 右操作数类型       | 表达式类型                                | 表达式的值                 |
+| ------ | -------------------------- | ------------------ | ----------------------------------------- | -------------------------- |
+| `+`    | `int`、`float` 或 `string` | 必须与左操作数一致 | 与左操作数一致                            | 两操作数的和或字符串的拼接 |
+| `-`    | `int` 或 `float`           | 必须与左操作数一致 | 与左操作数一致                            | 两操作数的差               |
+| `*`    | `int` 或 `float`           | 必须与左操作数一致 | 与左操作数一致                            | 两操作数的乘积             |
+| `/`    | `int` 或 `float`           | `int` 或 `float`   | `float`                                   | 两操作数的商               |
+| `//`   | `int`                      | `int`              | `int`                                     | 两操作数整除，结果向下取整 |
+| `%`    | `int`                      | `int`              | `int`                                     | 左操作数取余右操作数的值   |
+| `**`   | `int` 或 `float`           | `int` 或 `float`   | 左右均为 `int` 时为 `int`，否则为 `float` | 左操作数的右操作数次方     |
 
 注：
 
-- 接收 `int` 的地方可以接收 `byte`、`ubyte`、`short` 和 `ushort`，它们会被提升为 `int`，但这个过程不会产生新值，相当于当作 `int` 解释
-- 由于 Mojang 不提供 64 位原生算子，因此 Vanillang 暂时无法实现 64 位数值类型的运算，上述所有类型均不含 `long`、`ulong` 和 `double`
-- 由于记分板并不支持原生的无符号 32 位整数，因此 `uint` 类型也不能参与运算
+- 由于 Mojang 不提供 64 位原生算子，因此 Vanillang 暂时无法实现 64 位数值类型的运算，上述所有类型均不含 `long` 和 `double`
 
 ### 比较类
 
@@ -132,7 +129,7 @@ false
 
 注：
 
-- 可比较的基本类型有：`byte`、`ubyte`、`short`、`ushort`、`int`、`float`，没有 `uint`、`long`、`ulong` 和 `double` 的原因见上一备注
+- 可比较的基本类型有：`int`、`float`，没有 `long` 和 `double` 的原因见上一备注
 
 ### 逻辑运算类
 
@@ -158,7 +155,6 @@ false
 
 注：
 
-- 操作数可以接收 `byte`、`ubyte`、`short` 和 `ushort`，和算术运算一样具有类型提升
 - 若位移运算的右操作数为负数，则会向反方向位移，但实际应用中强烈不建议这样编写
 - Minecraft 指令系统并没有提供原生的位运算算子，编译器会将其编译为乘除运算来达成相同的效果，因此在不考虑 Java 的编译优化的情况下，不能将位运算用于乘除运算的性能优化
 
@@ -170,21 +166,25 @@ false
 
 ## 后缀表达式
 
-包含函数调用、下标操作和成员访问：
+包含函数调用、下标操作和成员访问，在没有重载的情况下，后缀运算符及其适用类型，以及整个表达式的值和类型见下表：
 
 | 运算符 | 操作数类型                                   | 表达式类型                                                 | 表达式的值                                    |
 | ------ | -------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
-| `()`   | 可调用类型                                   | 函数的返回类型                                             | 函数的返回值（为 `void` 时无值）              |
-| `[]`   | 实现了相应重载的类型                         | 以重载返回类型为准                                         | 以重载的返回值为准                            |
+| `()`   | 函数类型                                     | 函数的返回类型                                             | 函数的返回值（为 `void` 时无值）              |
+| `[]`   | `string`、`array`、`list`、`dict`            | 见备注                                                     | 见备注                                        |
 | `.`    | 适用于任意能访问成员的标识符，不一定要有类型 | 取决于被访问的成员，不一定有类型                           | 取决于被访问的成员，不一定有值                |
 | `?.`   | `Optional<T>`                                | 被访问的成员对应的可选类型，链式调用时始终以最后的成员为准 | 操作数非空时为 `Some(value)`，为空时为 `None` |
 
 注：
 
 - 可调用类型指的是函数类型和实现了调用运算符重载的自定义类型。特别地，如果操作数是一个类型名，那么整个表达式对应的操作为调用相应类型的构造器，返回一个新构造的对象
-- 下标操作不适用于基本类型，下标操作的重载决议参考 [operator.md](./operator.md)
 - 特别地，`super()` 表示调用基类的构造器，只能在构造器的函数体中使用，括号内应该传入构造器参数，该调用是静态绑定的
 - 函数调用表达式如果有使用 `context=` 传入的命令上下文参数，则该函数必须无返回值，否则调用非法
+- 下标访问表达式位于赋值语句左边作为赋值目标时，表达式本身没有值，后续提到的返回值不包含这种情况
+- 下标访问表达式用于 `string` 时，可以接收 `int` 得到单个字符，也可以接收 `Range<int>`，表示切片操作，两种操作均返回 `string?`
+- 下标访问表达式用于 `array<T: type>` 和 `list` 时接收 `int`，对 `array` 返回 `T?`，对 `list` 返回 `any?`
+- 下标访问表达式用于 `dict` 时接收 `string`，返回 `any?`
+- 下标访问表达式接收 `int` 时支持负数索引
 
 ## 范围表达式
 
@@ -230,21 +230,7 @@ ExponentialExpression ::= PostfixExpression ['**' UnaryExpression];
 PostfixExpression ::= PrimaryExpression (('.' (GeneralizedIdentifier | IdentifierLike)) | ('?.' GeneralizedIdentifier) | ('(' [ArgumentList] ')') | ('[' Expression ']'))*;
 PrimaryExpression ::= '(' Expression ')' | Literal | IdentifierLike | PrimitiveType | ExpressionKeyword;
 
-IdentifierLike ::= (Identifier ['<' GenericArgumentList '>']) {if peek() is a type or function declaration else} Identifier;
-Literal ::= Number | String | Boolean | ListLikeLiteral | DictLiteral | Selector;
-PrimitiveType ::= 'byte' | 'ubyte' | 'short' | 'ushort' | 'int' | 'uint' | 'long' | 'ulong' | 'float' | 'double' | 'bool';
-ExpressionKeyword ::= 'this' | 'super' | 'none' | 'callee';
-
-String ::= StringLiteral [(StringLiteral | Interpolation)*];
-Boolean ::= 'true' | 'false';
-ListLikeLiteral ::= '[' [('B' | 'I' | 'L') ';'] [Expression (',' Expression)*] ']';
-DictLiteral ::= '{' [DictEntry (',' DictEntry)*] '}';
-Selector ::= ('@p' | '@r' | '@a' | '@e' | '@s' | '@n') ['[' SelectorArgumentList ']'];
 ArgumentList ::= (Expression (',' Expression)* [',' 'context' '=' DictLiteral]) | ('context' '=' DictLiteral);
-
-Interpolation ::= '$(' Expression ')';
-DictEntry ::= (GeneralizedIdentifier | StringLiteral) ':' Expression;
-SelectorArgumentList ::= SelectorArgument (',' SelectorArgument)*;
-
-SelectorArgument ::= GeneralizedIdentifier ('=' | '!=') Expression;
+IdentifierLike ::= (Identifier ['<' GenericArgumentList '>']) {if peek() is a type or function declaration else} Identifier;
+ExpressionKeyword ::= 'this' | 'super' | 'none' | 'callee';
 ```

@@ -4,10 +4,6 @@ Vanillang 支持基本类型、函数类型、自定义类型和任意类型，�
 
 这些特殊的自定义类型是值类型，它们都是 `final` 的，且不能向上转换为实现的接口类型，接口实现只表示能力：
 - `vanillang.types` 中的枚举及其成员类型
-- `vanillang.types.String`
-- `vanillang.types.Array<T>`
-- `vanillang.types.List`
-- `vanillang.types.Dict`
 - `vanillang.types.Selector`
 
 ## 类型注解
@@ -17,18 +13,18 @@ Vanillang 支持基本类型、函数类型、自定义类型和任意类型，�
 int
 float
 bool
-String
-Optional<uint>
-vanillang.types.Result<vanillang.types.Dict, vanillang.types.String>
+string
+Optional<int>
+vanillang.types.Result<dict, string>
 Foo
 Foo<Bar>
 baz.Bar<Foo, baz.Qux>
-ulong?
+long?
 () -> void
-(int, String?) -> Result<String, String>
+(int, string?) -> Result<string, string>
 ((float) -> Optional<Player>)?
 any
-Result<any, String>
+Result<any, string>
 ```
 
 注：
@@ -44,7 +40,7 @@ Vanillang 仅支持这些隐式类型转换：
 - 目标类型是源类型的基类或接口时，可以隐式向上转换（值类型转换到接口类型除外）
 - 目标类型是 `any`，源类型非空时，可以隐式向上转换
 - 目标类型是可选类型，源类型非空时，可以隐式转换
-- 目标类型是比源类型大的整数基本类型，且同为有符号或同为无符号
+- 目标类型是 `long`，源类型是 `int`
 - 目标类型是 `double`，源类型是 `float`
 - 内联命令块内的宏参数在存在到字符串的合法转换的情况下可以隐式转换
 
@@ -59,26 +55,30 @@ Vanillang 类型收窄按照下列规则：
 
 ## 基本类型
 
-语言内置 11 个基本类型，具体信息如下：
+语言内置 9 个基本类型，具体信息如下：
 
-| 类型名   | 解释         | 取值范围                                       |
-| -------- | ------------ | ---------------------------------------------- |
-| `byte`   | 有符号字节型 | -128 – 127                                     |
-| `ubyte`  | 无符号字节型 | 0 - 255                                        |
-| `short`  | 有符号短整型 | -32768 – 32767                                 |
-| `ushort` | 无符号短整型 | 0 - 65535                                      |
-| `int`    | 有符号整型   | -2147483648 – 2147483647                       |
-| `uint`   | 无符号整型   | 0 – 4294967295                                 |
-| `long`   | 有符号长整型 | -9223372036854775808 – 9223372036854775807     |
-| `ulong`  | 无符号长整型 | 0 – 18446744073709551615                       |
-| `float`  | 单精度浮点型 | -3.4×10<sup>38</sup> – 3.4×10<sup>38</sup>     |
-| `double` | 双精度浮点型 | -1.79×10<sup>308</sup> – 1.79×10<sup>308</sup> |
-| `bool`   | 布尔型       | `true`、`false`                                |
+| 类型名           | 解释         | 取值范围                                       | 泛型约束                                          |
+| ---------------- | ------------ | ---------------------------------------------- | ------------------------------------------------- |
+| `int`            | 整型         | -2147483648 – 2147483647                       | `notnone`、`hasop`                                |
+| `long`           | 长整型       | -9223372036854775808 – 9223372036854775807     | `notnone`                                         |
+| `float`          | 单精度浮点型 | -3.4×10<sup>38</sup> – 3.4×10<sup>38</sup>     | `notnone`、`hasop`                                |
+| `double`         | 双精度浮点型 | -1.79×10<sup>308</sup> – 1.79×10<sup>308</sup> | `notnone`                                         |
+| `bool`           | 布尔型       | `true`、`false`                                | `notnone`、`hasop`                                |
+| `string`         | 字符串       | -                                              | `notnone`、`hasop`、`implements Iterable<string>` |
+| `array<T: type>` | 数组         | -                                              | `notnone`、`hasop`、`implements Iterable<T>`      |
+| `list`           | 列表         | -                                              | `notnone`、`hasop`、`implements Iterable<any>`    |
+| `dict`           | 复合标签     | -                                              | `notnone`、`hasop`                                |
+
+注：
+
+- 泛型约束中，具体支持的运算符参考 [expression.md](./expression.md)，此处不再赘述
 
 ## 函数类型
 
 一个函数类型应该由参数和返回值的类型共同决定，它的主要作用是让函数可以像普通的值或引用那样参与到表达式中。
 相应的类型注解具体写法参考样例和文法产生式。
+
+函数类型具有泛型约束 `notnone` 和 `hasop ()`，参数和返回值取决于函数声明。
 
 ## 自定义类型
 
@@ -147,10 +147,12 @@ Vanillang 类型收窄按照下列规则：
 
 ## 任意类型
 
-在部分无法编译时确定类型的上下文中，可以使用任意类型作为一个非空的类型，例如访问 `vanillang.types.Dict` 的值时。
+在部分无法编译时确定类型的上下文中，可以使用任意类型作为一个非空的类型，例如访问 `dict` 的值时。
 所有类型都可以转换为任意类型，唯一一个例外是 `vanillang.types.Optional<T>`，因为它在语义上表示可能为空。
 为了确保类型安全，在一个函数中，仅当所有 `return` 语句返回的值类型均为任意类型时，该函数的返回值类型才能被推断为任意类型。
 关键字 `any` 表示一个任意类型的类型注解。
+
+任意类型具有泛型约束 `notnone`。
 
 ---
 
@@ -162,7 +164,7 @@ NonFunctionType ::= UnwrappedType ['?'];
 UnwrappedType ::= PrimitiveType | CustomizedType | 'any' | '(' Type ')';
 FunctionType ::= '(' [TypeList] ')' '->' ReturnType;
 ReturnType ::= Type | 'void';
-PrimitiveType ::= 'byte' | 'ubyte' | 'short' | 'ushort' | 'int' | 'uint' | 'long' | 'ulong' | 'float' | 'double' | 'bool';
+PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'array' '<' Type '>' | 'list' | 'dict';
 CustomizedType ::= Identifier ('.' Identifier)* ['<' GenericArgumentList '>'];
 GenericArgumentList ::= TypeList;
 TypeList ::= Type (',' Type)*;

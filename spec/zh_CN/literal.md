@@ -23,15 +23,8 @@ Vanillang 的字面量分为简单字面量和复合字面量，其中简单字�
 ```vanillang
 5
 9i
-16si
-10000ui
 1234
-1b
-127b
-255ub
-256s
-65535us
-2147483648sl
+2147483648l
 ```
 
 整型字面量支持十进制、二进制、八进制和十六进制四种进制：
@@ -43,27 +36,15 @@ Vanillang 的字面量分为简单字面量和复合字面量，其中简单字�
 | 八进制   | `0o` | [0-7]       |
 | 十六进制 | `0x` | [0-9a-fA-F] |
 
-整型字面量支持的后缀有下面这些，如果未指定后缀，则默认认为后缀为 `si`：
+整型字面量支持的后缀有下面这些，如果未指定后缀，则默认认为后缀为 `i`：
 
-| 后缀 | 表示类型                                      |
-| ---- | --------------------------------------------- |
-| `b`  | 十进制中表示 `byte`，非十进制中表示 `ubyte`   |
-| `sb` | `byte`                                        |
-| `ub` | `ubyte`                                       |
-| `s`  | 十进制中表示 `short`，非十进制中表示 `ushort` |
-| `ss` | `short`                                       |
-| `us` | `ushort`                                      |
-| `i`  | 十进制中表示 `int`，非十进制中表示 `uint`     |
-| `si` | `int`                                         |
-| `ui` | `uint`                                        |
-| `l`  | 十进制中表示 `long`，非十进制中表示 `ulong`   |
-| `sl` | `long`                                        |
-| `ul` | `ulong`                                       |
+| 后缀 | 表示类型 |
+| ---- | -------- |
+| `i`  | `int`    |
+| `l`  | `long`   |
 
 注：
 - 所有前缀与后缀中的字母均不区分大小写
-- 后缀 `b` 不能在十六进制中使用，因为它是一个合法的十六进制数字
-- 单独的 `0b` 不是进制前缀，它表示值为 0，类型为 `byte` 的字面量
 
 ## 浮点字面量
 
@@ -124,32 +105,18 @@ r'This is also a raw string'
 
 ## 数组字面量
 
-用于表示一个类型为 `vanillang.types.Array<T>` 的字面常量。
+用于表示一个类型为 `array<T>` 的字面常量。
 这些都是合法的数组字面量：
 
 ```vanillang
+[1, 2, 3]
 [expr1, expr2, expr3]
-[I; expr1, expr2]
-[B; expr1, expr2]
-[L; expr1, expr2]
 ```
-
-具体表示法如下：
-
-| 表示法              | 备注                                                                              |
-| ------------------- | --------------------------------------------------------------------------------- |
-| 数组通用表示        | 所有表达式必须具有相同类型                                                        |
-| SNBT 整型数组表示   | 匹配 SNBT 整型数组；所有表达式必须能被转换成 `int` 或 `uint` 类型，且类型唯一     |
-| SNBT 字节型数组表示 | 匹配 SNBT 字节数组；所有表达式必须能被转换成 `byte` 或 `ubyte` 类型，且类型唯一   |
-| SNBT 长整型数组表示 | 匹配 SNBT 长整型数组；所有表达式必须能被转换成 `long` 或 `ulong` 类型，且类型唯一 |
-
-注：
-- SNBT 表示法中，分号前的字母必须大写。
 
 ## 列表字面量
 
-用于表示一个类型为 `vanillang.types.List` 的字面常量，每个元素可以具有不同类型。
-表示形式与数组通用表示一致，例如：
+用于表示一个类型为 `list` 的字面常量，每个元素可以具有不同类型。
+表示形式与数组一致，类型推断系统仅在无法推断为数组类型的情况下推断为列表，例如：
 
 ```vanillang
 [expr1, expr2, expr3]
@@ -157,7 +124,7 @@ r'This is also a raw string'
 
 ## 复合标签字面量
 
-用于表示一个类型为 `vanillang.types.Dict` 的字面常量，值不支持无引号字符串，键满足广义标识符命名规则时，引号可以省略。
+用于表示一个类型为 `dict` 的字面常量，值不支持无引号字符串，键满足广义标识符命名规则时，引号可以省略。
 典型的写法如下：
 
 ```vanillang
@@ -194,13 +161,13 @@ r'This is also a raw string'
 **附：Vanillang 字面量文法产生式**
 
 ```ebnf
-Literal ::= Number | String | Boolean | ListLikeLiteral | DictLiteral | Selector;
-String ::= StringLiteral [ (StringLiteral | Interpolation)* ];
+Literal ::= Number | String | Boolean | ListLiteral | DictLiteral | Selector;
+String ::= StringLiteral [(StringLiteral | Interpolation)*];
 Interpolation ::= '$(' Expression ')';
 Boolean ::= 'true' | 'false';
-ListLikeLiteral ::= '[' [ ('B' | 'I' | 'L') ';' ] [ Expression (',' Expression)* ] ']';
-DictLiteral ::= '{' [ DictEntry (',' DictEntry)* ] '}';
-Selector ::= ('@p' | '@r' | '@a' | '@e' | '@s' | '@n') [ '[' SelectorArgumentList ']' ];
+ListLiteral ::= '[' [Expression (',' Expression)*] ']';
+DictLiteral ::= '{' [DictEntry (',' DictEntry)*] '}';
+Selector ::= ('@p' | '@r' | '@a' | '@e' | '@s' | '@n') ['[' SelectorArgumentList ']'];
 DictEntry ::= (GeneralizedIdentifier | StringLiteral) ':' Expression;
 SelectorArgumentList ::= SelectorArgument (',' SelectorArgument)*;
 SelectorArgument ::= GeneralizedIdentifier ('=' | '!=') Expression;

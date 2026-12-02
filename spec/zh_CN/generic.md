@@ -26,7 +26,7 @@
 
 ```vanillang
 T notnone
-T extends Array<T>
+T extends Box<T>
 T implements Iterable<T>
 T hasop <=>(T) -> Ordering?
 ```
