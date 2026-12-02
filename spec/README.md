@@ -15,7 +15,7 @@ This directory contains the language specification. The table below describes wh
 | `identifier.md`  | Identifier specification                   |
 | `keyword.md`     | Keywords and their usage                   |
 | `literal.md`     | Literal definitions                        |
-| `reserved.md`    | List of reserved words                     |
+| `reserved.md`    | Reserved words and further features        |
 | `declaration.md` | Declaration specification                  |
 | `expression.md`  | Expression specification                   |
 | `statement.md`   | Statement specification                    |

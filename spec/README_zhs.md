@@ -15,7 +15,7 @@ Vanillang 是为 Minecraft 原版开发设计的领域特定语言，它通过�
 | `identifier.md`  | 标识符相关规范     |
 | `keyword.md`     | 关键字及其用法     |
 | `literal.md`     | 字面量定义         |
-| `reserved.md`    | 保留字列表         |
+| `reserved.md`    | 保留字及远期计划   |
 | `declaration.md` | 声明规范           |
 | `expression.md`  | 表达式规范         |
 | `statement.md`   | 语句规范           |
