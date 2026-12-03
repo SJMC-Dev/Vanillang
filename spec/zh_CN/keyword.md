@@ -72,6 +72,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `none`       | 实例化一个表示空值的 `Optional`                        | `let optionalPlayer: Player? = none`                                           |
 | `op`         | 声明一个运算符重载函数                                 | `op +(other: Float3) -> Float3`                                                |
 | `void`       | 表示函数没有返回值                                     | `func onLoad() -> void`                                                        |
+| `weak`       | 用于在类成员中打破循环引用，只能在类的实例属性中使用   | `private weak parent: Foo?`                                                    |
 
 ## 字面量关键字
 

@@ -401,7 +401,7 @@ type Box<T: type> = T
 使用以下基本语法在结构体或类中声明一个成员属性：
 
 ```text
-[static [const]] 属性名[: 类型注解] [= 初始化表达式]
+[(static [const]) | weak] 属性名[: 类型注解] [= 初始化表达式]
 ```
 
 成员属性声明有以下特性：
@@ -413,6 +413,8 @@ type Box<T: type> = T
 - 静态属性必须拥有初始化表达式，类型已知时可以省略类型注解
 - 静态属性可以是常量，此时要使用 `const` 修饰，初始化表达式遵循常量表达式合法性规则
 - 常量静态成员的类型和使用常量声明语法定义的常量一样，只能是基本类型
+- `weak` 只能在类的实例属性声明中使用，被修饰的成员类型只能是 `Optional<T>`，其中 `T` 是一个引用类型
+- `weak` 属性不增加引用计数，被释放后访问得到 `none`
 
 这些都是合法的成员属性声明：
 
@@ -529,13 +531,14 @@ TypeDeclaration ::= StructDeclaration | ClassDeclaration | InterfaceDeclaration 
 
 StructDeclaration ::= 'struct' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] StructBody;
 StructBody ::= '{' StructMember* '}';
-StructMember ::= [Metadata] ['public' | 'private'] (Property | Method | Constructor | Operator);
+StructMember ::= [Metadata] ['public' | 'private'] (StructProperty | Method | Constructor | Operator);
 
 ClassDeclaration ::= ['final'] 'class' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] ClassBody;
 ClassBody ::= '{' ClassMember* '}';
-ClassMember ::= [Metadata] ['public' | 'protected' | 'private'] (Property | Method | Constructor | Operator);
+ClassMember ::= [Metadata] ['public' | 'protected' | 'private'] (ClassProperty | Method | Constructor | Operator);
 
-Property ::= ['static' ['const']] Identifier [':' Type] ['=' Expression];
+StructProperty ::= ['static' ['const']] Identifier [':' Type] ['=' Expression];
+ClassProperty ::= [('static' ['const']) | 'weak'] Identifier [':' Type] ['=' Expression];
 Method ::=  ['static' | 'override'] FunctionDeclaration;
 Constructor ::= 'init' '(' [ParameterList] ')' FunctionBody;
 Operator ::=  ['override'] OperatorOverloading;
