@@ -65,8 +65,8 @@ let 变量名 [: 类型注解] [= [try] 初始化表达式]
 
 ```vanillang
 let x: int = 1
-let result = call(expr)
-let value = try call(expr)
+let result = call(arg)
+let value = try call(arg)
 
 # for 语句括号内
 let i in 0..9

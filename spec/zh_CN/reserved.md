@@ -16,9 +16,18 @@
 | `defer`          | 用于修饰一个在当前块级作用域结束时执行的语句                                           |
 | `asset`          | 用于声明一类数据包或资源包中的静态资源，该声明的实例会被编译为非 mcfunction 格式的文件 |
 | `macro`          | 用于声明一个 AST 宏                                                                    |
+| `expr`           | 上下文关键字，在宏声明中表示一个 AST 层面上的表达式                                    |
+| `stmt`           | 上下文关键字，在宏声明中表示一个 AST 层面上的语句                                      |
+| `decl`           | 上下文关键字，在宏声明中表示一个 AST 层面上的声明                                      |
+| `type`           | 上下文关键字，在宏声明中表示一个 AST 层面上的类型注解                                  |
+| `where`          | 表示泛型约束的开始                                                                     |
+| `when`           | 表示泛型特化的开始                                                                     |
+| `requires`       | 用于表示单个泛型参数需要满足的约束                                                     |
+| `constraint`     | 用于表示一个基于语法与语义合法性的泛型约束常量表达式，类型为 `bool`                    |
 | `!`              | 非空断言运算符，用于获取 `Optional<T>` 包装的对象，如果对象为 `none` 则禁用数据包      |
+| `...`            | 泛型参数或函数参数包与解包语法                                                         |
 
-## 已有计划清单
+## 已有计划简要清单
 
 ### 值泛型参数与泛型特化
 
@@ -42,18 +51,31 @@ struct Factorial<N: int> when N == 0 {
 }
 ```
 
+### 泛型变量及常量声明与语言级泛型约束
+
+计划支持为 `let` 和 `const` 提供泛型参数，带来更强大的泛型系统。
+计划加入 `requires` 关键字，作为一种泛型约束类别，它接收一个类型为 `bool` 的编译时常量，该常量在泛型实例化时求值。同时计划加入 `constraint` 表达式，用于合法性检查，参考以下用例：
+
+```vanillang
+const addable<T: type> = constraint(a: T, b: T) { a + b }
+
+func add<T: type>(a: T, b: T) where T requires addable<T> -> T {
+    return a + b
+}
+```
+
+
 ### const 函数与编译期计算
 
 通过在普通函数声明前加 `const` 来声明，表示函数的执行是在编译期完成的，`const` 函数有如下限制：
 
 - 不能调用非 `const` 函数
 - 不支持内联命令块
-- 只接收常量表达式
-- 不能使用 `let` 关键字定义变量
+- 非 `const` 函数调用时只接收常量表达式
 
 未来会将常量表达式放宽到所有值类型，并定义合法性检查。
 
-### lambda 表达式
+### lambda 表达式与尾随语法
 
 基本语法如下：
 
@@ -63,15 +85,77 @@ lambda(参数列表) [-> 返回值] { 函数体 }
 
 它是一个 `Function<F: type, T: type>` 类型的值，其中 `F` 是函数类型，`T` 是结构类型，调用通过 `()` 运算符重载实现。
 
+用法示例：
+
+```vanillang
+let add = lambda(a, b) -> typeof(a + b) { return a + b }
+```
+
+支持尾随语法，仅在函数调用表达式后面使用，如果尾随 `lambda` 是唯一参数，那么调用表达式括号可省略。
+
+
+```text
+{ (参数列表) [-> 返回值]
+    函数体
+}
+```
+
+示例：
+
+```vanillang
+addCallback { () -> void
+    doSomething()
+}
+
+map(a) { (a) -> a
+    return doSomething(a)
+}
+
+pack { (a, b)
+    return makeBox(a, b)
+}
+```
 
 ### 结构类型
 
-结构类型一定是纯数据的值类型，具有相同形状的结构类型视为相同，`record` 用于给结构类型起别名
+结构类型一定是纯数据的值类型，具有相同形状的结构类型视为相同，`record` 用于给结构类型起别名。
+
+示例：
+
+```vanillang
+record PlayerCountInDimension {
+    overworld: int
+    nether: int
+    theEnd: int
+}
+```
 
 ### 宏
 
-和原版的函数宏不同，Vanillang 宏是一种 AST 宏，它有自己的符号，可以像函数调用一样使用，但实际上进行的是 AST 替换，语法检查在替换后进行
+和原版的函数宏不同，Vanillang 宏是一种 AST 宏，它有自己的符号，可以像函数调用一样使用，但实际上进行的是 AST 替换，语法检查在替换后进行。
+
+示例：
+
+```vanillang
+macro square(x: expr) {
+    x * x
+}
+```
 
 ### 装饰器
 
-分为函数装饰器和宏装饰器，都用于装饰声明，其中类型声明只能使用宏装饰器，函数声明和变量声明可以使用宏装饰器或函数装饰器
+分为函数装饰器和宏装饰器，都用于装饰声明，其中类型声明只能使用宏装饰器，函数声明和变量声明可以使用宏装饰器或函数装饰器。
+
+示例：
+
+```vanillang
+func debugOutput(f: () -> void, msg: string) -> () -> void {
+    world.print(msg)
+    return f
+}
+
+decorate(debugOutput("Calling"))
+func foo() {
+    doSomething()
+}
+```
