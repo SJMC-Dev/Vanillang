@@ -117,7 +117,7 @@ const NUM_ARRAY = [1, 2, 3, 4, -5]
 使用 `func` 关键字声明一个函数，基本语法如下：
 
 ```text
-func 函数名[<泛型参数列表>]([参数: 参数类型注解]*) [-> 返回类型注解] [where 泛型约束] [函数体]
+func 函数名[<泛型参数列表>]([参数: 参数类型注解]*) [-> 返回类型注解] [函数体]
 ```
 
 函数声明有以下特性：
@@ -126,11 +126,10 @@ func 函数名[<泛型参数列表>]([参数: 参数类型注解]*) [-> 返回�
 - 位于类型上下文中时，也叫方法声明
 - 返回值能被推断时，可以省略
 - 支持默认值参数，必须位于非默认值参数之后
-- 支持泛型参数与泛型约束
+- 支持泛型参数
 - 接口中的函数声明不能带有实现
 - 实例方法带有隐含的 `this` 参数，用户无需也不能显式声明，编译器会为它分配第一个参数位
 - 重写基类方法或实现接口方法后，该方法自动成为多态方法，子类或实现类型中需要显式使用 `override` 标注
-- 作为成员方法时，可以单独为所在类型的泛型参数添加泛型约束
 - 函数签名由函数名、泛型参数个数和参数列表唯一确定，生成签名时，泛型参数会被替换为位置占位符
 - 函数声明支持重载，具有相同函数名、不同函数签名的函数可以共存
 
@@ -157,13 +156,13 @@ func setTime(time: int) -> void {
 使用 `struct` 关键字声明一个结构体，基本语法如下：
 
 ```text
-struct 结构体名[<泛型参数列表>] [implements 接口列表] [where 泛型约束] {成员声明}
+struct 结构体名[<泛型参数列表>] [implements 接口列表] {成员声明}
 ```
 
 结构体声明有以下特性：
 
 - 只能位于模块顶层
-- 支持泛型参数与泛型约束
+- 支持泛型参数
 - 不支持继承
 - 可以实现任意多个接口
 - 支持实例成员与静态成员，包括属性和方法
@@ -200,13 +199,13 @@ struct Foo {
 使用 `class` 关键字声明一个类，基本语法如下：
 
 ```text
-[final] class 类名[<泛型参数列表>] [extends 基类] [implements 接口列表] [where 泛型约束] {成员声明}
+[final] class 类名[<泛型参数列表>] [extends 基类] [implements 接口列表] {成员声明}
 ```
 
 类声明有以下特性：
 
 - 只能位于模块顶层
-- 支持泛型参数与泛型约束
+- 支持泛型参数
 - 可以继承至多 1 个基类，不支持多继承
 - 不能继承不透明类型
 - 可以实现任意多个接口
@@ -240,7 +239,7 @@ class Foo extends Bar implements Baz, Qux {
     }
 }
 
-final class Box<T: type> where T notnone, T hasop ==(T) -> bool {
+final class Box<T: type> {
     value: T
 
     op ==(other: Box<T>) -> bool {
@@ -254,13 +253,13 @@ final class Box<T: type> where T notnone, T hasop ==(T) -> bool {
 使用 `interface` 关键字声明一个接口，基本语法如下：
 
 ```text
-interface 接口名[<泛型参数列表>] [where 泛型约束] {成员声明}
+interface 接口名[<泛型参数列表>] {成员声明}
 ```
 
 接口声明有以下特性：
 
 - 只能位于模块顶层
-- 支持泛型参数与泛型约束
+- 支持泛型参数
 - 不支持接口继承
 - 成员只能是接口方法和运算符重载，必须是公有的，前面不能有访问修饰符
 - 成员不能拥有实现
@@ -282,13 +281,13 @@ interface Stringable {
 使用 `enum` 声明一个枚举类型，基本语法如下：
 
 ```text
-enum 枚举名[<泛型参数列表>] [implements 接口列表] [where 泛型约束] {成员声明}
+enum 枚举名[<泛型参数列表>] [implements 接口列表] {成员声明}
 ```
 
 枚举声明有以下特性：
 
 - 只能位于模块顶层
-- 支持泛型参数与泛型约束
+- 支持泛型参数
 - 不支持继承
 - 可以实现一个或多个接口
 - 支持声明枚举成员，它与所在的枚举存在事实上的继承关系，始终是公有的，前面不能有访问修饰符
@@ -350,14 +349,14 @@ None
 使用 `opaque` 声明一个不透明类型，基本语法如下：
 
 ```text
-opaque 类型名[<泛型参数列表>] [extends 基类] [implements 接口列表] [where 泛型约束] {成员声明}
+opaque 类型名[<泛型参数列表>] [extends 基类] [implements 接口列表] {成员声明}
 ```
 
 不透明类型声明有以下特性：
 
 - 只能位于模块顶层
 - 只能位于标准库中
-- 支持泛型参数与泛型约束
+- 支持泛型参数
 - 可以继承至多 1 个基类，不支持多继承
 - 只能继承不透明类型
 - 可以实现任意多个接口
@@ -382,13 +381,13 @@ opaque Player extends Entity {
 使用 `type` 关键字声明一个类型别名，基本语法如下：
 
 ```text
-type 类型别名[<泛型参数列表>] [where 泛型约束] = 原类型注解
+type 类型别名[<泛型参数列表>] = 原类型注解
 ```
 
 类型别名声明有以下特性：
 
 - 只能位于模块顶层
-- 支持泛型参数与泛型约束
+- 支持泛型参数
 
 这些都是合法的类型别名声明：
 
@@ -442,7 +441,7 @@ op 可重载运算符符号([参数: 参数类型注解]*) [-> 返回类型注�
 
 - 可以位于结构体、类、接口、枚举和不透明类型中
 - 返回值能被推断时，可以省略
-- 不支持泛型参数与泛型约束
+- 不支持泛型参数
 - 接口中的运算符重载声明不能带有实现
 - 带有隐含的 `this` 参数，用户无需也不能显式声明，编译器会为它分配第一个参数位
 - 重写基类运算符或实现接口运算符后，该运算符重载自动多态，子类或实现类型中需要显式使用 `override` 标注
@@ -469,7 +468,7 @@ init([参数: 参数类型注解]*) 函数体
 
 - 只能位于结构体和类中
 - 没有返回类型
-- 不支持泛型参数与泛型约束
+- 不支持泛型参数
 - 带有隐含的 `this` 参数，用户无需也不能显式声明，编译器会为它分配第一个参数位
 - 构造器签名由参数列表唯一确定
 - 支持声明多个构造器，具有不同签名的构造器可以共存
@@ -520,7 +519,7 @@ LetPrimary ::= 'let' Identifier [':' Type];
 ConstantDeclaration ::= ConstPrimary '=' Expression;
 ConstPrimary ::= 'const' Identifier [':' Type];
 
-FunctionDeclaration ::= FunctionHeader [GenericConstraint] FunctionBody;
+FunctionDeclaration ::= FunctionHeader FunctionBody;
 FunctionHeader ::= 'func' Identifier ['<' GenericParameterList '>'] '(' [ParameterList] ')' ['->' (Type | 'void')];
 FunctionBody ::= '{' Statement* '}';
 ParameterList ::= Parameter (',' Parameter)*;
@@ -528,11 +527,11 @@ Parameter ::= Identifier ':' Type ['=' Expression];
 
 TypeDeclaration ::= StructDeclaration | ClassDeclaration | InterfaceDeclaration | EnumDeclaration | OpaqueDeclaration | TypeAliasDeclaration;
 
-StructDeclaration ::= 'struct' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] [GenericConstraint] StructBody;
+StructDeclaration ::= 'struct' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] StructBody;
 StructBody ::= '{' StructMember* '}';
 StructMember ::= [Metadata] ['public' | 'private'] (Property | Method | Constructor | Operator);
 
-ClassDeclaration ::= ['final'] 'class' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] [GenericConstraint] ClassBody;
+ClassDeclaration ::= ['final'] 'class' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] ClassBody;
 ClassBody ::= '{' ClassMember* '}';
 ClassMember ::= [Metadata] ['public' | 'protected' | 'private'] (Property | Method | Constructor | Operator);
 
@@ -543,11 +542,11 @@ Operator ::=  ['override'] OperatorOverloading;
 OperatorOverloading ::= OperatorOverloadingHeader FunctionBody;
 OperatorOverloadingHeader ::= 'op' OverloadableOperator '(' [ParameterList] ')' ['->' (Type | 'void')];
 
-InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] [GenericConstraint] InterfaceBody;
+InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] InterfaceBody;
 InterfaceBody ::= '{' InterfaceMember* '}';
 InterfaceMember ::= [Metadata] (FunctionHeader | OperatorOverloadingHeader);
 
-EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] [GenericConstraint] EnumBody;
+EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] EnumBody;
 EnumBody ::= '{' (EnumMember | EnumProperty | EnumMethod | EnumOperator)* '}';
 EnumMember ::= [Metadata] Identifier ['(' EnumAssociatedValueList ')'];
 EnumAssociatedValueList ::= EnumAssociatedValue (',' EnumAssociatedValue)*;
@@ -556,11 +555,11 @@ EnumProperty ::= [Metadata] ['public' | 'private'] 'static' ['const'] Identifier
 EnumMethod ::= [Metadata] ['public' | 'private'] ['static' | 'override'] FunctionDeclaration;
 EnumOperator ::= [Metadata] ['public' | 'private'] ['override'] OperatorOverloading;
 
-OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] [GenericConstraint] OpaqueBody;
+OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] OpaqueBody;
 OpaqueBody ::= '{' OpaqueMember* '}';
 OpaqueMember ::= [Metadata] ['public' | 'protected' | 'private'] (OpaqueMethod | OpaqueOperator);
 OpaqueMethod ::= ['static' | 'override'] FunctionDeclaration;
 OpaqueOperator ::= ['override'] OperatorOverloading;
 
-TypeAliasDeclaration ::= 'type' Identifier ['<' GenericParameterList '>'] [GenericConstraint] '=' Type;
+TypeAliasDeclaration ::= 'type' Identifier ['<' GenericParameterList '>'] '=' Type;
 ```

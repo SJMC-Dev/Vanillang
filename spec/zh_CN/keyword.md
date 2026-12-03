@@ -50,32 +50,29 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 
 ## 类型系统与面向对象
 
-| 关键字       | 用途                                                   | 示例                                                                                  |
-| ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `class`      | 声明一个引用类型                                       | `class GameStatus`、`class EntityDetector<T: type>`                                   |
-| `struct`     | 声明一个值类型                                         | `struct Float3 implements Stringable`                                                 |
-| `interface`  | 声明一个接口                                           | `interface Data`                                                                      |
-| `type`       | 声明一个类型别名或标明一个类型泛型参数                 | `type NamespaceId = string`, `enum Optional<T: type>`                                 |
-| `enum`       | 声明一个枚举类型                                       | `enum Color`、`enum Gamemode`                                                         |
-| `opaque`     | 声明一个不透明类型                                     | `opaque Entity`、`opaque Player extends Entity`                                       |
-| `extends`    | 继承一个基类，或表示泛型必须是一个类的子类             | `class Derived extends Base`、`where T extends Box<T>`                                |
-| `implements` | 实现一个或多个接口，或表示泛型必须实现某个接口         | `class Text implements Data`, `where T implements Iterable<T>`                        |
-| `this`       | 指代当前实例对象                                       | `this.id = id`                                                                        |
-| `super`      | 指代上一层基类                                         | `super.getName()`                                                                     |
-| `private`    | 声明私有成员                                           | `private id: string`、`private func stepOnce() -> void`                               |
-| `protected`  | 声明保护成员                                           | `protected name: string`、`protected func setBaseClassPropertyValue() -> void`        |
-| `public`     | 声明公有成员，可省略                                   | `public func getName() -> string`                                                     |
-| `static`     | 标识一个静态成员                                       | `static gameStatus: string = "gaming"`                                                |
-| `instanceof` | 判断一个实例是否为某个类或其子类，或为某个接口的实现类 | `if (player instanceof Entity)`                                                       |
-| `final`      | 声明一个类不能被继承                                   | `final class World`                                                                   |
-| `override`   | 标识一个成员函数覆盖了基类的同名函数                   | `override func getName() -> string`                                                   |
-| `none`       | 实例化一个表示空值的 `Optional`                        | `let optionalPlayer: Player? = none`                                                  |
-| `op`         | 声明一个运算符重载函数                                 | `op +(other: Float3) -> Float3`                                                       |
-| `where`      | 表示泛型约束的开始                                     | `where T extends Box<T>`、`where T implements Iterable<T>`、`where T hasop +(T) -> T` |
-| `hasop`      | 表示泛型必须对某个运算符可用                           | `where T hasop <=>(T) -> Ordering?`                                                   |
-| `notnone`    | 表示泛型类型非空，即不能是 `Optional`                  | `where T notnone`                                                                     |
-| `void`       | 表示函数没有返回值                                     | `func onLoad() -> void`                                                               |
-| `any`        | 表示任意非空类型                                       | `op [](index: int) -> any?`                                                           |
+| 关键字       | 用途                                                   | 示例                                                                           |
+| ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `class`      | 声明一个引用类型                                       | `class GameStatus`、`class EntityDetector<T: type>`                            |
+| `struct`     | 声明一个值类型                                         | `struct Float3 implements Stringable`                                          |
+| `interface`  | 声明一个接口                                           | `interface Data`                                                               |
+| `type`       | 声明一个类型别名或标明一个类型泛型参数                 | `type NamespaceId = string`, `enum Optional<T: type>`                          |
+| `enum`       | 声明一个枚举类型                                       | `enum Color`、`enum Gamemode`                                                  |
+| `opaque`     | 声明一个不透明类型                                     | `opaque Entity`、`opaque Player extends Entity`                                |
+| `extends`    | 继承一个基类                                           | `class Derived extends Base`                                                   |
+| `implements` | 实现一个或多个接口                                     | `class Text implements Data`                                                   |
+| `this`       | 指代当前实例对象                                       | `this.id = id`                                                                 |
+| `super`      | 指代上一层基类                                         | `super.getName()`                                                              |
+| `private`    | 声明私有成员                                           | `private id: string`、`private func stepOnce() -> void`                        |
+| `protected`  | 声明保护成员                                           | `protected name: string`、`protected func setBaseClassPropertyValue() -> void` |
+| `public`     | 声明公有成员，可省略                                   | `public func getName() -> string`                                              |
+| `static`     | 标识一个静态成员                                       | `static gameStatus: string = "gaming"`                                         |
+| `instanceof` | 判断一个实例是否为某个类或其子类，或为某个接口的实现类 | `if (player instanceof Entity)`                                                |
+| `final`      | 声明一个类不能被继承                                   | `final class World`                                                            |
+| `override`   | 标识一个成员函数覆盖了基类的同名函数                   | `override func getName() -> string`                                            |
+| `none`       | 实例化一个表示空值的 `Optional`                        | `let optionalPlayer: Player? = none`                                           |
+| `op`         | 声明一个运算符重载函数                                 | `op +(other: Float3) -> Float3`                                                |
+| `void`       | 表示函数没有返回值                                     | `func onLoad() -> void`                                                        |
+| `any`        | 表示任意非空类型                                       | `op [](index: int) -> any?`                                                    |
 
 ## 字面量关键字
 
