@@ -37,16 +37,16 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 
 ## 基本类型
 
-| 关键字   | 用途                                 | 示例                                                                               |
-| -------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
-| `int`    | 表示整型                             | `let score: int = 0`、`func add(a: int, b: int) -> int`                            |
-| `long`   | 表示长整型                           | `let worldTime: long = 1000000000000L`                                             |
-| `float`  | 表示单精度浮点型                     | `let scale: float = 1.5`                                                           |
-| `double` | 表示双精度浮点型                     | `let distance: double = 3.5d`、`let y: double = 64.0D`                             |
-| `bool`   | 表示布尔型，取值为 `true` 或 `false` | `let isNight: bool = false`、`func isOnline(player: Player) -> bool`               |
-| `string` | 表示字符串                           | `let name: string = "Steve"`                                                       |
-| `list`   | 表示列表，是泛型类型                 | `let entities: list<Selector> = [@p, @n[sort="random", type!="minecraft:player"]]` |
-| `dict`   | 表示复合标签，是泛型类型             | `let info: dict<string> = {name: "Steve", in: "minecraft:overworld"}`              |
+| 关键字   | 用途                                 | 示例                                                                     |
+| -------- | ------------------------------------ | ------------------------------------------------------------------------ |
+| `int`    | 表示整型                             | `let score: int = 0`、`func add(a: int, b: int) -> int`                  |
+| `long`   | 表示长整型                           | `let worldTime: long = 1000000000000L`                                   |
+| `float`  | 表示单精度浮点型                     | `let scale: float = 1.5`                                                 |
+| `double` | 表示双精度浮点型                     | `let distance: double = 3.5d`、`let y: double = 64.0D`                   |
+| `bool`   | 表示布尔型，取值为 `true` 或 `false` | `let isNight: bool = false`、`func isOnline(player: Player) -> bool`     |
+| `string` | 表示字符串                           | `let name: string = "Steve"`                                             |
+| `list`   | 表示列表                             | `let entities: list = [@p, @n[sort="random", type!="minecraft:player"]]` |
+| `dict`   | 表示复合标签                         | `let info: dict = {name: "Steve", in: "minecraft:overworld"}`            |
 
 ## 类型系统与面向对象
 

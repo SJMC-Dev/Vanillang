@@ -11,7 +11,7 @@ float
 bool
 string
 Optional<int>
-vanillang.types.Result<dict<int>, string>
+vanillang.types.Result<dict, string>
 Foo
 Foo<Bar>
 baz.Bar<Foo, baz.Qux>
@@ -48,22 +48,34 @@ Vanillang 类型收窄按照下列规则：
 
 ## 基本类型
 
-语言内置 8 个基本类型，具体信息如下：
+语言内置 8 个基本类型，它们直接抽象自 Minecraft 命令系统和 NBT 存储系统，具体信息如下：
 
-| 类型名          | 解释         | 取值范围                                       |
-| --------------- | ------------ | ---------------------------------------------- |
-| `int`           | 整型         | -2147483648 – 2147483647                       |
-| `long`          | 长整型       | -9223372036854775808 – 9223372036854775807     |
-| `float`         | 单精度浮点型 | -3.4×10<sup>38</sup> – 3.4×10<sup>38</sup>     |
-| `double`        | 双精度浮点型 | -1.79×10<sup>308</sup> – 1.79×10<sup>308</sup> |
-| `bool`          | 布尔型       | `true`、`false`                                |
-| `string`        | 字符串       | -                                              |
-| `list<T: type>` | 列表         | -                                              |
-| `dict<T: type>` | 复合标签     | -                                              |
+| 类型名   | 解释         | 取值范围                                       |
+| -------- | ------------ | ---------------------------------------------- |
+| `int`    | 整型         | -2147483648 – 2147483647                       |
+| `long`   | 长整型       | -9223372036854775808 – 9223372036854775807     |
+| `float`  | 单精度浮点型 | -3.4×10<sup>38</sup> – 3.4×10<sup>38</sup>     |
+| `double` | 双精度浮点型 | -1.79×10<sup>308</sup> – 1.79×10<sup>308</sup> |
+| `bool`   | 布尔型       | `true`、`false`                                |
+| `string` | 字符串       | -                                              |
+| `list`   | 列表         | -                                              |
+| `dict`   | 复合标签     | -                                              |
 
 注：
 
-- 对于 `list` 和 `dict`，不能由上下文确定 `T` 时，所有列表元素或复合标签值的类型必须相同
+- `list` 和 `dict` 的元素都只能是基本类型
+- `list` 和 `dict` 不支持使用 `[]` 获取元素，对它们取元素应该使用内建的 `get` 泛型方法，失败时返回 `none`
+- `list` 和 `dict` 可以使用 `[]` 将元素作为赋值目标
+
+`get` 泛型方法用法类似于实例方法，它的声明如下：
+
+```vanillang
+# list
+func get<T: type>(index: int) -> T?
+
+# dict
+func get<T: type>(key: string) -> T?
+```
 
 ## 函数类型
 
@@ -160,7 +172,7 @@ NonFunctionType ::= UnwrappedType ['?'];
 UnwrappedType ::= PrimitiveType | CustomizedType | '(' Type ')';
 FunctionType ::= '(' [TypeList] ')' '->' ReturnType;
 ReturnType ::= Type | 'void';
-PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'list' '<' Type '>' | 'dict' '<' Type '>';
+PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'list' | 'dict' ;
 CustomizedType ::= Identifier ('.' Identifier)* ['<' GenericArgumentList '>'];
 GenericArgumentList ::= TypeList;
 TypeList ::= Type (',' Type)*;
