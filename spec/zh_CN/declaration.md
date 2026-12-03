@@ -102,7 +102,6 @@ const 常量名 [: 类型注解] = 合法的常量表达式
 - `true` 和 `false` 是合法的初始化表达式
 - 列表是合法初始化表达式，当且仅当它是空的，或每个元素都是一个合法初始化表达式
 - 复合标签字面量是合法初始化表达式，当且仅当它是空的，或每个值都是一个合法初始化表达式
-- 选择器是合法的初始化表达式，当且仅当它没有参数，或者每个参数的值都是一个合法的初始化表达式
 
 这些都是合法的常量声明：
 
@@ -111,7 +110,6 @@ const PI: float = 3.14
 const MAX_PLAYERS_ONLINE = 10
 const INITIAL_STATE = {mode: "survival"}
 const NUM_ARRAY = [1, 2, 3, 4, -5]
-const RANDOM_NON_PLAYER_ENTITY = @e[type!="minecraft:player", sort="random"]
 ```
 
 ## 函数声明
