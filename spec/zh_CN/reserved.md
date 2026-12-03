@@ -20,7 +20,7 @@
 
 ## 已有计划清单
 
-### 值泛型参数
+### 值泛型参数与泛型特化
 
 远期支持编译时的值泛型参数，可以使用以下语法声明：
 
@@ -29,6 +29,29 @@
 ```
 
 其中类型注解只能是 `int`、`float`、`long`、`double`、`string` 和 `bool`
+
+特化泛型与主泛型共享相同的泛型约束，因此不再使用 `where`，用 `when` 关键字可以进行特化，比如：
+
+```vanillang
+struct Factorial<N: int> {
+    static value: int = N * Factorial<N - 1>.value
+}
+
+struct Factorial<N: int> when N == 0 {
+    static value: int = 1
+}
+```
+
+### const 函数与编译期计算
+
+通过在普通函数声明前加 `const` 来声明，表示函数的执行是在编译期完成的，`const` 函数有如下限制：
+
+- 不能调用非 `const` 函数
+- 不支持内联命令块
+- 只接收常量表达式
+- 不能使用 `let` 关键字定义变量
+
+未来会将常量表达式放宽到所有值类型，并定义合法性检查。
 
 ### lambda 表达式
 
