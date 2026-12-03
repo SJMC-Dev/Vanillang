@@ -1,6 +1,6 @@
 # Vanillang 类型系统
 
-Vanillang 支持基本类型、函数类型、自定义类型和任意类型，从语言层面上看，所有的基本类型均为值类型，函数类型是引用类型，结构体、枚举、枚举成员是值类型，类和不透明类型是引用类型，引用本身也是特殊的值。
+Vanillang 支持基本类型、函数类型和自定义类型，从语言层面上看，所有的基本类型均为值类型，函数类型是引用类型，结构体、枚举、枚举成员是值类型，类和不透明类型是引用类型，引用本身也是特殊的值。
 
 ## 类型注解
 
@@ -19,8 +19,6 @@ long?
 () -> void
 (int, string?) -> Result<string, string>
 ((float) -> Optional<Player>)?
-any
-Result<any, string>
 ```
 
 注：
@@ -34,7 +32,6 @@ Result<any, string>
 Vanillang 仅支持这些隐式类型转换：
 
 - 目标类型是源类型的父类型或接口时，可以隐式向上转换
-- 目标类型是 `any`，源类型非空时，可以隐式向上转换
 - 目标类型是 `Optional<T>`，源类型为 `T` 时，可以隐式转换
 - 目标类型是 `long`，源类型是 `int`，且不在编译时常量上下文中
 - 目标类型是 `double`，源类型是 `float`，且不在编译时常量上下文中
@@ -153,13 +150,6 @@ Vanillang 类型收窄按照下列规则：
 
 类型别名用于重命名一个类型，它可以携带泛型参数。
 
-## 任意类型
-
-在部分无法编译时确定类型的上下文中，可以使用任意类型作为一个非空的类型。
-所有类型都可以转换为任意类型，唯一一个例外是 `vanillang.types.Optional<T>`，因为它在语义上表示可能为空。
-为了确保类型安全，在一个函数中，仅当所有 `return` 语句返回的值类型均为任意类型时，该函数的返回值类型才能被推断为任意类型。
-关键字 `any` 表示一个任意类型的类型注解。
-
 ---
 
 **附：Vanillang 类型注解文法产生式**
@@ -167,7 +157,7 @@ Vanillang 类型收窄按照下列规则：
 ```ebnf
 Type ::= FunctionType | NonFunctionType;
 NonFunctionType ::= UnwrappedType ['?'];
-UnwrappedType ::= PrimitiveType | CustomizedType | 'any' | '(' Type ')';
+UnwrappedType ::= PrimitiveType | CustomizedType | '(' Type ')';
 FunctionType ::= '(' [TypeList] ')' '->' ReturnType;
 ReturnType ::= Type | 'void';
 PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'list' '<' Type '>' | 'dict' '<' Type '>';
