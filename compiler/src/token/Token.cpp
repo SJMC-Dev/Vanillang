@@ -8,20 +8,7 @@ namespace vnlc {
     const std::unordered_map<std::string_view, TokenKind> TokenKindUtil::keywords{
         { "let", TokenKind::LET },
         { "const", TokenKind::CONST_KEYWORD },
-        { "byte", TokenKind::BYTE_TYPE },
-        { "ubyte", TokenKind::UBYTE_TYPE },
-        { "short", TokenKind::SHORT_TYPE },
-        { "ushort", TokenKind::USHORT_TYPE },
-        { "int", TokenKind::INT_TYPE },
-        { "uint", TokenKind::UINT_TYPE },
-        { "long", TokenKind::LONG_TYPE },
-        { "ulong", TokenKind::ULONG_TYPE },
-        { "float", TokenKind::FLOAT_TYPE },
-        { "double", TokenKind::DOUBLE_TYPE },
-        { "bool", TokenKind::BOOL_TYPE },
         { "func", TokenKind::FUNC },
-        { "init", TokenKind::INIT },
-        { "op", TokenKind::OP },
         { "return", TokenKind::RETURN },
         { "if", TokenKind::IF },
         { "else", TokenKind::ELSE },
@@ -35,18 +22,26 @@ namespace vnlc {
         { "default", TokenKind::DEFAULT },
         { "when", TokenKind::WHEN },
         { "context", TokenKind::CONTEXT },
-        { "void", TokenKind::VOID_KEYWORD },
+        { "try", TokenKind::TRY },
         { "callee", TokenKind::CALLEE },
         { "in", TokenKind::IN_KEYWORD },
         { "reload", TokenKind::RELOAD },
-        { "try", TokenKind::TRY },
+        { "init", TokenKind::INIT },
+        { "command", TokenKind::COMMAND },
+        { "int", TokenKind::INT_TYPE },
+        { "long", TokenKind::LONG_TYPE },
+        { "float", TokenKind::FLOAT_TYPE },
+        { "double", TokenKind::DOUBLE_TYPE },
+        { "bool", TokenKind::BOOL_TYPE },
+        { "string", TokenKind::STRING_TYPE },
+        { "list", TokenKind::LIST_TYPE },
+        { "dict", TokenKind::DICT_TYPE },
         { "class", TokenKind::CLASS },
+        { "struct", TokenKind::STRUCT },
         { "interface", TokenKind::INTERFACE },
-        { "abstract", TokenKind::ABSTRACT },
         { "type", TokenKind::TYPE },
         { "enum", TokenKind::ENUM },
         { "opaque", TokenKind::OPAQUE },
-        { "record", TokenKind::RECORD },
         { "extends", TokenKind::EXTENDS },
         { "implements", TokenKind::IMPLEMENTS },
         { "this", TokenKind::THIS },
@@ -59,30 +54,36 @@ namespace vnlc {
         { "final", TokenKind::FINAL },
         { "override", TokenKind::OVERRIDE },
         { "none", TokenKind::NONE },
-        { "any", TokenKind::ANY },
-        { "where", TokenKind::WHERE },
-        { "notnone", TokenKind::NOTNONE },
-        { "hasop", TokenKind::HASOP },
+        { "op", TokenKind::OP },
+        { "void", TokenKind::VOID_KEYWORD },
+        { "weak", TokenKind::WEAK },
         { "true", TokenKind::TRUE_LITERAL },
         { "false", TokenKind::FALSE_LITERAL },
         { "import", TokenKind::IMPORT },
-        { "export", TokenKind::EXPORT },
         { "as", TokenKind::AS },
         { "self", TokenKind::SELF },
+        { "metadata", TokenKind::METADATA },
+        { "export", TokenKind::EXPORT },
         { "lambda", TokenKind::LAMBDA },
-        { "command", TokenKind::COMMAND },
         { "async", TokenKind::ASYNC },
         { "await", TokenKind::AWAIT },
         { "yield", TokenKind::YIELD },
         { "from", TokenKind::FROM },
+        { "abstract", TokenKind::ABSTRACT },
         { "decorate", TokenKind::DECORATE },
+        { "record", TokenKind::RECORD },
         { "assert", TokenKind::ASSERT },
         { "typeof", TokenKind::TYPEOF },
         { "defer", TokenKind::DEFER },
-        { "macro", TokenKind::MACRO },
         { "asset", TokenKind::ASSET },
-        { "define", TokenKind::DEFINE },
-        { "metadata", TokenKind::METADATA },
+        { "meta", TokenKind::META },
+        { "shell", TokenKind::SHELL },
+        { "macro", TokenKind::MACRO },
+        { "where", TokenKind::WHERE },
+        { "requires", TokenKind::REQUIRES },
+        { "constraint", TokenKind::CONSTRAINT },
+        { "shad", TokenKind::SHAD },
+        { "uniform", TokenKind::UNIFORM },
     };
 
     std::string_view TokenKindUtil::toString(TokenKind kind) noexcept {
@@ -92,20 +93,7 @@ namespace vnlc {
             matchTokenKind(TokenKind::STRING);
             matchTokenKind(TokenKind::LET);
             matchTokenKind(TokenKind::CONST_KEYWORD);
-            matchTokenKind(TokenKind::BYTE_TYPE);
-            matchTokenKind(TokenKind::UBYTE_TYPE);
-            matchTokenKind(TokenKind::SHORT_TYPE);
-            matchTokenKind(TokenKind::USHORT_TYPE);
-            matchTokenKind(TokenKind::INT_TYPE);
-            matchTokenKind(TokenKind::UINT_TYPE);
-            matchTokenKind(TokenKind::LONG_TYPE);
-            matchTokenKind(TokenKind::ULONG_TYPE);
-            matchTokenKind(TokenKind::FLOAT_TYPE);
-            matchTokenKind(TokenKind::DOUBLE_TYPE);
-            matchTokenKind(TokenKind::BOOL_TYPE);
             matchTokenKind(TokenKind::FUNC);
-            matchTokenKind(TokenKind::INIT);
-            matchTokenKind(TokenKind::OP);
             matchTokenKind(TokenKind::RETURN);
             matchTokenKind(TokenKind::IF);
             matchTokenKind(TokenKind::ELSE);
@@ -119,18 +107,26 @@ namespace vnlc {
             matchTokenKind(TokenKind::DEFAULT);
             matchTokenKind(TokenKind::WHEN);
             matchTokenKind(TokenKind::CONTEXT);
-            matchTokenKind(TokenKind::VOID_KEYWORD);
+            matchTokenKind(TokenKind::TRY);
             matchTokenKind(TokenKind::CALLEE);
             matchTokenKind(TokenKind::IN_KEYWORD);
             matchTokenKind(TokenKind::RELOAD);
-            matchTokenKind(TokenKind::TRY);
+            matchTokenKind(TokenKind::INIT);
+            matchTokenKind(TokenKind::COMMAND);
+            matchTokenKind(TokenKind::INT_TYPE);
+            matchTokenKind(TokenKind::LONG_TYPE);
+            matchTokenKind(TokenKind::FLOAT_TYPE);
+            matchTokenKind(TokenKind::DOUBLE_TYPE);
+            matchTokenKind(TokenKind::BOOL_TYPE);
+            matchTokenKind(TokenKind::STRING_TYPE);
+            matchTokenKind(TokenKind::LIST_TYPE);
+            matchTokenKind(TokenKind::DICT_TYPE);
             matchTokenKind(TokenKind::CLASS);
+            matchTokenKind(TokenKind::STRUCT);
             matchTokenKind(TokenKind::INTERFACE);
-            matchTokenKind(TokenKind::ABSTRACT);
             matchTokenKind(TokenKind::TYPE);
             matchTokenKind(TokenKind::ENUM);
             matchTokenKind(TokenKind::OPAQUE);
-            matchTokenKind(TokenKind::RECORD);
             matchTokenKind(TokenKind::EXTENDS);
             matchTokenKind(TokenKind::IMPLEMENTS);
             matchTokenKind(TokenKind::THIS);
@@ -143,30 +139,36 @@ namespace vnlc {
             matchTokenKind(TokenKind::FINAL);
             matchTokenKind(TokenKind::OVERRIDE);
             matchTokenKind(TokenKind::NONE);
-            matchTokenKind(TokenKind::ANY);
-            matchTokenKind(TokenKind::WHERE);
-            matchTokenKind(TokenKind::NOTNONE);
-            matchTokenKind(TokenKind::HASOP);
+            matchTokenKind(TokenKind::OP);
+            matchTokenKind(TokenKind::VOID_KEYWORD);
+            matchTokenKind(TokenKind::WEAK);
             matchTokenKind(TokenKind::TRUE_LITERAL);
             matchTokenKind(TokenKind::FALSE_LITERAL);
             matchTokenKind(TokenKind::IMPORT);
-            matchTokenKind(TokenKind::EXPORT);
             matchTokenKind(TokenKind::AS);
-            matchTokenKind(TokenKind::MODULE);
+            matchTokenKind(TokenKind::SELF);
+            matchTokenKind(TokenKind::METADATA);
+            matchTokenKind(TokenKind::EXPORT);
             matchTokenKind(TokenKind::LAMBDA);
-            matchTokenKind(TokenKind::COMMAND);
             matchTokenKind(TokenKind::ASYNC);
             matchTokenKind(TokenKind::AWAIT);
             matchTokenKind(TokenKind::YIELD);
             matchTokenKind(TokenKind::FROM);
+            matchTokenKind(TokenKind::ABSTRACT);
             matchTokenKind(TokenKind::DECORATE);
+            matchTokenKind(TokenKind::RECORD);
             matchTokenKind(TokenKind::ASSERT);
             matchTokenKind(TokenKind::TYPEOF);
             matchTokenKind(TokenKind::DEFER);
-            matchTokenKind(TokenKind::MACRO);
             matchTokenKind(TokenKind::ASSET);
-            matchTokenKind(TokenKind::DEFINE);
-            matchTokenKind(TokenKind::METADATA);
+            matchTokenKind(TokenKind::META);
+            matchTokenKind(TokenKind::SHELL);
+            matchTokenKind(TokenKind::MACRO);
+            matchTokenKind(TokenKind::WHERE);
+            matchTokenKind(TokenKind::REQUIRES);
+            matchTokenKind(TokenKind::CONSTRAINT);
+            matchTokenKind(TokenKind::SHAD);
+            matchTokenKind(TokenKind::UNIFORM);
             matchTokenKind(TokenKind::PLUS);
             matchTokenKind(TokenKind::MINUS);
             matchTokenKind(TokenKind::ASTERISK);
