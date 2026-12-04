@@ -1,7 +1,7 @@
 # The Vanillang Project
 
 ## Overview
-Vanillang is a DSL for Minecraft datapack development. It is cross-platform, and should be available on Windows, macOS and Linux.
+Vanillang is a DSL for Minecraft vanilla development. It is cross-platform, and should be available on Windows, macOS and Linux.
 
 - Refer to `spec` to get specification about Vanillang language.
 - Refer to Minecraft Wiki to get information about Minecraft datapack and mcfunction.

@@ -1,1 +1,1 @@
-# The Vanillang Project - A DSL designed for Minecraft datapack development
+# The Vanillang Project - A DSL designed for Minecraft vanilla development
