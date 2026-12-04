@@ -16,6 +16,7 @@ Be sure that your working directory is the root directory of the repository befo
 ## Commits
 - Follow conventional commits when you need to write commit messages.
 - Changes in each subproject should be committed separately.
+- Put at most one scope in the parentheses after the type, e.g. `feat(compiler): ...`.
 
 ## Explanation
 - Always explain the reason why you make such changes according to `git diff`.
