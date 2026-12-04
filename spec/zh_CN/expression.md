@@ -233,6 +233,16 @@ PostfixExpression ::= PrimaryExpression (('.' (GeneralizedIdentifier | Identifie
 PrimaryExpression ::= '(' Expression ')' | Literal | IdentifierLike | PrimitiveType | ExpressionKeyword;
 
 ArgumentList ::= (Expression (',' Expression)* [',' 'context' '=' DictLiteral]) | ('context' '=' DictLiteral);
-IdentifierLike ::= (Identifier ['<' GenericArgumentList '>']) {if peek() is a type or function declaration else} Identifier;
+IdentifierLike ::= Identifier ['<' GenericArgumentList '>'];
 ExpressionKeyword ::= 'this' | 'super' | 'none' | 'callee';
 ```
+
+注：表达式中的泛型参数按照下列规则处理歧义，以实现解析过程上下文无关。
+
+- 先尝试解析泛型参数列表，其中 `>>` 和 `>>>` 可以拆分为多个 `>`，解析失败则回退
+- 最外层的 `>` 由拆分得到且拆分后仍有剩余时，回退
+- 否则，满足以下任一条件时视为泛型参数，都不满足则回退：
+    - `>` 后面是换行符或文件结尾
+    - `>` 后面的 token 是 `(`、`[` 或 `{`
+    - `>` 后面的 token 不能作为表达式的开头
+- 回退指回到 `<` 的位置，按照小于运算符解析
