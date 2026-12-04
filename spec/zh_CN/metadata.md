@@ -8,7 +8,7 @@ Vanillang 元数据是标注在标识符声明或块语句上，提供给编译�
 metadata(元数据项列表)
 ```
 
-其中，元数据项列表是由逗号分隔的广义标识符，部分元数据项后面可以跟一个非格式化字符串字面量表示的元数据值。
+其中，元数据项列表是由逗号分隔的广义标识符，部分元数据项后面可以用类似于函数调用的语法传元数据值，元数据值必须是简单字面量。
 
 目前支持的元数据项参考下表：
 
@@ -25,5 +25,6 @@ metadata(元数据项列表)
 
 ```ebnf
 Metadata ::= 'metadata' '(' MetadataTerm (',' MetadataTerm)* ')';
-MetadataTerm ::= GeneralizedIdentifier [StringLiteral];
+MetadataTerm ::= GeneralizedIdentifier ['(' MetadataTermValueList ')'];
+MetadataTermValueList ::= Literal (',' Literal)*;
 ```
