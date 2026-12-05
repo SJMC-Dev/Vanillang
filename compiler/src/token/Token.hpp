@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string_view>
 #include <unordered_map>
 
@@ -145,9 +146,7 @@ namespace vnlc {
 
         DOT,          // .
         COMMA,        // ,
-        SEMICOLON,    // ;
         COLON,        // :
-        DOUBLE_COLON, // ::
         QUESTION,     // ?
         QUESTION_DOT, // ?.
         DOUBLE_DOT,   // ..
@@ -168,6 +167,8 @@ namespace vnlc {
         MULTI_LINE_COMMENT,  // #* comment *#
 
         NEWLINE,
+
+        VANILLA_COMMAND,
 
         LEXICAL_ERROR,
 

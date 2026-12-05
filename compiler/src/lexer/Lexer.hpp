@@ -3,6 +3,7 @@
 #include "token/Token.hpp"
 #include <stack>
 #include <string_view>
+#include <vector>
 
 namespace vnlc {
     class LexerResult {
@@ -20,22 +21,23 @@ namespace vnlc {
         [[nodiscard]] const std::vector<Token>& getTokens() const noexcept;
     };
 
-    enum class LexerMode : std::uint8_t {
-        DEFAULT,
-        SINGLE_QUOTE_STRING,
-        DOUBLE_QUOTE_STRING,
-        SINGLE_QUOTE_FORMAT_STRING,
-        DOUBLE_QUOTE_FORMAT_STRING,
-        SINGLE_QUOTE_RAW_STRING,
-        DOUBLE_QUOTE_RAW_STRING,
-        NUMBER_STARTS_WITH_DOT,
-    };
-
     class Lexer {
     private:
-        std::string_view code;
+        enum class LexerMode : std::uint8_t {
+            DEFAULT,
+            SINGLE_QUOTE_STRING,
+            DOUBLE_QUOTE_STRING,
+            SINGLE_QUOTE_FORMAT_STRING,
+            DOUBLE_QUOTE_FORMAT_STRING,
+            SINGLE_QUOTE_RAW_STRING,
+            DOUBLE_QUOTE_RAW_STRING,
+            NUMBER_STARTS_WITH_DOT,
+            INTERPOLATION_START,
+            VANILLA_COMMAND,
+        } mode = LexerMode::DEFAULT;
 
-        LexerMode mode = LexerMode::DEFAULT;
+        std::string_view code; // UTF-8 encoded, CRLF or LF
+        std::vector<Token> tokens;
 
         int parenthesisCounter = -1;
         std::stack<int> parenthesisCounterStack;
@@ -72,6 +74,7 @@ namespace vnlc {
         [[nodiscard]] Token scanStringLiteral();
         [[nodiscard]] Token scanFormatStringLiteral();
         [[nodiscard]] Token scanRawStringLiteral();
+        [[nodiscard]] Token scanVanillaCommand();
 
         [[nodiscard]] bool hasNext() const noexcept;
         [[nodiscard]] Token next();
@@ -79,6 +82,6 @@ namespace vnlc {
     public:
         explicit Lexer(std::string_view code);
 
-        [[nodiscard]] std::vector<Token> scan();
+        [[nodiscard]] LexerResult scan();
     };
 } // namespace vnlc

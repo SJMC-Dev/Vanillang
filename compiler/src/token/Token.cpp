@@ -210,9 +210,7 @@ namespace vnlc {
             matchTokenKind(TokenKind::TRIPLE_RIGHT_ANGLE_EQUAL);
             matchTokenKind(TokenKind::DOT);
             matchTokenKind(TokenKind::COMMA);
-            matchTokenKind(TokenKind::SEMICOLON);
             matchTokenKind(TokenKind::COLON);
-            matchTokenKind(TokenKind::DOUBLE_COLON);
             matchTokenKind(TokenKind::QUESTION);
             matchTokenKind(TokenKind::QUESTION_DOT);
             matchTokenKind(TokenKind::DOUBLE_DOT);
@@ -228,6 +226,7 @@ namespace vnlc {
             matchTokenKind(TokenKind::SINGLE_LINE_COMMENT);
             matchTokenKind(TokenKind::MULTI_LINE_COMMENT);
             matchTokenKind(TokenKind::NEWLINE);
+            matchTokenKind(TokenKind::VANILLA_COMMAND);
             matchTokenKind(TokenKind::LEXICAL_ERROR);
             matchTokenKind(TokenKind::END_OF_FILE);
             default:

@@ -1,12 +1,13 @@
 #include "Lexer.hpp"
-#include "error/OutOfRangeError.hpp"
 #include "token/Token.hpp"
+#include <algorithm>
+#include <array>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 
 namespace vnlc {
-    LexerResult::LexerResult(std::vector<Token>&& tokens) : tokens(tokens) {}
+    LexerResult::LexerResult(std::vector<Token>&& tokens) : tokens(std::move(tokens)) {}
 
     const std::vector<Token>& LexerResult::getTokens() const noexcept {
         return tokens;
@@ -53,12 +54,6 @@ namespace vnlc {
     }
 
     void Lexer::advance() {
-        if (exhausted) {
-            throw OutOfRangeError("No more tokens to read.");
-        }
-
-        currentOffset++;
-
         if (eof()) {
             exhausted = true;
             return;
@@ -66,8 +61,28 @@ namespace vnlc {
 
         if (newline()) {
             currentLine++;
-            currentLine = 1;
+            currentColumn = 0;
         }
+
+        const auto utf8CharLen = [](unsigned char c) {
+            if (c < 0x80) return 1;           // 0xxxxxxx  ASCII
+            if ((c & 0xE0) == 0xC0) return 2; // 110xxxxx
+            if ((c & 0xF0) == 0xE0) return 3; // 1110xxxx
+            if ((c & 0xF8) == 0xF0) return 4; // 11110xxx
+            return 1;
+        };
+
+        std::size_t len = utf8CharLen(peek());
+        if (currentOffset + len > code.size()) len = 1;
+        for (std::size_t i = 1; i < len; i++) {
+            if ((static_cast<unsigned char>(peek(i)) & 0xC0) != 0x80) {
+                len = 1;
+                break;
+            }
+        }
+
+        currentOffset += len;
+        currentColumn++;
     }
 
     std::string_view Lexer::value() const noexcept {
@@ -102,8 +117,7 @@ namespace vnlc {
         std::string_view binaryDigits = "01";
         std::string_view nonDecimalFlags = "xobXOB";
         std::string_view exponentFlags = "eE";
-        std::string_view signSuffixes = "sSuU";
-        std::string_view integerSuffixes = "bBsSiIlL";
+        std::string_view integerSuffixes = "iIlL";
         std::string_view floatSuffixes = "fFdD";
 
         const auto lexicalError = [&]() -> Token {
@@ -134,15 +148,11 @@ namespace vnlc {
                 break;
             }
 
-            if (currentOffset - lastOffset == 0 && peek() == '0' && nonDecimalFlags.find(static_cast<char>(peek(1))) != std::string_view::npos) {
+            if (currentOffset == lastOffset && peek() == '0' && nonDecimalFlags.find(peek(1)) != std::string_view::npos) {
                 nonDecimal = true;
                 advance();
                 base = baseFlags.at(peek());
                 advance();
-
-                if (base == Base::BIN && separator()) {
-                    break;
-                }
 
                 if (!digit()) {
                     return lexicalError();
@@ -192,10 +202,6 @@ namespace vnlc {
                         return lexicalError();
                     }
                 } else {
-                    if (signSuffixes.find(peek()) != std::string_view::npos && integerSuffixes.find(static_cast<char>(peek(1))) != std::string_view::npos) {
-                        advance();
-                    }
-
                     if (integerSuffixes.find(peek()) == std::string_view::npos) {
                         return lexicalError();
                     }
@@ -223,9 +229,6 @@ namespace vnlc {
             if (peek() == '=') {
                 advance();
                 return { TokenKind::PLUS_EQUAL, value(), lastLine, lastColumn, lastOffset };
-            } else if (peek() == '+') {
-                advance();
-                return { TokenKind::LEXICAL_ERROR, value(), lastLine, lastColumn, lastOffset };
             } else {
                 return { TokenKind::PLUS, value(), lastLine, lastColumn, lastOffset };
             }
@@ -235,9 +238,6 @@ namespace vnlc {
             if (peek() == '=') {
                 advance();
                 return { TokenKind::MINUS_EQUAL, value(), lastLine, lastColumn, lastOffset };
-            } else if (peek() == '-') {
-                advance();
-                return { TokenKind::LEXICAL_ERROR, value(), lastLine, lastColumn, lastOffset };
             } else if (peek() == '>') {
                 advance();
                 return { TokenKind::ARROW, value(), lastLine, lastColumn, lastOffset };
@@ -445,18 +445,9 @@ namespace vnlc {
         } else if (peek() == ',') {
             advance();
             return { TokenKind::COMMA, value(), lastLine, lastColumn, lastOffset };
-        } else if (peek() == ';') {
-            advance();
-            return { TokenKind::SEMICOLON, value(), lastLine, lastColumn, lastOffset };
         } else if (peek() == ':') {
             advance();
-
-            if (peek() == ':') {
-                advance();
-                return { TokenKind::DOUBLE_COLON, value(), lastLine, lastColumn, lastOffset };
-            } else {
-                return { TokenKind::COLON, value(), lastLine, lastColumn, lastOffset };
-            }
+            return { TokenKind::COLON, value(), lastLine, lastColumn, lastOffset };
         } else if (peek() == '(') {
             advance();
 
@@ -547,10 +538,9 @@ namespace vnlc {
         } else if (peek() == '$') {
             advance();
 
-            if ((mode == LexerMode::SINGLE_QUOTE_FORMAT_STRING || mode == LexerMode::DOUBLE_QUOTE_FORMAT_STRING) && peek() == '(') {
+            if (mode == LexerMode::INTERPOLATION_START) {
                 advance();
 
-                formatStringModeStack.push(mode);
                 parenthesisCounterStack.push(parenthesisCounter);
                 parenthesisCounter = 1;
                 mode = LexerMode::DEFAULT;
@@ -564,8 +554,8 @@ namespace vnlc {
                 return { TokenKind::LEXICAL_ERROR, value(), lastLine, lastColumn, lastOffset };
             }
         } else if (peek() == '"' || peek() == '\'') {
-            advance();
             mode = peek() == '"' ? LexerMode::DOUBLE_QUOTE_STRING : LexerMode::SINGLE_QUOTE_STRING;
+            advance();
             return scanStringLiteral();
         } else {
             advance();
@@ -579,6 +569,20 @@ namespace vnlc {
     }
 
     Token Lexer::scanTokenStartsWithNewline() {
+        static constexpr std::array<TokenKind, 5> commandExpectedTokens = {
+            TokenKind::LEFT_BRACE, TokenKind::RIGHT_PARENTHESIS, TokenKind::STRING, TokenKind::LEFT_PARENTHESIS, TokenKind::COMMAND,
+        };
+
+        std::vector<TokenKind> actualTokens;
+        for (auto it = tokens.rbegin(); it != tokens.rend() && actualTokens.size() < commandExpectedTokens.size(); it++) {
+            if (it->getKind() == TokenKind::NEWLINE) continue;
+            actualTokens.emplace_back(it->getKind());
+        }
+        if (actualTokens.size() == commandExpectedTokens.size()) {
+            bool isCommandBegin = std::ranges::equal(actualTokens, commandExpectedTokens);
+            if (isCommandBegin) mode = LexerMode::VANILLA_COMMAND;
+        }
+
         advance();
         return { TokenKind::NEWLINE, value(), lastLine, lastColumn, lastOffset };
     }
@@ -592,18 +596,16 @@ namespace vnlc {
         bool error = false;
 
         if ((peek() == 'f' || peek() == 'F') && (peek(1) == '"' || peek(1) == '\'')) {
-            advance();
-            advance();
-
             mode = peek(1) == '"' ? LexerMode::DOUBLE_QUOTE_FORMAT_STRING : LexerMode::SINGLE_QUOTE_FORMAT_STRING;
+            advance();
+            advance();
             return scanFormatStringLiteral();
         }
 
         if ((peek() == 'r' || peek() == 'R') && (peek(1) == '"' || peek(1) == '\'')) {
-            advance();
-            advance();
-
             mode = peek(1) == '"' ? LexerMode::DOUBLE_QUOTE_RAW_STRING : LexerMode::SINGLE_QUOTE_RAW_STRING;
+            advance();
+            advance();
             return scanRawStringLiteral();
         }
 
@@ -650,6 +652,11 @@ namespace vnlc {
             if (peek() == '\\') {
                 advance();
 
+                if (eof()) {
+                    mode = LexerMode::DEFAULT;
+                    return { TokenKind::LEXICAL_ERROR, value(), lastLine, lastColumn, lastOffset };
+                }
+
                 if (escapeChars.find(peek()) == std::string_view::npos) {
                     error = true;
                 }
@@ -688,6 +695,11 @@ namespace vnlc {
             if (peek() == '\\') {
                 advance();
 
+                if (eof()) {
+                    mode = LexerMode::DEFAULT;
+                    return { TokenKind::LEXICAL_ERROR, value(), lastLine, lastColumn, lastOffset };
+                }
+
                 if (escapeChars.find(peek()) == std::string_view::npos) {
                     error = true;
                 }
@@ -703,6 +715,8 @@ namespace vnlc {
             }
 
             if (peek() == '$' && peek(1) == '(') {
+                formatStringModeStack.push(mode);
+                mode = LexerMode::INTERPOLATION_START;
                 break;
             }
 
@@ -735,45 +749,81 @@ namespace vnlc {
         return { TokenKind::STRING, value(), lastLine, lastColumn, lastOffset };
     }
 
-    Token Lexer::next() {
-        if (!hasNext()) {
-            throw OutOfRangeError("No more tokens to read.");
+    Token Lexer::scanVanillaCommand() {
+        while (!newline()) {
+            if (eof()) {
+                mode = LexerMode::DEFAULT;
+                break;
+            }
+
+            if (peek() == '\\') {
+                advance();
+                if (peek() == '\r') advance();
+                if (peek() == '\n') advance();
+                continue;
+            }
+
+            advance();
         }
 
-        while (blank()) {
-            advance();
+        return { TokenKind::VANILLA_COMMAND, value(), lastLine, lastColumn, lastOffset };
+    }
+
+    Token Lexer::next() {
+        if (mode == LexerMode::DEFAULT) {
+            while (blank()) {
+                advance();
+            }
         }
 
         lastOffset = currentOffset;
         lastLine = currentLine;
-        lastColumn = currentLine;
+        lastColumn = currentColumn;
 
         if (mode == LexerMode::SINGLE_QUOTE_FORMAT_STRING || mode == LexerMode::DOUBLE_QUOTE_FORMAT_STRING) {
             return scanFormatStringLiteral();
-        } else {
-            if (eof()) {
-                return scanTokenStartsWithEof();
-            } else if (newline()) {
-                return scanTokenStartsWithNewline();
-            } else if (special()) {
-                return scanTokenStartsWithSpecial();
-            } else if (number()) {
-                return scanTokenStartsWithNumber();
-            } else {
-                return scanTokenStartsWithIdentifier();
-            }
         }
 
-        return { TokenKind::LEXICAL_ERROR, value(), lastLine, lastColumn, lastOffset };
+        if (mode == LexerMode::VANILLA_COMMAND) {
+            while (blank() || newline()) {
+                advance();
+            }
+
+            lastOffset = currentOffset;
+            lastLine = currentLine;
+            lastColumn = currentColumn;
+
+            if (eof()) {
+                mode = LexerMode::DEFAULT;
+                return scanTokenStartsWithEof();
+            }
+
+            if (peek() == '}') {
+                mode = LexerMode::DEFAULT;
+                return scanTokenStartsWithSpecial();
+            }
+
+            return scanVanillaCommand();
+        }
+
+        if (eof()) {
+            return scanTokenStartsWithEof();
+        } else if (newline()) {
+            return scanTokenStartsWithNewline();
+        } else if (special()) {
+            return scanTokenStartsWithSpecial();
+        } else if (number()) {
+            return scanTokenStartsWithNumber();
+        } else {
+            return scanTokenStartsWithIdentifier();
+        }
     }
 
-    std::vector<Token> Lexer::scan() {
-        std::vector<Token> tokens{};
-
+    LexerResult Lexer::scan() {
         while (hasNext()) {
             tokens.emplace_back(next());
         }
 
-        return tokens;
+        return { std::move(tokens) };
     }
 } // namespace vnlc
