@@ -74,6 +74,7 @@ namespace vnlc {
         { "record", TokenKind::RECORD },
         { "assert", TokenKind::ASSERT },
         { "typeof", TokenKind::TYPEOF },
+        { "typename", TokenKind::TYPENAME },
         { "defer", TokenKind::DEFER },
         { "meta", TokenKind::META },
         { "macro", TokenKind::MACRO },
@@ -157,6 +158,7 @@ namespace vnlc {
             matchTokenKind(TokenKind::RECORD);
             matchTokenKind(TokenKind::ASSERT);
             matchTokenKind(TokenKind::TYPEOF);
+            matchTokenKind(TokenKind::TYPENAME);
             matchTokenKind(TokenKind::DEFER);
             matchTokenKind(TokenKind::META);
             matchTokenKind(TokenKind::MACRO);

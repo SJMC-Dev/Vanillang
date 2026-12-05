@@ -86,6 +86,7 @@ namespace vnlc {
         RECORD,
         ASSERT,
         TYPEOF,
+        TYPENAME,
         DEFER,
         META,
         MACRO,
