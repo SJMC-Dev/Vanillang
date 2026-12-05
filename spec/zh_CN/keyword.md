@@ -85,10 +85,10 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 
 | 关键字   | 用途                                               | 示例                                                         |
 | -------- | -------------------------------------------------- | ------------------------------------------------------------ |
-| `import` | 导入一个标识符、模块或包                           | `import vanillang.math`、`import vanillang.ui.TextDisplayUi` |
+| `import` | 导入一个标识符或模块                               | `import vanillang.math`、`import vanillang.ui.TextDisplayUi` |
 | `as`     | 重命名一个导入的标识符，不能与 * 搭配使用          | `import vanillang.ui.ItemDisplayUi as Button`                |
 | `*`      | 导入一个模块下的所有顶层标识符，不能与 as 搭配使用 | `import vanillang.ui.*`                                      |
-| `self`   | 表示当前包或模块                                   | `import vanillang.ui.{self, ItemDisplayUi, TextDisplayUi}`   |
+| `self`   | 表示当前模块                                       | `import vanillang.ui.{self, ItemDisplayUi, TextDisplayUi}`   |
 
 ## 元数据关键字
 
