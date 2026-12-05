@@ -76,7 +76,6 @@ namespace vnlc {
         { "typeof", TokenKind::TYPEOF },
         { "defer", TokenKind::DEFER },
         { "meta", TokenKind::META },
-        { "shell", TokenKind::SHELL },
         { "macro", TokenKind::MACRO },
         { "where", TokenKind::WHERE },
         { "requires", TokenKind::REQUIRES },
@@ -160,7 +159,6 @@ namespace vnlc {
             matchTokenKind(TokenKind::TYPEOF);
             matchTokenKind(TokenKind::DEFER);
             matchTokenKind(TokenKind::META);
-            matchTokenKind(TokenKind::SHELL);
             matchTokenKind(TokenKind::MACRO);
             matchTokenKind(TokenKind::WHERE);
             matchTokenKind(TokenKind::REQUIRES);

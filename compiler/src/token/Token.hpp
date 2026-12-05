@@ -87,7 +87,6 @@ namespace vnlc {
         TYPEOF,
         DEFER,
         META,
-        SHELL,
         MACRO,
         WHERE,
         REQUIRES,
