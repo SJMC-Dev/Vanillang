@@ -575,6 +575,7 @@ namespace vnlc {
 
         std::vector<TokenKind> actualTokens;
         for (auto it = tokens.rbegin(); it != tokens.rend() && actualTokens.size() < commandExpectedTokens.size(); it++) {
+            if (it->getKind() == TokenKind::SINGLE_LINE_COMMENT || it->getKind() == TokenKind::MULTI_LINE_COMMENT) continue;
             if (it->getKind() == TokenKind::NEWLINE) continue;
             actualTokens.emplace_back(it->getKind());
         }
