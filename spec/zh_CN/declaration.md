@@ -543,13 +543,12 @@ StructProperty ::= ['static' ['const']] Identifier [':' Type] ['=' Expression];
 ClassProperty ::= [('static' ['const']) | 'weak'] Identifier [':' Type] ['=' Expression];
 Method ::=  ['static' | 'override'] FunctionDeclaration;
 Constructor ::= 'init' '(' [ParameterList] ')' FunctionBody;
-Operator ::=  ['override'] OperatorOverloading;
-OperatorOverloading ::= OperatorOverloadingHeader FunctionBody;
-OperatorOverloadingHeader ::= 'op' OverloadableOperator '(' [ParameterList] ')' ['->' (Type | 'void')];
+Operator ::=  ['override'] OperatorHeader FunctionBody;
+OperatorHeader ::= 'op' OverloadableOperator '(' [ParameterList] ')' ['->' (Type | 'void')];
 
 InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] InterfaceBody;
 InterfaceBody ::= '{' InterfaceMember* '}';
-InterfaceMember ::= [Metadata] (FunctionHeader | OperatorOverloadingHeader);
+InterfaceMember ::= [Metadata] (FunctionHeader | OperatorHeader);
 
 EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] EnumBody;
 EnumBody ::= '{' (EnumMember | EnumProperty | EnumMethod | EnumOperator)* '}';
@@ -558,13 +557,13 @@ EnumAssociatedValueList ::= EnumAssociatedValue (',' EnumAssociatedValue)*;
 EnumAssociatedValue ::= Identifier ':' Type;
 EnumProperty ::= [Metadata] ['public' | 'private'] 'static' ['const'] Identifier [':' Type] ['=' Expression];
 EnumMethod ::= [Metadata] ['public' | 'private'] ['static' | 'override'] FunctionDeclaration;
-EnumOperator ::= [Metadata] ['public' | 'private'] ['override'] OperatorOverloading;
+EnumOperator ::= [Metadata] ['public' | 'private'] ['override'] OperatorHeader FunctionBody;
 
 OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] OpaqueBody;
 OpaqueBody ::= '{' OpaqueMember* '}';
 OpaqueMember ::= [Metadata] ['public' | 'protected' | 'private'] (OpaqueMethod | OpaqueOperator);
 OpaqueMethod ::= ['static' | 'override'] FunctionDeclaration;
-OpaqueOperator ::= ['override'] OperatorOverloading;
+OpaqueOperator ::= ['override'] OperatorHeader FunctionBody;
 
 TypeAliasDeclaration ::= 'type' Identifier ['<' GenericParameterList '>'] '=' Type;
 ```
