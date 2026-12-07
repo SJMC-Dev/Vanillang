@@ -112,6 +112,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc
     ) noexcept
         : DeclarationNode(accessModifier, std::move(name), firstTokenLoc, lastTokenLoc),
+          kind(kind),
           context(context),
           receiverKind(receiverKind),
           bindingTime(bindingTime),
@@ -136,6 +137,7 @@ namespace vnlc {
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
         : DeclarationNode(accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+          kind(kind),
           context(context),
           receiverKind(receiverKind),
           bindingTime(bindingTime),
