@@ -1,5 +1,5 @@
 {
-    "version": 3,
+    "version": 6,
     "configurePresets": [
         {
             "name": "default-ninja",
@@ -7,9 +7,7 @@
             "description": "Use Ninja as default generator for multi-configuration builds",
             "generator": "Ninja Multi-Config",
             "binaryDir": "${sourceDir}/build/${presetName}",
-            "cacheVariables": {
-                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
-            }
+            "toolchainFile": "${sourceDir}/cmake/clang-libcxx.cmake"
         }
     ],
     "buildPresets": [
