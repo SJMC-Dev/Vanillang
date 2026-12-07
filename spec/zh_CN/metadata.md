@@ -24,7 +24,7 @@ metadata(元数据项列表)
 **附：Vanillang 元数据文法产生式**
 
 ```ebnf
-Metadata ::= 'metadata' '(' MetadataTerm (',' MetadataTerm)* ')';
-MetadataTerm ::= GeneralizedIdentifier ['(' MetadataTermValueList ')'];
-MetadataTermValueList ::= Literal (',' Literal)*;
+Metadata ::= 'metadata' '(' MetadataItem (',' MetadataItem)* ')';
+MetadataItem ::= GeneralizedIdentifier ['(' MetadataItemValueList ')'];
+MetadataItemValueList ::= Literal (',' Literal)*;
 ```
