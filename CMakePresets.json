@@ -7,7 +7,7 @@
             "description": "Use Ninja as default generator for multi-configuration builds",
             "generator": "Ninja Multi-Config",
             "binaryDir": "${sourceDir}/build/${presetName}",
-            "toolchainFile": "${sourceDir}/cmake/clang-libcxx.cmake"
+            "toolchainFile": "${sourceDir}/cmake/clang_toolchain.cmake"
         }
     ],
     "buildPresets": [
