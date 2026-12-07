@@ -1,5 +1,6 @@
 #pragma once
 
+#include "common/SourceLocation.hpp"
 #include <cstdint>
 #include <string_view>
 #include <unordered_map>
@@ -188,12 +189,10 @@ namespace vnlc {
     private:
         TokenKind kind;
         std::string_view value;
-        std::size_t offset;
-        std::size_t line;
-        std::size_t column;
+        SourceLocation location;
 
     public:
-        Token(TokenKind kind, std::string_view value, std::size_t line, std::size_t column, std::size_t offset);
+        Token(TokenKind kind, std::string_view value, const SourceLocation& location);
 
         Token(const Token& other) = default;
         Token(Token&& other) noexcept = default;
@@ -202,10 +201,7 @@ namespace vnlc {
         Token& operator=(Token&& other) noexcept = default;
 
         [[nodiscard]] TokenKind getKind() const noexcept;
-        [[nodiscard]] std::size_t getLine() const noexcept;
-        [[nodiscard]] std::size_t getColumn() const noexcept;
-        [[nodiscard]] std::size_t getOffset() const noexcept;
-        [[nodiscard]] std::size_t getLength() const noexcept;
+        [[nodiscard]] const SourceLocation& locate() const noexcept;
         [[nodiscard]] std::string_view getValue() const noexcept;
     };
 } // namespace vnlc

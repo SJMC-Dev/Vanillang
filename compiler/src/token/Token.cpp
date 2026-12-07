@@ -250,26 +250,14 @@ namespace vnlc {
         return isKeyword(kind) || kind == TokenKind::IDENTIFIER;
     }
 
-    Token::Token(TokenKind kind, std::string_view value, std::size_t line, std::size_t column, std::size_t offset) : kind(kind), value(value), offset(offset), line(line), column(column) {}
+    Token::Token(TokenKind kind, std::string_view value, const SourceLocation& location) : kind(kind), value(value), location(location) {}
 
     TokenKind Token::getKind() const noexcept {
         return kind;
     }
 
-    std::size_t Token::getLine() const noexcept {
-        return line;
-    }
-
-    std::size_t Token::getColumn() const noexcept {
-        return column;
-    }
-
-    std::size_t Token::getOffset() const noexcept {
-        return offset;
-    }
-
-    std::size_t Token::getLength() const noexcept {
-        return static_cast<std::size_t>(value.length());
+    const SourceLocation& Token::locate() const noexcept {
+        return location;
     }
 
     std::string_view Token::getValue() const noexcept {
