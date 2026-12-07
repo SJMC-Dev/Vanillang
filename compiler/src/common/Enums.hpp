@@ -12,6 +12,7 @@ namespace vnlc {
     enum class Context : std::uint8_t {
         MODULE,
         FUNCTION,
+        STRUCT,
         CLASS,
         INTERFACE,
         ENUM,
@@ -20,19 +21,13 @@ namespace vnlc {
         BLOCK,
     };
 
-    enum class GenericConstraintKind : std::uint8_t {
-        NOTNONE,
-        EXTENDS,
-        IMPLEMENTS,
-        HASOP,
-    };
-
     enum class ValueKind : std::uint8_t {
         VARIABLE,
         CONSTANT,
         LOOP_VARIABLE,
         PARAMETER,
         INSTANCE_PROPERTY,
+        WEAK_PROPERTY,
         STATIC_PROPERTY,
         STATIC_CONST_PROPERTY,
         ENUM_ASSOCIATED_VALUE,
@@ -45,11 +40,11 @@ namespace vnlc {
     };
 
     enum class FunctionReceiverKind : std::uint8_t {
-        INSTANCE,
         STATIC,
+        INSTANCE,
     };
 
-    enum class FunctionBinidingTime : std::uint8_t {
+    enum class FunctionBindingTime : std::uint8_t {
         COMPILE_TIME,
         RUNTIME,
     };
@@ -77,17 +72,14 @@ namespace vnlc {
     };
 
     enum class ExpressionKeyword : std::uint8_t {
-        BYTE,
-        UNSIGNED_BYTE,
-        SHORT,
-        UNSIGNED_SHORT,
         INT,
-        UNSIGNED_INT,
         LONG,
-        UNSIGNED_LONG,
         FLOAT,
         DOUBLE,
         BOOLEAN,
+        STRING,
+        LIST,
+        DICT,
         THIS,
         SUPER,
         NONE,
@@ -135,25 +127,14 @@ namespace vnlc {
     };
 
     enum class PrimitiveTypeKind : std::uint8_t {
-        BYTE,
-        UNSIGNED_BYTE,
-        SHORT,
-        UNSIGNED_SHORT,
         INT,
-        UNSIGNED_INT,
         LONG,
-        UNSIGNED_LONG,
         FLOAT,
         DOUBLE,
         BOOLEAN,
-    };
-
-    enum class ListLikeLiteralKind : std::uint8_t {
+        STRING,
         LIST,
-
-        BYTE_SNBT_ARRAY,
-        INT_SNBT_ARRAY,
-        LONG_SNBT_ARRAY,
+        DICT,
     };
 
     enum class StringLiteralKind : std::uint8_t {
