@@ -89,6 +89,15 @@ namespace vnlc {
         return code.substr(lastOffset, currentOffset - lastOffset);
     }
 
+    SourceLocation Lexer::location() const noexcept {
+        return {
+            .line = lastLine,
+            .column = lastColumn,
+            .offset = lastOffset,
+            .length = value().size(),
+        };
+    }
+
     bool Lexer::hasNext() const noexcept {
         return !exhausted;
     }
@@ -125,16 +134,7 @@ namespace vnlc {
                 advance();
             }
 
-            return {
-                TokenKind::LEXICAL_ERROR,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::LEXICAL_ERROR, value(), location() };
         };
 
         const auto digit = [&]() {
@@ -228,16 +228,7 @@ namespace vnlc {
             advance();
         }
 
-        return {
-            TokenKind::NUMBER,
-            value(),
-            {
-                .line = lastLine,
-                .column = lastColumn,
-                .offset = lastOffset,
-                .length = value().size(),
-            },
-        };
+        return { TokenKind::NUMBER, value(), location() };
     }
 
     Token Lexer::scanTokenStartsWithSpecial() {
@@ -246,201 +237,66 @@ namespace vnlc {
 
             if (peek() == '=') {
                 advance();
-                return {
-                    TokenKind::PLUS_EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::PLUS_EQUAL, value(), location() };
             } else {
-                return {
-                    TokenKind::PLUS,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::PLUS, value(), location() };
             }
         } else if (peek() == '-') {
             advance();
 
             if (peek() == '=') {
                 advance();
-                return {
-                    TokenKind::MINUS_EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::MINUS_EQUAL, value(), location() };
             } else if (peek() == '>') {
                 advance();
-                return {
-                    TokenKind::ARROW,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::ARROW, value(), location() };
             } else {
-                return {
-                    TokenKind::MINUS,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::MINUS, value(), location() };
             }
         } else if (peek() == '*') {
             advance();
 
             if (peek() == '=') {
                 advance();
-                return {
-                    TokenKind::ASTERISK_EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::ASTERISK_EQUAL, value(), location() };
             } else if (peek() == '*') {
                 advance();
 
                 if (peek() == '=') {
                     advance();
-                    return {
-                        TokenKind::DOUBLE_ASTERISK_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_ASTERISK_EQUAL, value(), location() };
                 } else {
-                    return {
-                        TokenKind::DOUBLE_ASTERISK,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_ASTERISK, value(), location() };
                 }
             } else {
-                return {
-                    TokenKind::ASTERISK,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::ASTERISK, value(), location() };
             }
         } else if (peek() == '/') {
             advance();
 
             if (peek() == '=') {
                 advance();
-                return {
-                    TokenKind::SLASH_EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::SLASH_EQUAL, value(), location() };
             } else if (peek() == '/') {
                 advance();
 
                 if (peek() == '=') {
                     advance();
-                    return {
-                        TokenKind::DOUBLE_SLASH_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_SLASH_EQUAL, value(), location() };
                 } else {
-                    return {
-                        TokenKind::DOUBLE_SLASH,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_SLASH, value(), location() };
                 }
             } else {
-                return {
-                    TokenKind::SLASH,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::SLASH, value(), location() };
             }
         } else if (peek() == '%') {
             advance();
 
             if (peek() == '=') {
                 advance();
-                return {
-                    TokenKind::PERCENT_EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::PERCENT_EQUAL, value(), location() };
             } else {
-                return {
-                    TokenKind::PERCENT,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::PERCENT, value(), location() };
             }
         } else if (peek() == '<') {
             advance();
@@ -450,147 +306,48 @@ namespace vnlc {
 
                 if (peek() == '>') {
                     advance();
-                    return {
-                        TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE, value(), location() };
                 } else {
-                    return {
-                        TokenKind::LEFT_ANGLE_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::LEFT_ANGLE_EQUAL, value(), location() };
                 }
             } else if (peek() == '<') {
                 advance();
 
                 if (peek() == '=') {
                     advance();
-                    return {
-                        TokenKind::DOUBLE_LEFT_ANGLE_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_LEFT_ANGLE_EQUAL, value(), location() };
                 } else {
-                    return {
-                        TokenKind::DOUBLE_LEFT_ANGLE,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_LEFT_ANGLE, value(), location() };
                 }
             } else {
-                return {
-                    TokenKind::LEFT_ANGLE,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::LEFT_ANGLE, value(), location() };
             }
         } else if (peek() == '>') {
             advance();
 
             if (peek() == '=') {
                 advance();
-                return {
-                    TokenKind::RIGHT_ANGLE_EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::RIGHT_ANGLE_EQUAL, value(), location() };
             } else if (peek() == '>') {
                 advance();
 
                 if (peek() == '=') {
                     advance();
-                    return {
-                        TokenKind::DOUBLE_RIGHT_ANGLE_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_RIGHT_ANGLE_EQUAL, value(), location() };
                 } else if (peek() == '>') {
                     advance();
 
                     if (peek() == '=') {
                         advance();
-                        return {
-                            TokenKind::TRIPLE_RIGHT_ANGLE_EQUAL,
-                            value(),
-                            {
-                                .line = lastLine,
-                                .column = lastColumn,
-                                .offset = lastOffset,
-                                .length = value().size(),
-                            },
-                        };
+                        return { TokenKind::TRIPLE_RIGHT_ANGLE_EQUAL, value(), location() };
                     } else {
-                        return {
-                            TokenKind::TRIPLE_RIGHT_ANGLE,
-                            value(),
-                            {
-                                .line = lastLine,
-                                .column = lastColumn,
-                                .offset = lastOffset,
-                                .length = value().size(),
-                            },
-                        };
+                        return { TokenKind::TRIPLE_RIGHT_ANGLE, value(), location() };
                     }
                 } else {
-                    return {
-                        TokenKind::DOUBLE_RIGHT_ANGLE,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_RIGHT_ANGLE, value(), location() };
                 }
             } else {
-                return {
-                    TokenKind::RIGHT_ANGLE,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::RIGHT_ANGLE, value(), location() };
             }
         } else if (peek() == '=') {
             advance();
@@ -600,39 +357,12 @@ namespace vnlc {
 
                 if (peek() == '=') {
                     advance();
-                    return {
-                        TokenKind::TRIPLE_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::TRIPLE_EQUAL, value(), location() };
                 } else {
-                    return {
-                        TokenKind::DOUBLE_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_EQUAL, value(), location() };
                 }
             } else {
-                return {
-                    TokenKind::EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::EQUAL, value(), location() };
             }
         } else if (peek() == '?') {
             advance();
@@ -642,51 +372,15 @@ namespace vnlc {
 
                 if (peek() == '=') {
                     advance();
-                    return {
-                        TokenKind::DOUBLE_QUESTION_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_QUESTION_EQUAL, value(), location() };
                 } else {
-                    return {
-                        TokenKind::DOUBLE_QUESTION,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_QUESTION, value(), location() };
                 }
             } else if (peek() == '.' && !number(1)) {
                 advance();
-                return {
-                    TokenKind::QUESTION_DOT,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::QUESTION_DOT, value(), location() };
             } else {
-                return {
-                    TokenKind::QUESTION,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::QUESTION, value(), location() };
             }
         } else if (peek() == '!') {
             advance();
@@ -696,157 +390,49 @@ namespace vnlc {
 
                 if (peek() == '=') {
                     advance();
-                    return {
-                        TokenKind::EXCLAMATION_DOUBLE_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::EXCLAMATION_DOUBLE_EQUAL, value(), location() };
                 } else {
-                    return {
-                        TokenKind::EXCLAMATION_EQUAL,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::EXCLAMATION_EQUAL, value(), location() };
                 }
             } else {
-                return {
-                    TokenKind::EXCLAMATION,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::EXCLAMATION, value(), location() };
             }
         } else if (peek() == '&') {
             advance();
 
             if (peek() == '&') {
                 advance();
-                return {
-                    TokenKind::DOUBLE_AMPERSAND,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::DOUBLE_AMPERSAND, value(), location() };
             } else if (peek() == '=') {
                 advance();
-                return {
-                    TokenKind::AMPERSAND_EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::AMPERSAND_EQUAL, value(), location() };
             } else {
-                return {
-                    TokenKind::AMPERSAND,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::AMPERSAND, value(), location() };
             }
         } else if (peek() == '|') {
             advance();
 
             if (peek() == '|') {
                 advance();
-                return {
-                    TokenKind::DOUBLE_PIPE,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::DOUBLE_PIPE, value(), location() };
             } else if (peek() == '=') {
                 advance();
-                return {
-                    TokenKind::PIPE_EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::PIPE_EQUAL, value(), location() };
             } else {
-                return {
-                    TokenKind::PIPE,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::PIPE, value(), location() };
             }
         } else if (peek() == '^') {
             advance();
 
             if (peek() == '=') {
                 advance();
-                return {
-                    TokenKind::CARET_EQUAL,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::CARET_EQUAL, value(), location() };
             } else {
-                return {
-                    TokenKind::CARET,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::CARET, value(), location() };
             }
         } else if (peek() == '~') {
             advance();
-            return {
-                TokenKind::TILDE,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::TILDE, value(), location() };
         } else if (peek() == '.') {
             advance();
 
@@ -855,67 +441,22 @@ namespace vnlc {
 
                 if (peek() == '.') {
                     advance();
-                    return {
-                        TokenKind::TRIPLE_DOT,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::TRIPLE_DOT, value(), location() };
                 } else {
-                    return {
-                        TokenKind::DOUBLE_DOT,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::DOUBLE_DOT, value(), location() };
                 }
             } else if (number()) {
                 mode = LexerMode::NUMBER_STARTS_WITH_DOT;
                 return scanTokenStartsWithNumber();
             } else {
-                return {
-                    TokenKind::DOT,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::DOT, value(), location() };
             }
         } else if (peek() == ',') {
             advance();
-            return {
-                TokenKind::COMMA,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::COMMA, value(), location() };
         } else if (peek() == ':') {
             advance();
-            return {
-                TokenKind::COLON,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::COLON, value(), location() };
         } else if (peek() == '(') {
             advance();
 
@@ -923,16 +464,7 @@ namespace vnlc {
                 parenthesisCounter++;
             }
 
-            return {
-                TokenKind::LEFT_PARENTHESIS,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::LEFT_PARENTHESIS, value(), location() };
         } else if (peek() == ')') {
             advance();
 
@@ -947,64 +479,19 @@ namespace vnlc {
                 }
             }
 
-            return {
-                TokenKind::RIGHT_PARENTHESIS,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::RIGHT_PARENTHESIS, value(), location() };
         } else if (peek() == '{') {
             advance();
-            return {
-                TokenKind::LEFT_BRACE,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::LEFT_BRACE, value(), location() };
         } else if (peek() == '}') {
             advance();
-            return {
-                TokenKind::RIGHT_BRACE,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::RIGHT_BRACE, value(), location() };
         } else if (peek() == '[') {
             advance();
-            return {
-                TokenKind::LEFT_BRACKET,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::LEFT_BRACKET, value(), location() };
         } else if (peek() == ']') {
             advance();
-            return {
-                TokenKind::RIGHT_BRACKET,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::RIGHT_BRACKET, value(), location() };
         } else if (peek() == '#') {
             advance();
 
@@ -1013,16 +500,7 @@ namespace vnlc {
 
                 while (true) {
                     if (eof()) {
-                        return {
-                            TokenKind::LEXICAL_ERROR,
-                            value(),
-                            {
-                                .line = lastLine,
-                                .column = lastColumn,
-                                .offset = lastOffset,
-                                .length = value().size(),
-                            },
-                        };
+                        return { TokenKind::LEXICAL_ERROR, value(), location() };
                     }
 
                     if (peek() == '*' && peek(1) == '#') {
@@ -1034,31 +512,13 @@ namespace vnlc {
                     advance();
                 }
 
-                return {
-                    TokenKind::MULTI_LINE_COMMENT,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::MULTI_LINE_COMMENT, value(), location() };
             } else {
                 while (!eof() && !newline() && peek() != '\r') {
                     advance();
                 }
 
-                return {
-                    TokenKind::SINGLE_LINE_COMMENT,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::SINGLE_LINE_COMMENT, value(), location() };
             }
         } else if (peek() == '@') {
             advance();
@@ -1073,43 +533,16 @@ namespace vnlc {
                         advance();
                     }
 
-                    return {
-                        TokenKind::LEXICAL_ERROR,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::LEXICAL_ERROR, value(), location() };
                 }
 
-                return {
-                    TokenKind::SELECTOR_PREFIX,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::SELECTOR_PREFIX, value(), location() };
             } else {
                 while (!separator()) {
                     advance();
                 }
 
-                return {
-                    TokenKind::LEXICAL_ERROR,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::LEXICAL_ERROR, value(), location() };
             }
         } else if (peek() == '$') {
             advance();
@@ -1121,31 +554,13 @@ namespace vnlc {
                 parenthesisCounter = 1;
                 mode = LexerMode::DEFAULT;
 
-                return {
-                    TokenKind::INTERPOLATION_START,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::INTERPOLATION_START, value(), location() };
             } else {
                 while (!separator()) {
                     advance();
                 }
 
-                return {
-                    TokenKind::LEXICAL_ERROR,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::LEXICAL_ERROR, value(), location() };
             }
         } else if (peek() == '"' || peek() == '\'') {
             mode = peek() == '"' ? LexerMode::DOUBLE_QUOTE_STRING : LexerMode::SINGLE_QUOTE_STRING;
@@ -1158,16 +573,7 @@ namespace vnlc {
                 advance();
             }
 
-            return {
-                TokenKind::LEXICAL_ERROR,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::LEXICAL_ERROR, value(), location() };
         }
     }
 
@@ -1188,30 +594,12 @@ namespace vnlc {
         }
 
         advance();
-        return {
-            TokenKind::NEWLINE,
-            value(),
-            {
-                .line = lastLine,
-                .column = lastColumn,
-                .offset = lastOffset,
-                .length = value().size(),
-            },
-        };
+        return { TokenKind::NEWLINE, value(), location() };
     }
 
     Token Lexer::scanTokenStartsWithEof() {
         advance();
-        return {
-            TokenKind::END_OF_FILE,
-            "",
-            {
-                .line = lastLine,
-                .column = lastColumn,
-                .offset = lastOffset,
-                .length = 0,
-            },
-        };
+        return { TokenKind::END_OF_FILE, "", location() };
     }
 
     Token Lexer::scanTokenStartsWithIdentifier() {
@@ -1253,38 +641,11 @@ namespace vnlc {
                 advance();
             }
 
-            return {
-                TokenKind::LEXICAL_ERROR,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::LEXICAL_ERROR, value(), location() };
         } else if (auto keyword = TokenKindUtil::keywords.find(value()); keyword != TokenKindUtil::keywords.end()) {
-            return {
-                keyword->second,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { keyword->second, value(), location() };
         } else {
-            return {
-                TokenKind::IDENTIFIER,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::IDENTIFIER, value(), location() };
         }
     }
 
@@ -1295,16 +656,7 @@ namespace vnlc {
         while (true) {
             if (eof() || newline()) {
                 mode = LexerMode::DEFAULT;
-                return {
-                    TokenKind::LEXICAL_ERROR,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::LEXICAL_ERROR, value(), location() };
             }
 
             if (peek() == '\\') {
@@ -1312,16 +664,7 @@ namespace vnlc {
 
                 if (eof()) {
                     mode = LexerMode::DEFAULT;
-                    return {
-                        TokenKind::LEXICAL_ERROR,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::LEXICAL_ERROR, value(), location() };
                 }
 
                 if (escapeChars.find(peek()) == std::string_view::npos) {
@@ -1343,28 +686,10 @@ namespace vnlc {
         mode = LexerMode::DEFAULT;
 
         if (error) {
-            return {
-                TokenKind::LEXICAL_ERROR,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::LEXICAL_ERROR, value(), location() };
         }
 
-        return {
-            TokenKind::STRING,
-            value(),
-            {
-                .line = lastLine,
-                .column = lastColumn,
-                .offset = lastOffset,
-                .length = value().size(),
-            },
-        };
+        return { TokenKind::STRING, value(), location() };
     }
 
     Token Lexer::scanFormatStringLiteral() {
@@ -1374,16 +699,7 @@ namespace vnlc {
         while (true) {
             if (eof() || newline()) {
                 mode = LexerMode::DEFAULT;
-                return {
-                    TokenKind::LEXICAL_ERROR,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::LEXICAL_ERROR, value(), location() };
             }
 
             if (peek() == '\\') {
@@ -1391,16 +707,7 @@ namespace vnlc {
 
                 if (eof()) {
                     mode = LexerMode::DEFAULT;
-                    return {
-                        TokenKind::LEXICAL_ERROR,
-                        value(),
-                        {
-                            .line = lastLine,
-                            .column = lastColumn,
-                            .offset = lastOffset,
-                            .length = value().size(),
-                        },
-                    };
+                    return { TokenKind::LEXICAL_ERROR, value(), location() };
                 }
 
                 if (escapeChars.find(peek()) == std::string_view::npos) {
@@ -1427,44 +734,17 @@ namespace vnlc {
         }
 
         if (error) {
-            return {
-                TokenKind::LEXICAL_ERROR,
-                value(),
-                {
-                    .line = lastLine,
-                    .column = lastColumn,
-                    .offset = lastOffset,
-                    .length = value().size(),
-                },
-            };
+            return { TokenKind::LEXICAL_ERROR, value(), location() };
         }
 
-        return {
-            TokenKind::STRING,
-            value(),
-            {
-                .line = lastLine,
-                .column = lastColumn,
-                .offset = lastOffset,
-                .length = value().size(),
-            },
-        };
+        return { TokenKind::STRING, value(), location() };
     }
 
     Token Lexer::scanRawStringLiteral() {
         while (true) {
             if (eof() || newline()) {
                 mode = LexerMode::DEFAULT;
-                return {
-                    TokenKind::LEXICAL_ERROR,
-                    value(),
-                    {
-                        .line = lastLine,
-                        .column = lastColumn,
-                        .offset = lastOffset,
-                        .length = value().size(),
-                    },
-                };
+                return { TokenKind::LEXICAL_ERROR, value(), location() };
             }
 
             if ((mode == LexerMode::SINGLE_QUOTE_RAW_STRING && peek() == '\'') || (mode == LexerMode::DOUBLE_QUOTE_RAW_STRING && peek() == '"')) {
@@ -1476,16 +756,7 @@ namespace vnlc {
         }
 
         mode = LexerMode::DEFAULT;
-        return {
-            TokenKind::STRING,
-            value(),
-            {
-                .line = lastLine,
-                .column = lastColumn,
-                .offset = lastOffset,
-                .length = value().size(),
-            },
-        };
+        return { TokenKind::STRING, value(), location() };
     }
 
     Token Lexer::scanVanillaCommand() {
@@ -1505,16 +776,7 @@ namespace vnlc {
             advance();
         }
 
-        return {
-            TokenKind::VANILLA_COMMAND,
-            value(),
-            {
-                .line = lastLine,
-                .column = lastColumn,
-                .offset = lastOffset,
-                .length = value().size(),
-            },
-        };
+        return { TokenKind::VANILLA_COMMAND, value(), location() };
     }
 
     Token Lexer::next() {

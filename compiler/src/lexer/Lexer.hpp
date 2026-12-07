@@ -1,5 +1,6 @@
 #pragma once
 
+#include "common/SourceLocation.hpp"
 #include "token/Token.hpp"
 #include <stack>
 #include <string_view>
@@ -56,6 +57,7 @@ namespace vnlc {
         void advance();
 
         [[nodiscard]] std::string_view value() const noexcept;
+        [[nodiscard]] SourceLocation location() const noexcept;
 
         [[nodiscard]] bool blank(std::size_t index = 0) const noexcept;
         [[nodiscard]] bool number(std::size_t index = 0) const noexcept;
