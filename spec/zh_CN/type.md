@@ -5,6 +5,7 @@ Vanillang 支持基本类型、函数类型和自定义类型，从语言层面�
 ## 类型注解
 
 类型注解是用来标注类型的语法，这些都是合法的类型注解：
+
 ```vanillang
 int
 float
@@ -22,6 +23,7 @@ long?
 ```
 
 注：
+
 - `void` 只能用来标注函数返回值，不能出现在其他地方
 - `?` 是一种特殊的语法，它表示该类型可能为空值，`Foo?` 等价于 `vanillang.types.Optional<Foo>`
 - `?` 作用于整个函数类型时，需要使用括号包围，否则会认为是作用于返回值
@@ -180,7 +182,6 @@ UnwrappedType ::= PrimitiveType | CustomizedType | '(' Type ')';
 FunctionType ::= '(' [TypeList] ')' '->' ReturnType;
 ReturnType ::= Type | 'void';
 PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'list' | 'dict' ;
-CustomizedType ::= Identifier ('.' Identifier)* ['<' GenericArgumentList '>'];
-GenericArgumentList ::= TypeList;
+CustomizedType ::= Identifier ('.' Identifier)* ['<' TypeList '>'];
 TypeList ::= Type (',' Type)*;
 ```

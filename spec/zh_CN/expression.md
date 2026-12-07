@@ -233,7 +233,7 @@ PostfixExpression ::= PrimaryExpression (('.' (GeneralizedIdentifier | Identifie
 PrimaryExpression ::= '(' Expression ')' | Literal | IdentifierLike | PrimitiveType | ExpressionKeyword;
 
 ArgumentList ::= (Expression (',' Expression)* [',' 'context' '=' DictLiteral]) | ('context' '=' DictLiteral);
-IdentifierLike ::= Identifier ['<' GenericArgumentList '>'];
+IdentifierLike ::= Identifier ['<' TypeList '>'];
 ExpressionKeyword ::= 'this' | 'super' | 'none' | 'callee';
 ```
 
