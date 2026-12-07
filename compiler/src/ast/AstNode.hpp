@@ -1,30 +1,23 @@
 #pragma once
 
-#include "token/Token.hpp"
-#include <utility>
+#include "common/SourceLocation.hpp"
 
 namespace vnlc {
     class AstNode {
-    private:
-        void resetPosition(const Token& firstToken, const Token& lastToken) noexcept;
-
     protected:
-        std::size_t offset;
-        std::size_t length;
+        SourceLocation location;
 
-        std::size_t line;
-        std::size_t column;
-
-        AstNode(const Token& firstToken, const Token& lastToken); // lastToken is the first token of the next node
+        // lastTokenLoc is the location of the following token after the end of this node
+        AstNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
 
     public:
         AstNode() = delete;
 
-        [[nodiscard]] std::pair<std::size_t, std::size_t> locate() const noexcept;
-        [[nodiscard]] std::size_t getOffset() const noexcept;
-        [[nodiscard]] std::size_t getLength() const noexcept;
+        [[nodiscard]] const SourceLocation& locate() const noexcept;
+
+        void resetLocation(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+        void resetLocation(std::size_t offset, std::size_t length, std::size_t line, std::size_t column) noexcept;
 
         virtual ~AstNode() = default;
-        friend class Parser;
     };
 } // namespace vnlc

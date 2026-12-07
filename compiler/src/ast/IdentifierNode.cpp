@@ -2,7 +2,9 @@
 #include <string_view>
 
 namespace vnlc {
-    IdentifierNode::IdentifierNode(std::string_view identifierString, const Token& firstToken, const Token& lastToken) : AstNode(firstToken, lastToken), identifierString(identifierString) {}
+    IdentifierNode::IdentifierNode(std::string_view identifierString, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc)
+        : AstNode(firstTokenLoc, lastTokenLoc),
+          identifierString(identifierString) {}
 
     std::string_view IdentifierNode::getIdentifierString() const {
         return identifierString;

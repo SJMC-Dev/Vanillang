@@ -1,24 +1,26 @@
 #include "TypeAnnotationNode.hpp"
-#include "enum/Enum.hpp"
+#include "common/Enums.hpp"
 #include <utility>
 
 namespace vnlc {
-    TypeAnnotationNode::TypeAnnotationNode(const Token& firstToken, const Token& lastToken) noexcept : AstNode(firstToken, lastToken) {}
+    TypeAnnotationNode::TypeAnnotationNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : AstNode(firstTokenLoc, lastTokenLoc) {}
 
-    OptionalTypeAnnotationNode::OptionalTypeAnnotationNode(std::unique_ptr<TypeAnnotationNode>&& unwrappedType, const Token& firstToken, const Token& lastToken) noexcept
-        : TypeAnnotationNode(firstToken, lastToken),
+    OptionalTypeAnnotationNode::OptionalTypeAnnotationNode(
+        std::unique_ptr<TypeAnnotationNode>&& unwrappedType,
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
+    ) noexcept
+        : TypeAnnotationNode(firstTokenLoc, lastTokenLoc),
           unwrappedType(std::move(unwrappedType)) {}
 
     const TypeAnnotationNode& OptionalTypeAnnotationNode::getUnwrappedType() const noexcept {
         return *unwrappedType;
     }
 
-    VoidTypeAnnotationNode::VoidTypeAnnotationNode(const Token& firstToken, const Token& lastToken) noexcept : TypeAnnotationNode(firstToken, lastToken) {}
+    VoidTypeAnnotationNode::VoidTypeAnnotationNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : TypeAnnotationNode(firstTokenLoc, lastTokenLoc) {}
 
-    AnyTypeAnnotationNode::AnyTypeAnnotationNode(const Token& firstToken, const Token& lastToken) noexcept : TypeAnnotationNode(firstToken, lastToken) {}
-
-    PrimitiveTypeAnnotationNode::PrimitiveTypeAnnotationNode(PrimitiveTypeKind kind, const Token& firstToken, const Token& lastToken) noexcept
-        : TypeAnnotationNode(firstToken, lastToken),
+    PrimitiveTypeAnnotationNode::PrimitiveTypeAnnotationNode(PrimitiveTypeKind kind, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : TypeAnnotationNode(firstTokenLoc, lastTokenLoc),
           kind(kind) {}
 
     PrimitiveTypeKind PrimitiveTypeAnnotationNode::getKind() const noexcept {
@@ -28,10 +30,10 @@ namespace vnlc {
     FunctionTypeAnnotationNode::FunctionTypeAnnotationNode(
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& parameterTypes,
         std::unique_ptr<TypeAnnotationNode>&& returnType,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : TypeAnnotationNode(firstToken, lastToken),
+        : TypeAnnotationNode(firstTokenLoc, lastTokenLoc),
           parameterTypes(std::move(parameterTypes)),
           returnType(std::move(returnType)) {}
 
@@ -46,10 +48,10 @@ namespace vnlc {
     CustomizedTypeAnnotationNode::CustomizedTypeAnnotationNode(
         std::vector<std::unique_ptr<IdentifierNode>>&& nameParts,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : TypeAnnotationNode(firstToken, lastToken),
+        : TypeAnnotationNode(firstTokenLoc, lastTokenLoc),
           nameParts(std::move(nameParts)),
           genericArguments(std::move(genericArguments)) {}
 

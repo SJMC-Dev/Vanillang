@@ -2,37 +2,14 @@
 
 #include "ast/IdentifierNode.hpp"
 #include "ast/TypeAnnotationNode.hpp"
-#include "enum/Enum.hpp"
 #include <memory>
-#include <optional>
 #include <string>
-#include <variant>
 #include <vector>
 
 namespace vnlc {
     class ExpressionNode;
+    class LiteralExpressionNode;
     class StatementNode;
-
-    struct GenericConstraintItem {
-        struct NullableConstraint {};
-
-        struct InheritanceConstraint {
-            std::unique_ptr<TypeAnnotationNode> baseClass;
-        };
-
-        struct ImplementationConstraint {
-            std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
-        };
-
-        struct OperatorConstraint {
-            OperatorName op;
-            std::vector<std::unique_ptr<TypeAnnotationNode>> parameters; // empty if no parameter
-            std::unique_ptr<TypeAnnotationNode> returnType;
-        };
-
-        std::unique_ptr<IdentifierNode> name;
-        std::variant<NullableConstraint, InheritanceConstraint, ImplementationConstraint, OperatorConstraint> constraint;
-    };
 
     struct ImportPathItem {
         std::vector<std::unique_ptr<IdentifierNode>> namePrefix;
@@ -45,7 +22,7 @@ namespace vnlc {
 
     struct MetadataItem {
         std::unique_ptr<IdentifierNode> key;
-        std::optional<std::string> value;
+        std::vector<std::unique_ptr<LiteralExpressionNode>> values; // empty if no value
     };
 
     struct SelectorArgumentItem {
@@ -63,5 +40,9 @@ namespace vnlc {
         std::unique_ptr<TypeAnnotationNode> type;
         std::unique_ptr<StatementNode> body;
         std::unique_ptr<ExpressionNode> guardExpression; // nullptr if no guard expression
+    };
+
+    struct GenericParameterItem {
+        std::unique_ptr<IdentifierNode> name;
     };
 } // namespace vnlc

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ast/AstNode.hpp"
+#include "common/SourceLocation.hpp"
 #include <string>
 #include <string_view>
 
@@ -12,7 +13,7 @@ namespace vnlc {
     public:
         IdentifierNode() = delete;
 
-        IdentifierNode(std::string_view identifierString, const Token& firstToken, const Token& lastToken);
+        IdentifierNode(std::string_view identifierString, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
 
         [[nodiscard]] std::string_view getIdentifierString() const;
     };

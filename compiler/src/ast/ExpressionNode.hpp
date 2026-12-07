@@ -4,8 +4,8 @@
 #include "ast/AstNode.hpp"
 #include "ast/IdentifierNode.hpp"
 #include "ast/TypeAnnotationNode.hpp"
-#include "enum/Enum.hpp"
-#include "token/Token.hpp"
+#include "common/Enums.hpp"
+#include "common/SourceLocation.hpp"
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -15,7 +15,7 @@
 namespace vnlc {
     class ExpressionNode : public AstNode {
     protected:
-        ExpressionNode(const Token& firstToken, const Token& lastToken);
+        ExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
 
     public:
         ExpressionNode() = delete;
@@ -23,7 +23,7 @@ namespace vnlc {
 
     class PrimaryExpressionNode : public ExpressionNode {
     protected:
-        PrimaryExpressionNode(const Token& firstToken, const Token& lastToken) noexcept;
+        PrimaryExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
     public:
         PrimaryExpressionNode() = delete;
@@ -37,12 +37,12 @@ namespace vnlc {
     public:
         IdentifierLikeExpressionNode() = delete;
 
-        IdentifierLikeExpressionNode(std::unique_ptr<IdentifierNode>&& name, const Token& firstToken, const Token& lastToken) noexcept;
+        IdentifierLikeExpressionNode(std::unique_ptr<IdentifierNode>&& name, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
         IdentifierLikeExpressionNode(
             std::unique_ptr<IdentifierNode>&& name,
             std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
-            const Token& firstToken,
-            const Token& lastToken
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] const IdentifierNode& getName() const noexcept;
@@ -56,14 +56,14 @@ namespace vnlc {
     public:
         KeywordExpressionNode() = delete;
 
-        KeywordExpressionNode(ExpressionKeyword keyword, const Token& firstToken, const Token& lastToken) noexcept;
+        KeywordExpressionNode(ExpressionKeyword keyword, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
         [[nodiscard]] ExpressionKeyword getKeyword() const noexcept;
     };
 
     class LiteralExpressionNode : public PrimaryExpressionNode {
     protected:
-        LiteralExpressionNode(const Token& firstToken, const Token& lastToken) noexcept;
+        LiteralExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
     public:
         LiteralExpressionNode() = delete;
@@ -77,7 +77,7 @@ namespace vnlc {
     public:
         SimpleLiteralExpressionNode() = delete;
 
-        SimpleLiteralExpressionNode(PrimitiveTypeKind type, std::string_view literal, const Token& firstToken, const Token& lastToken) noexcept;
+        SimpleLiteralExpressionNode(PrimitiveTypeKind type, std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
         [[nodiscard]] PrimitiveTypeKind getType() const noexcept;
         [[nodiscard]] std::string_view getLiteral() const noexcept;
@@ -94,25 +94,23 @@ namespace vnlc {
         StringLiteralExpressionNode(
             StringLiteralKind kind,
             std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>>&& parts,
-            const Token& firstToken,
-            const Token& lastToken
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] StringLiteralKind getKind() const noexcept;
         [[nodiscard]] const std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>>& getParts() const noexcept;
     };
 
-    class ListLikeLiteralExpressionNode : public LiteralExpressionNode {
+    class ListLiteralExpressionNode : public LiteralExpressionNode {
     private:
-        ListLikeLiteralKind kind;
         std::vector<std::unique_ptr<ExpressionNode>> elements;
 
     public:
-        ListLikeLiteralExpressionNode() = delete;
+        ListLiteralExpressionNode() = delete;
 
-        ListLikeLiteralExpressionNode(ListLikeLiteralKind kind, std::vector<std::unique_ptr<ExpressionNode>>&& elements, const Token& firstToken, const Token& lastToken) noexcept;
+        ListLiteralExpressionNode(std::vector<std::unique_ptr<ExpressionNode>>&& elements, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
-        [[nodiscard]] ListLikeLiteralKind getKind() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<ExpressionNode>>& getElements() const noexcept;
     };
 
@@ -123,7 +121,7 @@ namespace vnlc {
     public:
         DictLiteralExpressionNode() = delete;
 
-        DictLiteralExpressionNode(std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>&& entries, const Token& firstToken, const Token& lastToken) noexcept;
+        DictLiteralExpressionNode(std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>&& entries, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
         [[nodiscard]] const std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>& getEntries() const noexcept;
     };
@@ -136,7 +134,7 @@ namespace vnlc {
     public:
         SelectorLiteralExpressionNode() = delete;
 
-        SelectorLiteralExpressionNode(SelectorKind kind, std::vector<SelectorArgumentItem>&& arguments, const Token& firstToken, const Token& lastToken) noexcept;
+        SelectorLiteralExpressionNode(SelectorKind kind, std::vector<SelectorArgumentItem>&& arguments, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
         [[nodiscard]] SelectorKind getKind() const noexcept;
         [[nodiscard]] const std::vector<SelectorArgumentItem>& getArguments() const noexcept;
@@ -150,7 +148,7 @@ namespace vnlc {
     public:
         UnaryExpressionNode() = delete;
 
-        UnaryExpressionNode(UnaryExpressionKind kind, std::unique_ptr<ExpressionNode>&& operand, const Token& firstToken, const Token& lastToken) noexcept;
+        UnaryExpressionNode(UnaryExpressionKind kind, std::unique_ptr<ExpressionNode>&& operand, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
         [[nodiscard]] UnaryExpressionKind getKind() const noexcept;
         [[nodiscard]] const ExpressionNode& getOperand() const noexcept;
@@ -170,8 +168,8 @@ namespace vnlc {
             BinaryExpressionKind kind,
             std::unique_ptr<ExpressionNode>&& left,
             std::unique_ptr<ExpressionNode>&& right,
-            const Token& firstToken,
-            const Token& lastToken
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] BinaryExpressionKind getKind() const noexcept;
@@ -187,7 +185,7 @@ namespace vnlc {
     public:
         RangeExpressionNode() = delete;
 
-        RangeExpressionNode(std::unique_ptr<ExpressionNode>&& start, std::unique_ptr<ExpressionNode>&& end, const Token& firstToken, const Token& lastToken) noexcept;
+        RangeExpressionNode(std::unique_ptr<ExpressionNode>&& start, std::unique_ptr<ExpressionNode>&& end, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
         [[nodiscard]] const ExpressionNode* getStart() const noexcept;
         [[nodiscard]] const ExpressionNode* getEnd() const noexcept;
@@ -201,7 +199,12 @@ namespace vnlc {
     public:
         InstanceofExpressionNode() = delete;
 
-        InstanceofExpressionNode(std::unique_ptr<ExpressionNode>&& expression, std::unique_ptr<TypeAnnotationNode>&& type, const Token& firstToken, const Token& lastToken) noexcept;
+        InstanceofExpressionNode(
+            std::unique_ptr<ExpressionNode>&& expression,
+            std::unique_ptr<TypeAnnotationNode>&& type,
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
+        ) noexcept;
 
         [[nodiscard]] const ExpressionNode& getExpression() const noexcept;
         [[nodiscard]] const TypeAnnotationNode& getType() const noexcept;
@@ -220,8 +223,8 @@ namespace vnlc {
             std::unique_ptr<ExpressionNode>&& condition,
             std::unique_ptr<ExpressionNode>&& thenExpression,
             std::unique_ptr<ExpressionNode>&& elseExpression,
-            const Token& firstToken,
-            const Token& lastToken
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] const ExpressionNode& getCondition() const noexcept;
@@ -241,16 +244,16 @@ namespace vnlc {
         FunctionCallExpressionNode(
             std::unique_ptr<ExpressionNode>&& callee,
             std::vector<std::unique_ptr<ExpressionNode>>&& arguments,
-            const Token& firstToken,
-            const Token& lastToken
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
         ) noexcept;
 
         FunctionCallExpressionNode(
             std::unique_ptr<ExpressionNode>&& callee,
             std::vector<std::unique_ptr<ExpressionNode>>&& arguments,
             std::unique_ptr<DictLiteralExpressionNode>&& context,
-            const Token& firstToken,
-            const Token& lastToken
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] const ExpressionNode& getCallee() const noexcept;
@@ -266,7 +269,12 @@ namespace vnlc {
     public:
         SubscriptExpressionNode() = delete;
 
-        SubscriptExpressionNode(std::unique_ptr<ExpressionNode>&& object, std::unique_ptr<ExpressionNode>&& index, const Token& firstToken, const Token& lastToken) noexcept;
+        SubscriptExpressionNode(
+            std::unique_ptr<ExpressionNode>&& object,
+            std::unique_ptr<ExpressionNode>&& index,
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
+        ) noexcept;
 
         [[nodiscard]] const ExpressionNode& getObject() const noexcept;
         [[nodiscard]] const ExpressionNode& getIndex() const noexcept;
@@ -286,8 +294,8 @@ namespace vnlc {
             MemberAccessKind kind,
             std::unique_ptr<ExpressionNode>&& object,
             std::unique_ptr<IdentifierLikeExpressionNode>&& member,
-            const Token& firstToken,
-            const Token& lastToken
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] MemberAccessKind getKind() const noexcept;

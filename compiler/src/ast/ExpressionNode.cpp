@@ -1,24 +1,24 @@
 #include "ExpressionNode.hpp"
-#include "enum/Enum.hpp"
+#include "common/Enums.hpp"
 #include <utility>
 
 namespace vnlc {
-    ExpressionNode::ExpressionNode(const Token& firstToken, const Token& lastToken) : AstNode(firstToken, lastToken) {}
+    ExpressionNode::ExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : AstNode(firstTokenLoc, lastTokenLoc) {}
 
-    PrimaryExpressionNode::PrimaryExpressionNode(const Token& firstToken, const Token& lastToken) noexcept : ExpressionNode(firstToken, lastToken) {}
+    PrimaryExpressionNode::PrimaryExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : ExpressionNode(firstTokenLoc, lastTokenLoc) {}
 
-    IdentifierLikeExpressionNode::IdentifierLikeExpressionNode(std::unique_ptr<IdentifierNode>&& name, const Token& firstToken, const Token& lastToken) noexcept
-        : PrimaryExpressionNode(firstToken, lastToken),
+    IdentifierLikeExpressionNode::IdentifierLikeExpressionNode(std::unique_ptr<IdentifierNode>&& name, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : PrimaryExpressionNode(firstTokenLoc, lastTokenLoc),
           name(std::move(name)),
           genericArguments() {}
 
     IdentifierLikeExpressionNode::IdentifierLikeExpressionNode(
         std::unique_ptr<IdentifierNode>&& name,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : PrimaryExpressionNode(firstToken, lastToken),
+        : PrimaryExpressionNode(firstTokenLoc, lastTokenLoc),
           name(std::move(name)),
           genericArguments(std::move(genericArguments)) {}
 
@@ -30,18 +30,18 @@ namespace vnlc {
         return genericArguments;
     }
 
-    KeywordExpressionNode::KeywordExpressionNode(ExpressionKeyword keyword, const Token& firstToken, const Token& lastToken) noexcept
-        : PrimaryExpressionNode(firstToken, lastToken),
+    KeywordExpressionNode::KeywordExpressionNode(ExpressionKeyword keyword, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : PrimaryExpressionNode(firstTokenLoc, lastTokenLoc),
           keyword(keyword) {}
 
     ExpressionKeyword KeywordExpressionNode::getKeyword() const noexcept {
         return keyword;
     }
 
-    LiteralExpressionNode::LiteralExpressionNode(const Token& firstToken, const Token& lastToken) noexcept : PrimaryExpressionNode(firstToken, lastToken) {}
+    LiteralExpressionNode::LiteralExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : PrimaryExpressionNode(firstTokenLoc, lastTokenLoc) {}
 
-    SimpleLiteralExpressionNode::SimpleLiteralExpressionNode(PrimitiveTypeKind type, std::string_view literal, const Token& firstToken, const Token& lastToken) noexcept
-        : LiteralExpressionNode(firstToken, lastToken),
+    SimpleLiteralExpressionNode::SimpleLiteralExpressionNode(PrimitiveTypeKind type, std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
           type(type),
           literal(std::string(literal)) {}
 
@@ -56,10 +56,10 @@ namespace vnlc {
     StringLiteralExpressionNode::StringLiteralExpressionNode(
         StringLiteralKind kind,
         std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>>&& parts,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : LiteralExpressionNode(firstToken, lastToken),
+        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
           kind(kind),
           parts(std::move(parts)) {}
 
@@ -71,34 +71,37 @@ namespace vnlc {
         return parts;
     }
 
-    ListLikeLiteralExpressionNode::ListLikeLiteralExpressionNode(
-        ListLikeLiteralKind kind,
+    ListLiteralExpressionNode::ListLiteralExpressionNode(
         std::vector<std::unique_ptr<ExpressionNode>>&& elements,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : LiteralExpressionNode(firstToken, lastToken),
-          kind(kind),
+        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
           elements(std::move(elements)) {}
 
-    ListLikeLiteralKind ListLikeLiteralExpressionNode::getKind() const noexcept {
-        return kind;
-    }
-
-    const std::vector<std::unique_ptr<ExpressionNode>>& ListLikeLiteralExpressionNode::getElements() const noexcept {
+    const std::vector<std::unique_ptr<ExpressionNode>>& ListLiteralExpressionNode::getElements() const noexcept {
         return elements;
     }
 
-    DictLiteralExpressionNode::DictLiteralExpressionNode(std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>&& entries, const Token& firstToken, const Token& lastToken) noexcept
-        : LiteralExpressionNode(firstToken, lastToken),
+    DictLiteralExpressionNode::DictLiteralExpressionNode(
+        std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>&& entries,
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
+    ) noexcept
+        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
           entries(std::move(entries)) {}
 
     const std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>& DictLiteralExpressionNode::getEntries() const noexcept {
         return entries;
     }
 
-    SelectorLiteralExpressionNode::SelectorLiteralExpressionNode(SelectorKind kind, std::vector<SelectorArgumentItem>&& arguments, const Token& firstToken, const Token& lastToken) noexcept
-        : LiteralExpressionNode(firstToken, lastToken),
+    SelectorLiteralExpressionNode::SelectorLiteralExpressionNode(
+        SelectorKind kind,
+        std::vector<SelectorArgumentItem>&& arguments,
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
+    ) noexcept
+        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
           kind(kind),
           arguments(std::move(arguments)) {}
 
@@ -110,8 +113,13 @@ namespace vnlc {
         return arguments;
     }
 
-    UnaryExpressionNode::UnaryExpressionNode(UnaryExpressionKind kind, std::unique_ptr<ExpressionNode>&& operand, const Token& firstToken, const Token& lastToken) noexcept
-        : ExpressionNode(firstToken, lastToken),
+    UnaryExpressionNode::UnaryExpressionNode(
+        UnaryExpressionKind kind,
+        std::unique_ptr<ExpressionNode>&& operand,
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
+    ) noexcept
+        : ExpressionNode(firstTokenLoc, lastTokenLoc),
           kind(kind),
           operand(std::move(operand)) {}
 
@@ -127,10 +135,10 @@ namespace vnlc {
         BinaryExpressionKind kind,
         std::unique_ptr<ExpressionNode>&& left,
         std::unique_ptr<ExpressionNode>&& right,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstToken, lastToken),
+        : ExpressionNode(firstTokenLoc, lastTokenLoc),
           kind(kind),
           left(std::move(left)),
           right(std::move(right)) {}
@@ -147,8 +155,13 @@ namespace vnlc {
         return *right;
     }
 
-    RangeExpressionNode::RangeExpressionNode(std::unique_ptr<ExpressionNode>&& start, std::unique_ptr<ExpressionNode>&& end, const Token& firstToken, const Token& lastToken) noexcept
-        : ExpressionNode(firstToken, lastToken),
+    RangeExpressionNode::RangeExpressionNode(
+        std::unique_ptr<ExpressionNode>&& start,
+        std::unique_ptr<ExpressionNode>&& end,
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
+    ) noexcept
+        : ExpressionNode(firstTokenLoc, lastTokenLoc),
           start(std::move(start)),
           end(std::move(end)) {}
 
@@ -163,10 +176,10 @@ namespace vnlc {
     InstanceofExpressionNode::InstanceofExpressionNode(
         std::unique_ptr<ExpressionNode>&& expression,
         std::unique_ptr<TypeAnnotationNode>&& type,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstToken, lastToken),
+        : ExpressionNode(firstTokenLoc, lastTokenLoc),
           expression(std::move(expression)),
           type(std::move(type)) {}
 
@@ -182,10 +195,10 @@ namespace vnlc {
         std::unique_ptr<ExpressionNode>&& condition,
         std::unique_ptr<ExpressionNode>&& thenExpression,
         std::unique_ptr<ExpressionNode>&& elseExpression,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstToken, lastToken),
+        : ExpressionNode(firstTokenLoc, lastTokenLoc),
           condition(std::move(condition)),
           thenExpression(std::move(thenExpression)),
           elseExpression(std::move(elseExpression)) {}
@@ -205,10 +218,10 @@ namespace vnlc {
     FunctionCallExpressionNode::FunctionCallExpressionNode(
         std::unique_ptr<ExpressionNode>&& callee,
         std::vector<std::unique_ptr<ExpressionNode>>&& arguments,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstToken, lastToken),
+        : ExpressionNode(firstTokenLoc, lastTokenLoc),
           callee(std::move(callee)),
           arguments(std::move(arguments)),
           context(nullptr) {}
@@ -217,10 +230,10 @@ namespace vnlc {
         std::unique_ptr<ExpressionNode>&& callee,
         std::vector<std::unique_ptr<ExpressionNode>>&& arguments,
         std::unique_ptr<DictLiteralExpressionNode>&& context,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstToken, lastToken),
+        : ExpressionNode(firstTokenLoc, lastTokenLoc),
           callee(std::move(callee)),
           arguments(std::move(arguments)),
           context(std::move(context)) {}
@@ -240,10 +253,10 @@ namespace vnlc {
     SubscriptExpressionNode::SubscriptExpressionNode(
         std::unique_ptr<ExpressionNode>&& object,
         std::unique_ptr<ExpressionNode>&& index,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstToken, lastToken),
+        : ExpressionNode(firstTokenLoc, lastTokenLoc),
           object(std::move(object)),
           index(std::move(index)) {}
 
@@ -259,10 +272,10 @@ namespace vnlc {
         MemberAccessKind kind,
         std::unique_ptr<ExpressionNode>&& object,
         std::unique_ptr<IdentifierLikeExpressionNode>&& member,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstToken, lastToken),
+        : ExpressionNode(firstTokenLoc, lastTokenLoc),
           kind(kind),
           object(std::move(object)),
           member(std::move(member)) {}

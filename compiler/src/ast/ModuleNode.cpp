@@ -6,10 +6,10 @@ namespace vnlc {
         std::string&& fullName,
         std::vector<std::unique_ptr<ImportDeclarationNode>>&& importDeclarations,
         std::vector<std::unique_ptr<DeclarationNode>>&& topIdentifierDeclarations,
-        const Token& firstToken,
-        const Token& lastToken
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
     ) noexcept
-        : AstNode(firstToken, lastToken),
+        : AstNode(firstTokenLoc, lastTokenLoc),
           name(std::move(name)),
           fullName(std::move(fullName)),
           importDeclarations(std::move(importDeclarations)),
