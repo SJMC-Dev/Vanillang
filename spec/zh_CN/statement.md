@@ -20,7 +20,7 @@
     return c
 }
 
-metadata(experimental) {
+metadata[experimental] {
     world.freezeTick()
 }
 ```

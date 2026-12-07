@@ -162,7 +162,7 @@ func debugOutput(f: () -> void, msg: string) -> () -> void {
     return f
 }
 
-decorate(debugOutput("Calling"))
+decorate[debugOutput("Calling")]
 func foo() {
     doSomething()
 }
