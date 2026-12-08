@@ -265,7 +265,7 @@ interface 接口名[<泛型参数列表>] {成员声明}
 - 不支持接口继承
 - 成员只能是接口方法和运算符重载，必须是公有的，前面不能有访问修饰符
 - 成员不能拥有实现
-  
+
 这些都是合法的接口声明：
 
 ```vanillang
@@ -551,13 +551,13 @@ InterfaceBody ::= '{' InterfaceMember* '}';
 InterfaceMember ::= [Metadata] (FunctionHeader | OperatorHeader);
 
 EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' TypeList] EnumBody;
-EnumBody ::= '{' (EnumMember | EnumProperty | EnumMethod | EnumOperator)* '}';
-EnumMember ::= [Metadata] Identifier ['(' EnumAssociatedValueList ')'];
+EnumBody ::= '{' ([Metadata] (EnumMember | EnumProperty | EnumMethod | EnumOperator))* '}';
+EnumMember ::= Identifier ['(' EnumAssociatedValueList ')'];
 EnumAssociatedValueList ::= EnumAssociatedValue (',' EnumAssociatedValue)*;
 EnumAssociatedValue ::= Identifier ':' Type;
-EnumProperty ::= [Metadata] ['public' | 'private'] 'static' ['const'] Identifier [':' Type] ['=' Expression];
-EnumMethod ::= [Metadata] ['public' | 'private'] ['static' | 'override'] FunctionDeclaration;
-EnumOperator ::= [Metadata] ['public' | 'private'] ['override'] OperatorHeader FunctionBody;
+EnumProperty ::= ['public' | 'private'] 'static' ['const'] Identifier [':' Type] '=' Expression;
+EnumMethod ::= ['public' | 'private'] ['static' | 'override'] FunctionDeclaration;
+EnumOperator ::= ['public' | 'private'] ['override'] OperatorHeader FunctionBody;
 
 OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' TypeList] OpaqueBody;
 OpaqueBody ::= '{' OpaqueMember* '}';
