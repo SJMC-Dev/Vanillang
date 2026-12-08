@@ -531,11 +531,11 @@ Parameter ::= Identifier ':' Type ['=' Expression];
 
 TypeDeclaration ::= StructDeclaration | ClassDeclaration | InterfaceDeclaration | EnumDeclaration | OpaqueDeclaration | TypeAliasDeclaration;
 
-StructDeclaration ::= 'struct' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] StructBody;
+StructDeclaration ::= 'struct' Identifier ['<' GenericParameterList '>'] ['implements' TypeList] StructBody;
 StructBody ::= '{' StructMember* '}';
 StructMember ::= [Metadata] ['public' | 'private'] (StructProperty | Method | Constructor | Operator);
 
-ClassDeclaration ::= ['final'] 'class' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] ClassBody;
+ClassDeclaration ::= ['final'] 'class' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' TypeList] ClassBody;
 ClassBody ::= '{' ClassMember* '}';
 ClassMember ::= [Metadata] ['public' | 'protected' | 'private'] (ClassProperty | Method | Constructor | Operator);
 
@@ -550,7 +550,7 @@ InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] I
 InterfaceBody ::= '{' InterfaceMember* '}';
 InterfaceMember ::= [Metadata] (FunctionHeader | OperatorHeader);
 
-EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' Type (',' Type)*] EnumBody;
+EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' TypeList] EnumBody;
 EnumBody ::= '{' (EnumMember | EnumProperty | EnumMethod | EnumOperator)* '}';
 EnumMember ::= [Metadata] Identifier ['(' EnumAssociatedValueList ')'];
 EnumAssociatedValueList ::= EnumAssociatedValue (',' EnumAssociatedValue)*;
@@ -559,7 +559,7 @@ EnumProperty ::= [Metadata] ['public' | 'private'] 'static' ['const'] Identifier
 EnumMethod ::= [Metadata] ['public' | 'private'] ['static' | 'override'] FunctionDeclaration;
 EnumOperator ::= [Metadata] ['public' | 'private'] ['override'] OperatorHeader FunctionBody;
 
-OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' Type (',' Type)*] OpaqueBody;
+OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' TypeList] OpaqueBody;
 OpaqueBody ::= '{' OpaqueMember* '}';
 OpaqueMember ::= [Metadata] ['public' | 'protected' | 'private'] (OpaqueMethod | OpaqueOperator);
 OpaqueMethod ::= ['static' | 'override'] FunctionDeclaration;
