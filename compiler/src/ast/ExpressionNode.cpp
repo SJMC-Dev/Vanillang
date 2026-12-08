@@ -7,11 +7,6 @@ namespace vnlc {
 
     PrimaryExpressionNode::PrimaryExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : ExpressionNode(firstTokenLoc, lastTokenLoc) {}
 
-    IdentifierLikeExpressionNode::IdentifierLikeExpressionNode(std::unique_ptr<IdentifierNode>&& name, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : PrimaryExpressionNode(firstTokenLoc, lastTokenLoc),
-          name(std::move(name)),
-          genericArguments() {}
-
     IdentifierLikeExpressionNode::IdentifierLikeExpressionNode(
         std::unique_ptr<IdentifierNode>&& name,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
@@ -214,17 +209,6 @@ namespace vnlc {
     const ExpressionNode& ConditionalExpressionNode::getElseExpression() const noexcept {
         return *elseExpression;
     }
-
-    FunctionCallExpressionNode::FunctionCallExpressionNode(
-        std::unique_ptr<ExpressionNode>&& callee,
-        std::vector<std::unique_ptr<ExpressionNode>>&& arguments,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
-        : ExpressionNode(firstTokenLoc, lastTokenLoc),
-          callee(std::move(callee)),
-          arguments(std::move(arguments)),
-          context(nullptr) {}
 
     FunctionCallExpressionNode::FunctionCallExpressionNode(
         std::unique_ptr<ExpressionNode>&& callee,

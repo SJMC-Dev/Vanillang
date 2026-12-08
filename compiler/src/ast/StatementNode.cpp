@@ -5,12 +5,6 @@
 namespace vnlc {
     StatementNode::StatementNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : AstNode(firstTokenLoc, lastTokenLoc) {}
 
-    BlockStatementNode::BlockStatementNode(std::vector<std::unique_ptr<StatementNode>>&& statements, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : StatementNode(firstTokenLoc, lastTokenLoc),
-          statements(std::move(statements)),
-          includeMetadata(false),
-          metadataItems() {}
-
     BlockStatementNode::BlockStatementNode(
         std::vector<std::unique_ptr<StatementNode>>&& statements,
         const SourceLocation& firstTokenLoc,
@@ -19,15 +13,10 @@ namespace vnlc {
     ) noexcept
         : StatementNode(firstTokenLoc, lastTokenLoc),
           statements(std::move(statements)),
-          includeMetadata(true),
           metadataItems(std::move(metadataItems)) {}
 
     const std::vector<std::unique_ptr<StatementNode>>& BlockStatementNode::getStatements() const noexcept {
         return statements;
-    }
-
-    bool BlockStatementNode::doesIncludeMetadata() const noexcept {
-        return includeMetadata;
     }
 
     const std::vector<MetadataItem>& BlockStatementNode::getMetadataItems() const noexcept {
@@ -165,18 +154,6 @@ namespace vnlc {
     }
 
     ForStatementNode::ForStatementNode(
-        std::unique_ptr<ValueDeclarationNode>&& loopVariable,
-        std::unique_ptr<ExpressionNode>&& iterableExpression,
-        std::unique_ptr<StatementNode>&& body,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
-        : LoopStatementNode(nullptr, firstTokenLoc, lastTokenLoc),
-          loopVariable(std::move(loopVariable)),
-          iterableExpression(std::move(iterableExpression)),
-          body(std::move(body)) {}
-
-    ForStatementNode::ForStatementNode(
         std::unique_ptr<IdentifierNode>&& label,
         std::unique_ptr<ValueDeclarationNode>&& loopVariable,
         std::unique_ptr<ExpressionNode>&& iterableExpression,
@@ -200,26 +177,6 @@ namespace vnlc {
     const StatementNode& ForStatementNode::getBody() const noexcept {
         return *body;
     }
-
-    WhileStatementNode::WhileStatementNode(
-        std::unique_ptr<ExpressionNode>&& conditionExpression,
-        std::unique_ptr<StatementNode>&& body,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
-        : LoopStatementNode(nullptr, firstTokenLoc, lastTokenLoc),
-          condition(std::move(conditionExpression)),
-          body(std::move(body)) {}
-
-    WhileStatementNode::WhileStatementNode(
-        std::unique_ptr<ValueDeclarationNode>&& conditionDeclaration,
-        std::unique_ptr<StatementNode>&& body,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
-        : LoopStatementNode(nullptr, firstTokenLoc, lastTokenLoc),
-          condition(std::move(conditionDeclaration)),
-          body(std::move(body)) {}
 
     WhileStatementNode::WhileStatementNode(
         std::unique_ptr<IdentifierNode>&& label,
@@ -311,10 +268,6 @@ namespace vnlc {
         return defaultCaseBody.get();
     }
 
-    ReturnStatementNode::ReturnStatementNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : ControlFlowStatementNode(firstTokenLoc, lastTokenLoc),
-          returnValue(nullptr) {}
-
     ReturnStatementNode::ReturnStatementNode(std::unique_ptr<ExpressionNode>&& returnValue, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : ControlFlowStatementNode(firstTokenLoc, lastTokenLoc),
           returnValue(std::move(returnValue)) {}
@@ -323,10 +276,6 @@ namespace vnlc {
         return returnValue.get();
     }
 
-    BreakStatementNode::BreakStatementNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : ControlFlowStatementNode(firstTokenLoc, lastTokenLoc),
-          label(nullptr) {}
-
     BreakStatementNode::BreakStatementNode(std::unique_ptr<IdentifierNode>&& label, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : ControlFlowStatementNode(firstTokenLoc, lastTokenLoc),
           label(std::move(label)) {}
@@ -334,10 +283,6 @@ namespace vnlc {
     const IdentifierNode* BreakStatementNode::getLabel() const noexcept {
         return label.get();
     }
-
-    ContinueStatementNode::ContinueStatementNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : ControlFlowStatementNode(firstTokenLoc, lastTokenLoc),
-          label(nullptr) {}
 
     ContinueStatementNode::ContinueStatementNode(std::unique_ptr<IdentifierNode>&& label, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : ControlFlowStatementNode(firstTokenLoc, lastTokenLoc),

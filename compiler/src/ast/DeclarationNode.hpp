@@ -17,13 +17,10 @@ namespace vnlc {
     class DeclarationNode : public AstNode {
     private:
         AccessModifier accessModifier;
-        std::unique_ptr<IdentifierNode> name; // empty identifier string if not specified
-
-        bool includeMetadata;
-        std::vector<MetadataItem> metadataItems;
+        std::unique_ptr<IdentifierNode> name;    // empty identifier string if not specified
+        std::vector<MetadataItem> metadataItems; // empty if no metadata
 
     protected:
-        DeclarationNode(AccessModifier accessModifier, std::unique_ptr<IdentifierNode>&& name, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
         DeclarationNode(
             AccessModifier accessModifier,
             std::unique_ptr<IdentifierNode>&& name,
@@ -37,7 +34,6 @@ namespace vnlc {
 
         [[nodiscard]] AccessModifier getAccessModifier() const noexcept;
         [[nodiscard]] const IdentifierNode& getName() const noexcept;
-        [[nodiscard]] bool doesIncludeMetadata() const noexcept;
         [[nodiscard]] const std::vector<MetadataItem>& getMetadataItems() const noexcept;
     };
 
@@ -53,18 +49,6 @@ namespace vnlc {
 
     public:
         ValueDeclarationNode() = delete;
-
-        ValueDeclarationNode(
-            ValueKind kind,
-            Context context,
-            AccessModifier accessModifier,
-            std::unique_ptr<IdentifierNode>&& name,
-            std::unique_ptr<TypeAnnotationNode>&& type,
-            std::unique_ptr<ExpressionNode>&& initializer,
-            bool includeTryKeyword,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
 
         ValueDeclarationNode(
             ValueKind kind,
@@ -114,21 +98,6 @@ namespace vnlc {
             std::unique_ptr<BlockStatementNode>&& body,
             std::vector<GenericParameterItem>&& genericParameters,
             const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
-
-        FunctionDeclarationNode(
-            FunctionKind kind,
-            Context context,
-            AccessModifier accessModifier,
-            FunctionReceiverKind receiverKind,
-            FunctionBindingTime bindingTime,
-            std::unique_ptr<IdentifierNode>&& name,
-            std::vector<std::unique_ptr<ValueDeclarationNode>>&& parameters,
-            std::unique_ptr<TypeAnnotationNode>&& returnType,
-            std::unique_ptr<BlockStatementNode>&& body,
-            std::vector<GenericParameterItem>&& genericParameters,
-            const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc,
             std::vector<MetadataItem>&& metadataItems
         ) noexcept;
@@ -148,13 +117,6 @@ namespace vnlc {
         std::vector<GenericParameterItem> genericParameters; // empty if no generic parameters
 
     protected:
-        TypeDeclarationNode(
-            std::vector<GenericParameterItem>&& genericParameters,
-            AccessModifier accessModifier,
-            std::unique_ptr<IdentifierNode>&& name,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
         TypeDeclarationNode(
             std::vector<GenericParameterItem>&& genericParameters,
             AccessModifier accessModifier,
@@ -181,19 +143,6 @@ namespace vnlc {
 
     public:
         StructDeclarationNode() = delete;
-
-        StructDeclarationNode(
-            AccessModifier accessModifier,
-            std::unique_ptr<IdentifierNode>&& name,
-            std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-            std::vector<std::unique_ptr<ValueDeclarationNode>>&& properties,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& constructors,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
-            std::vector<GenericParameterItem>&& genericParameters,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
 
         StructDeclarationNode(
             AccessModifier accessModifier,
@@ -243,21 +192,6 @@ namespace vnlc {
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
             std::vector<GenericParameterItem>&& genericParameters,
             const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
-
-        ClassDeclarationNode(
-            AccessModifier accessModifier,
-            bool final,
-            std::unique_ptr<IdentifierNode>&& name,
-            std::unique_ptr<TypeAnnotationNode>&& baseClass,
-            std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-            std::vector<std::unique_ptr<ValueDeclarationNode>>&& properties,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& constructors,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
-            std::vector<GenericParameterItem>&& genericParameters,
-            const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc,
             std::vector<MetadataItem>&& metadataItems
         ) noexcept;
@@ -286,16 +220,6 @@ namespace vnlc {
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
             std::vector<GenericParameterItem>&& genericParameters,
             const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
-
-        InterfaceDeclarationNode(
-            AccessModifier accessModifier,
-            std::unique_ptr<IdentifierNode>&& name,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
-            std::vector<GenericParameterItem>&& genericParameters,
-            const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc,
             std::vector<MetadataItem>&& metadataItems
         ) noexcept;
@@ -304,21 +228,14 @@ namespace vnlc {
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getOperators() const noexcept;
     };
 
-    class EnumMemberNode : public TypeDeclarationNode {
+    class EnumMemberDeclarationNode : public TypeDeclarationNode {
     private:
         std::vector<std::unique_ptr<ValueDeclarationNode>> associatedValues;
 
     public:
-        EnumMemberNode() = delete;
+        EnumMemberDeclarationNode() = delete;
 
-        EnumMemberNode(
-            std::unique_ptr<IdentifierNode>&& name,
-            std::vector<std::unique_ptr<ValueDeclarationNode>>&& associatedValues,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
-
-        EnumMemberNode(
+        EnumMemberDeclarationNode(
             std::unique_ptr<IdentifierNode>&& name,
             std::vector<std::unique_ptr<ValueDeclarationNode>>&& associatedValues,
             const SourceLocation& firstTokenLoc,
@@ -331,7 +248,7 @@ namespace vnlc {
 
     class EnumDeclarationNode : public TypeDeclarationNode {
     private:
-        std::vector<std::unique_ptr<EnumMemberNode>> members;
+        std::vector<std::unique_ptr<EnumMemberDeclarationNode>> members;
         std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
         std::vector<std::unique_ptr<ValueDeclarationNode>> staticProperties;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
@@ -343,20 +260,7 @@ namespace vnlc {
         EnumDeclarationNode(
             AccessModifier accessModifier,
             std::unique_ptr<IdentifierNode>&& name,
-            std::vector<std::unique_ptr<EnumMemberNode>>&& members,
-            std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-            std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
-            std::vector<GenericParameterItem>&& genericParameters,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
-
-        EnumDeclarationNode(
-            AccessModifier accessModifier,
-            std::unique_ptr<IdentifierNode>&& name,
-            std::vector<std::unique_ptr<EnumMemberNode>>&& members,
+            std::vector<std::unique_ptr<EnumMemberDeclarationNode>>&& members,
             std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
             std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
@@ -367,7 +271,7 @@ namespace vnlc {
             std::vector<MetadataItem>&& metadataItems
         ) noexcept;
 
-        [[nodiscard]] const std::vector<std::unique_ptr<EnumMemberNode>>& getMembers() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<EnumMemberDeclarationNode>>& getMembers() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<TypeAnnotationNode>>& getImplementedInterfaces() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getStaticProperties() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getMethods() const noexcept;
@@ -394,18 +298,6 @@ namespace vnlc {
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
             std::vector<GenericParameterItem>&& genericParameters,
             const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
-
-        OpaqueDeclarationNode(
-            AccessModifier accessModifier,
-            std::unique_ptr<IdentifierNode>&& name,
-            std::unique_ptr<TypeAnnotationNode>&& baseOpaqueType,
-            std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
-            std::vector<GenericParameterItem>&& genericParameters,
-            const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc,
             std::vector<MetadataItem>&& metadataItems
         ) noexcept;
@@ -422,15 +314,6 @@ namespace vnlc {
 
     public:
         TypeAliasDeclarationNode() = delete;
-
-        TypeAliasDeclarationNode(
-            AccessModifier accessModifier,
-            std::unique_ptr<IdentifierNode>&& name,
-            std::unique_ptr<TypeAnnotationNode>&& originalType,
-            std::vector<GenericParameterItem>&& genericParameters,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
 
         TypeAliasDeclarationNode(
             AccessModifier accessModifier,

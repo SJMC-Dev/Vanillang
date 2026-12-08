@@ -32,12 +32,11 @@ namespace vnlc {
     class IdentifierLikeExpressionNode : public PrimaryExpressionNode {
     private:
         std::unique_ptr<IdentifierNode> name;
-        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments;
+        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments; // empty if no generic argument
 
     public:
         IdentifierLikeExpressionNode() = delete;
 
-        IdentifierLikeExpressionNode(std::unique_ptr<IdentifierNode>&& name, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
         IdentifierLikeExpressionNode(
             std::unique_ptr<IdentifierNode>&& name,
             std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
@@ -240,13 +239,6 @@ namespace vnlc {
 
     public:
         FunctionCallExpressionNode() = delete;
-
-        FunctionCallExpressionNode(
-            std::unique_ptr<ExpressionNode>&& callee,
-            std::vector<std::unique_ptr<ExpressionNode>>&& arguments,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
 
         FunctionCallExpressionNode(
             std::unique_ptr<ExpressionNode>&& callee,
