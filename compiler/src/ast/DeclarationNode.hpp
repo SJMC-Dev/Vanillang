@@ -136,10 +136,13 @@ namespace vnlc {
     private:
         std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces; // empty if no implemented interfaces
 
-        std::vector<std::unique_ptr<ValueDeclarationNode>> properties;
-        std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
+        std::vector<std::unique_ptr<ValueDeclarationNode>> instanceProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> instanceMethods;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> constructors;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
+
+        std::vector<std::unique_ptr<ValueDeclarationNode>> staticProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
     public:
         StructDeclarationNode() = delete;
@@ -148,10 +151,12 @@ namespace vnlc {
             AccessModifier accessModifier,
             std::unique_ptr<IdentifierNode>&& name,
             std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-            std::vector<std::unique_ptr<ValueDeclarationNode>>&& properties,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
+            std::vector<std::unique_ptr<ValueDeclarationNode>>&& instanceProperties,
+            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& instanceMethods,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& constructors,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
+            std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
+            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& staticMethods,
             std::vector<GenericParameterItem>&& genericParameters,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc,
@@ -159,10 +164,12 @@ namespace vnlc {
         ) noexcept;
 
         [[nodiscard]] const std::vector<std::unique_ptr<TypeAnnotationNode>>& getImplementedInterfaces() const noexcept;
-        [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getProperties() const noexcept;
-        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getMethods() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getInstanceProperties() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getInstanceMethods() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getConstructors() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getOperators() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getStaticProperties() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getStaticMethods() const noexcept;
     };
 
     class ClassDeclarationNode : public TypeDeclarationNode {
@@ -172,10 +179,13 @@ namespace vnlc {
         std::unique_ptr<TypeAnnotationNode> baseClass;                          // nullptr if no base class
         std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces; // empty if no implemented interfaces
 
-        std::vector<std::unique_ptr<ValueDeclarationNode>> properties;
-        std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
+        std::vector<std::unique_ptr<ValueDeclarationNode>> instanceProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> instanceMethods;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> constructors;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
+
+        std::vector<std::unique_ptr<ValueDeclarationNode>> staticProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
     public:
         ClassDeclarationNode() = delete;
@@ -186,10 +196,12 @@ namespace vnlc {
             std::unique_ptr<IdentifierNode>&& name,
             std::unique_ptr<TypeAnnotationNode>&& baseClass,
             std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-            std::vector<std::unique_ptr<ValueDeclarationNode>>&& properties,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
+            std::vector<std::unique_ptr<ValueDeclarationNode>>&& instanceProperties,
+            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& instanceMethods,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& constructors,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
+            std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
+            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& staticMethods,
             std::vector<GenericParameterItem>&& genericParameters,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc,
@@ -199,10 +211,12 @@ namespace vnlc {
         [[nodiscard]] bool isFinal() const noexcept;
         [[nodiscard]] const TypeAnnotationNode* getBaseClass() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<TypeAnnotationNode>>& getImplementedInterfaces() const noexcept;
-        [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getProperties() const noexcept;
-        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getMethods() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getInstanceProperties() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getInstanceMethods() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getConstructors() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getOperators() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getStaticProperties() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getStaticMethods() const noexcept;
     };
 
     class InterfaceDeclarationNode : public TypeDeclarationNode {
@@ -250,9 +264,12 @@ namespace vnlc {
     private:
         std::vector<std::unique_ptr<EnumMemberDeclarationNode>> members;
         std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
-        std::vector<std::unique_ptr<ValueDeclarationNode>> staticProperties;
-        std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
+
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> instanceMethods;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
+
+        std::vector<std::unique_ptr<ValueDeclarationNode>> staticProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
     public:
         EnumDeclarationNode() = delete;
@@ -262,9 +279,10 @@ namespace vnlc {
             std::unique_ptr<IdentifierNode>&& name,
             std::vector<std::unique_ptr<EnumMemberDeclarationNode>>&& members,
             std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-            std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
+            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& instanceMethods,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
+            std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
+            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& staticMethods,
             std::vector<GenericParameterItem>&& genericParameters,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc,
@@ -273,9 +291,10 @@ namespace vnlc {
 
         [[nodiscard]] const std::vector<std::unique_ptr<EnumMemberDeclarationNode>>& getMembers() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<TypeAnnotationNode>>& getImplementedInterfaces() const noexcept;
-        [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getStaticProperties() const noexcept;
-        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getMethods() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getInstanceMethods() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getOperators() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getStaticProperties() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getStaticMethods() const noexcept;
     };
 
     class OpaqueDeclarationNode : public TypeDeclarationNode {
@@ -283,8 +302,10 @@ namespace vnlc {
         std::unique_ptr<TypeAnnotationNode> baseOpaqueType;                     // nullptr if no base type
         std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces; // empty if no implemented interfaces
 
-        std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> instanceMethods;
         std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
+
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
     public:
         OpaqueDeclarationNode() = delete;
@@ -294,8 +315,9 @@ namespace vnlc {
             std::unique_ptr<IdentifierNode>&& name,
             std::unique_ptr<TypeAnnotationNode>&& baseOpaqueType,
             std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
+            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& instanceMethods,
             std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
+            std::vector<std::unique_ptr<FunctionDeclarationNode>>&& staticMethods,
             std::vector<GenericParameterItem>&& genericParameters,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc,
@@ -304,8 +326,9 @@ namespace vnlc {
 
         [[nodiscard]] const TypeAnnotationNode* getBaseOpaqueType() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<TypeAnnotationNode>>& getImplementedInterfaces() const noexcept;
-        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getMethods() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getInstanceMethods() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getOperators() const noexcept;
+        [[nodiscard]] const std::vector<std::unique_ptr<FunctionDeclarationNode>>& getStaticMethods() const noexcept;
     };
 
     class TypeAliasDeclarationNode : public TypeDeclarationNode {

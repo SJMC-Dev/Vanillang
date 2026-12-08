@@ -143,10 +143,12 @@ namespace vnlc {
         AccessModifier accessModifier,
         std::unique_ptr<IdentifierNode>&& name,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-        std::vector<std::unique_ptr<ValueDeclarationNode>>&& properties,
-        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
+        std::vector<std::unique_ptr<ValueDeclarationNode>>&& instanceProperties,
+        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& instanceMethods,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& constructors,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
+        std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
+        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& staticMethods,
         std::vector<GenericParameterItem>&& genericParameters,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc,
@@ -154,21 +156,23 @@ namespace vnlc {
     ) noexcept
         : TypeDeclarationNode(std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           implementedInterfaces(std::move(implementedInterfaces)),
-          properties(std::move(properties)),
-          methods(std::move(methods)),
+          instanceProperties(std::move(instanceProperties)),
+          instanceMethods(std::move(instanceMethods)),
           constructors(std::move(constructors)),
-          operators(std::move(operators)) {}
+          operators(std::move(operators)),
+          staticProperties(std::move(staticProperties)),
+          staticMethods(std::move(staticMethods)) {}
 
     const std::vector<std::unique_ptr<TypeAnnotationNode>>& StructDeclarationNode::getImplementedInterfaces() const noexcept {
         return implementedInterfaces;
     }
 
-    const std::vector<std::unique_ptr<ValueDeclarationNode>>& StructDeclarationNode::getProperties() const noexcept {
-        return properties;
+    const std::vector<std::unique_ptr<ValueDeclarationNode>>& StructDeclarationNode::getInstanceProperties() const noexcept {
+        return instanceProperties;
     }
 
-    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& StructDeclarationNode::getMethods() const noexcept {
-        return methods;
+    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& StructDeclarationNode::getInstanceMethods() const noexcept {
+        return instanceMethods;
     }
 
     const std::vector<std::unique_ptr<FunctionDeclarationNode>>& StructDeclarationNode::getConstructors() const noexcept {
@@ -179,16 +183,26 @@ namespace vnlc {
         return operators;
     }
 
+    const std::vector<std::unique_ptr<ValueDeclarationNode>>& StructDeclarationNode::getStaticProperties() const noexcept {
+        return staticProperties;
+    }
+
+    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& StructDeclarationNode::getStaticMethods() const noexcept {
+        return staticMethods;
+    }
+
     ClassDeclarationNode::ClassDeclarationNode(
         AccessModifier accessModifier,
         bool final,
         std::unique_ptr<IdentifierNode>&& name,
         std::unique_ptr<TypeAnnotationNode>&& baseClass,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-        std::vector<std::unique_ptr<ValueDeclarationNode>>&& properties,
-        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
+        std::vector<std::unique_ptr<ValueDeclarationNode>>&& instanceProperties,
+        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& instanceMethods,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& constructors,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
+        std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
+        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& staticMethods,
         std::vector<GenericParameterItem>&& genericParameters,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc,
@@ -198,10 +212,12 @@ namespace vnlc {
           final(final),
           baseClass(std::move(baseClass)),
           implementedInterfaces(std::move(implementedInterfaces)),
-          properties(std::move(properties)),
-          methods(std::move(methods)),
+          instanceProperties(std::move(instanceProperties)),
+          instanceMethods(std::move(instanceMethods)),
           constructors(std::move(constructors)),
-          operators(std::move(operators)) {}
+          operators(std::move(operators)),
+          staticProperties(std::move(staticProperties)),
+          staticMethods(std::move(staticMethods)) {}
 
     bool ClassDeclarationNode::isFinal() const noexcept {
         return final;
@@ -215,12 +231,12 @@ namespace vnlc {
         return implementedInterfaces;
     }
 
-    const std::vector<std::unique_ptr<ValueDeclarationNode>>& ClassDeclarationNode::getProperties() const noexcept {
-        return properties;
+    const std::vector<std::unique_ptr<ValueDeclarationNode>>& ClassDeclarationNode::getInstanceProperties() const noexcept {
+        return instanceProperties;
     }
 
-    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& ClassDeclarationNode::getMethods() const noexcept {
-        return methods;
+    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& ClassDeclarationNode::getInstanceMethods() const noexcept {
+        return instanceMethods;
     }
 
     const std::vector<std::unique_ptr<FunctionDeclarationNode>>& ClassDeclarationNode::getConstructors() const noexcept {
@@ -229,6 +245,14 @@ namespace vnlc {
 
     const std::vector<std::unique_ptr<FunctionDeclarationNode>>& ClassDeclarationNode::getOperators() const noexcept {
         return operators;
+    }
+
+    const std::vector<std::unique_ptr<ValueDeclarationNode>>& ClassDeclarationNode::getStaticProperties() const noexcept {
+        return staticProperties;
+    }
+
+    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& ClassDeclarationNode::getStaticMethods() const noexcept {
+        return staticMethods;
     }
 
     InterfaceDeclarationNode::InterfaceDeclarationNode(
@@ -272,9 +296,10 @@ namespace vnlc {
         std::unique_ptr<IdentifierNode>&& name,
         std::vector<std::unique_ptr<EnumMemberDeclarationNode>>&& members,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-        std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
-        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
+        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& instanceMethods,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
+        std::vector<std::unique_ptr<ValueDeclarationNode>>&& staticProperties,
+        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& staticMethods,
         std::vector<GenericParameterItem>&& genericParameters,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc,
@@ -283,9 +308,10 @@ namespace vnlc {
         : TypeDeclarationNode(std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           members(std::move(members)),
           implementedInterfaces(std::move(implementedInterfaces)),
+          instanceMethods(std::move(instanceMethods)),
+          operators(std::move(operators)),
           staticProperties(std::move(staticProperties)),
-          methods(std::move(methods)),
-          operators(std::move(operators)) {}
+          staticMethods(std::move(staticMethods)) {}
 
     const std::vector<std::unique_ptr<EnumMemberDeclarationNode>>& EnumDeclarationNode::getMembers() const noexcept {
         return members;
@@ -295,16 +321,20 @@ namespace vnlc {
         return implementedInterfaces;
     }
 
-    const std::vector<std::unique_ptr<ValueDeclarationNode>>& EnumDeclarationNode::getStaticProperties() const noexcept {
-        return staticProperties;
-    }
-
-    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& EnumDeclarationNode::getMethods() const noexcept {
-        return methods;
+    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& EnumDeclarationNode::getInstanceMethods() const noexcept {
+        return instanceMethods;
     }
 
     const std::vector<std::unique_ptr<FunctionDeclarationNode>>& EnumDeclarationNode::getOperators() const noexcept {
         return operators;
+    }
+
+    const std::vector<std::unique_ptr<ValueDeclarationNode>>& EnumDeclarationNode::getStaticProperties() const noexcept {
+        return staticProperties;
+    }
+
+    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& EnumDeclarationNode::getStaticMethods() const noexcept {
+        return staticMethods;
     }
 
     OpaqueDeclarationNode::OpaqueDeclarationNode(
@@ -312,8 +342,9 @@ namespace vnlc {
         std::unique_ptr<IdentifierNode>&& name,
         std::unique_ptr<TypeAnnotationNode>&& baseOpaqueType,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& implementedInterfaces,
-        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& methods,
+        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& instanceMethods,
         std::vector<std::unique_ptr<FunctionDeclarationNode>>&& operators,
+        std::vector<std::unique_ptr<FunctionDeclarationNode>>&& staticMethods,
         std::vector<GenericParameterItem>&& genericParameters,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc,
@@ -322,8 +353,9 @@ namespace vnlc {
         : TypeDeclarationNode(std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           baseOpaqueType(std::move(baseOpaqueType)),
           implementedInterfaces(std::move(implementedInterfaces)),
-          methods(std::move(methods)),
-          operators(std::move(operators)) {}
+          instanceMethods(std::move(instanceMethods)),
+          operators(std::move(operators)),
+          staticMethods(std::move(staticMethods)) {}
 
     const TypeAnnotationNode* OpaqueDeclarationNode::getBaseOpaqueType() const noexcept {
         return baseOpaqueType.get();
@@ -333,12 +365,16 @@ namespace vnlc {
         return implementedInterfaces;
     }
 
-    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& OpaqueDeclarationNode::getMethods() const noexcept {
-        return methods;
+    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& OpaqueDeclarationNode::getInstanceMethods() const noexcept {
+        return instanceMethods;
     }
 
     const std::vector<std::unique_ptr<FunctionDeclarationNode>>& OpaqueDeclarationNode::getOperators() const noexcept {
         return operators;
+    }
+
+    const std::vector<std::unique_ptr<FunctionDeclarationNode>>& OpaqueDeclarationNode::getStaticMethods() const noexcept {
+        return staticMethods;
     }
 
     TypeAliasDeclarationNode::TypeAliasDeclarationNode(
