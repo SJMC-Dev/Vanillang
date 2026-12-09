@@ -8,21 +8,29 @@ namespace vnlc {
     PrimaryExpressionNode::PrimaryExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : ExpressionNode(tag, firstTokenLoc, lastTokenLoc) {}
 
-    IdentifierLikeExpressionNode::IdentifierLikeExpressionNode(
+    IdentifierExpressionNode::IdentifierExpressionNode(std::unique_ptr<IdentifierNode>&& name, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : PrimaryExpressionNode(Tag::IDENTIFIER_EXPRESSION, firstTokenLoc, lastTokenLoc),
+          name(std::move(name)) {}
+
+    const IdentifierNode& IdentifierExpressionNode::getName() const noexcept {
+        return *name;
+    }
+
+    GenericExpressionNode::GenericExpressionNode(
         std::unique_ptr<IdentifierNode>&& name,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : PrimaryExpressionNode(Tag::IDENTIFIER_LIKE_EXPRESSION, firstTokenLoc, lastTokenLoc),
+        : PrimaryExpressionNode(Tag::GENERIC_EXPRESSION, firstTokenLoc, lastTokenLoc),
           name(std::move(name)),
           genericArguments(std::move(genericArguments)) {}
 
-    const IdentifierNode& IdentifierLikeExpressionNode::getName() const noexcept {
+    const IdentifierNode& GenericExpressionNode::getName() const noexcept {
         return *name;
     }
 
-    const std::vector<std::unique_ptr<TypeAnnotationNode>>& IdentifierLikeExpressionNode::getGenericArguments() const noexcept {
+    const std::vector<std::unique_ptr<TypeAnnotationNode>>& GenericExpressionNode::getGenericArguments() const noexcept {
         return genericArguments;
     }
 
@@ -257,7 +265,7 @@ namespace vnlc {
     MemberAccessExpressionNode::MemberAccessExpressionNode(
         MemberAccessKind kind,
         std::unique_ptr<ExpressionNode>&& object,
-        std::unique_ptr<IdentifierLikeExpressionNode>&& member,
+        std::unique_ptr<PrimaryExpressionNode>&& member,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
@@ -274,7 +282,7 @@ namespace vnlc {
         return *object;
     }
 
-    const IdentifierLikeExpressionNode& MemberAccessExpressionNode::getMember() const noexcept {
+    const PrimaryExpressionNode& MemberAccessExpressionNode::getMember() const noexcept {
         return *member;
     }
 } // namespace vnlc

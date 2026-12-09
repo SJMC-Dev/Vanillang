@@ -35,18 +35,33 @@ namespace vnlc {
         PrimaryExpressionNode() = delete;
     };
 
-    class IdentifierLikeExpressionNode : public PrimaryExpressionNode {
+    class IdentifierExpressionNode : public PrimaryExpressionNode {
     private:
         std::unique_ptr<IdentifierNode> name;
-        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments; // empty if no generic argument
 
     public:
-        static constexpr Tag minTag = Tag::IDENTIFIER_LIKE_EXPRESSION;
-        static constexpr Tag maxTag = Tag::IDENTIFIER_LIKE_EXPRESSION;
+        static constexpr Tag minTag = Tag::IDENTIFIER_EXPRESSION;
+        static constexpr Tag maxTag = Tag::IDENTIFIER_EXPRESSION;
 
-        IdentifierLikeExpressionNode() = delete;
+        IdentifierExpressionNode() = delete;
 
-        IdentifierLikeExpressionNode(
+        IdentifierExpressionNode(std::unique_ptr<IdentifierNode>&& name, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+
+        [[nodiscard]] const IdentifierNode& getName() const noexcept;
+    };
+
+    class GenericExpressionNode : public PrimaryExpressionNode {
+    private:
+        std::unique_ptr<IdentifierNode> name;
+        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments;
+
+    public:
+        static constexpr Tag minTag = Tag::GENERIC_EXPRESSION;
+        static constexpr Tag maxTag = Tag::GENERIC_EXPRESSION;
+
+        GenericExpressionNode() = delete;
+
+        GenericExpressionNode(
             std::unique_ptr<IdentifierNode>&& name,
             std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
             const SourceLocation& firstTokenLoc,
@@ -328,7 +343,7 @@ namespace vnlc {
         MemberAccessKind kind;
 
         std::unique_ptr<ExpressionNode> object;
-        std::unique_ptr<IdentifierLikeExpressionNode> member;
+        std::unique_ptr<PrimaryExpressionNode> member;
 
     public:
         static constexpr Tag minTag = Tag::MEMBER_ACCESS_EXPRESSION;
@@ -339,13 +354,13 @@ namespace vnlc {
         MemberAccessExpressionNode(
             MemberAccessKind kind,
             std::unique_ptr<ExpressionNode>&& object,
-            std::unique_ptr<IdentifierLikeExpressionNode>&& member,
+            std::unique_ptr<PrimaryExpressionNode>&& member,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] MemberAccessKind getKind() const noexcept;
         [[nodiscard]] const ExpressionNode& getObject() const noexcept;
-        [[nodiscard]] const IdentifierLikeExpressionNode& getMember() const noexcept;
+        [[nodiscard]] const PrimaryExpressionNode& getMember() const noexcept;
     };
 } // namespace vnlc
