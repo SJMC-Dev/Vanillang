@@ -230,11 +230,17 @@ AdditiveExpression ::= MultiplicativeExpression (('+' | '-') MultiplicativeExpre
 MultiplicativeExpression ::= UnaryExpression (('*' | '/' | '//' | '%') UnaryExpression)*;
 UnaryExpression ::= ['!' | '~' | '-' | '+'] ExponentialExpression;
 ExponentialExpression ::= PostfixExpression ['**' UnaryExpression];
-PostfixExpression ::= PrimaryExpression (('.' (GeneralizedIdentifier | IdentifierLike)) | ('?.' GeneralizedIdentifier) | ('(' [ArgumentList] ')') | ('[' Expression ']'))*;
-PrimaryExpression ::= '(' Expression ')' | Literal | IdentifierLike | PrimitiveType | ExpressionKeyword;
+PostfixExpression ::= PrimaryExpression (MemberAccessPostfix | OptionalChainPostfix | FunctionCallPostfix | SubscriptPostfix)*;
+PrimaryExpression ::= '(' Expression ')' | Literal | GenericExpression | PrimitiveType | ExpressionKeyword;
+GenericExpression ::= Identifier [GenericPostfix];
+
+MemberAccessPostfix ::= '.' GenericExpression;
+OptionalChainPostfix ::= '?.' GenericExpression;
+FunctionCallPostfix ::= '(' [ArgumentList] ')';
+SubscriptPostfix ::= '[' Expression ']';
+GenericPostfix ::= '<' TypeList '>';
 
 ArgumentList ::= (Expression (',' Expression)* [',' 'context' '=' DictLiteral]) | ('context' '=' DictLiteral);
-IdentifierLike ::= Identifier ['<' TypeList '>'];
 ExpressionKeyword ::= 'this' | 'super' | 'none' | 'callee';
 ```
 
