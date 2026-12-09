@@ -82,7 +82,7 @@ namespace vnlc {
         FunctionKind kind;
         Context context;
         FunctionReceiverKind receiverKind;
-        FunctionBindingTime bindingTime;
+        bool includeOverrideKeyword;
 
         std::vector<std::unique_ptr<ValueDeclarationNode>> parameters;
         std::unique_ptr<TypeAnnotationNode> returnType; // nullptr if the return type is omitted or declared as a constructor
@@ -101,7 +101,7 @@ namespace vnlc {
             Context context,
             AccessModifier accessModifier,
             FunctionReceiverKind receiverKind,
-            FunctionBindingTime bindingTime,
+            bool includeOverrideKeyword,
             std::unique_ptr<IdentifierNode>&& name,
             std::vector<std::unique_ptr<ValueDeclarationNode>>&& parameters,
             std::unique_ptr<TypeAnnotationNode>&& returnType,
@@ -115,7 +115,7 @@ namespace vnlc {
         [[nodiscard]] FunctionKind getKind() const noexcept;
         [[nodiscard]] Context getContext() const noexcept;
         [[nodiscard]] FunctionReceiverKind getReceiverKind() const noexcept;
-        [[nodiscard]] FunctionBindingTime getBindingTime() const noexcept;
+        [[nodiscard]] bool doesIncludeOverrideKeyword() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<ValueDeclarationNode>>& getParameters() const noexcept;
         [[nodiscard]] const TypeAnnotationNode* getReturnType() const noexcept;
         [[nodiscard]] const BlockStatementNode* getBody() const noexcept;

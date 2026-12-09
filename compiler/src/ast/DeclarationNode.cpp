@@ -73,7 +73,7 @@ namespace vnlc {
         Context context,
         AccessModifier accessModifier,
         FunctionReceiverKind receiverKind,
-        FunctionBindingTime bindingTime,
+        bool includeOverrideKeyword,
         std::unique_ptr<IdentifierNode>&& name,
         std::vector<std::unique_ptr<ValueDeclarationNode>>&& parameters,
         std::unique_ptr<TypeAnnotationNode>&& returnType,
@@ -87,7 +87,7 @@ namespace vnlc {
           kind(kind),
           context(context),
           receiverKind(receiverKind),
-          bindingTime(bindingTime),
+          includeOverrideKeyword(includeOverrideKeyword),
           parameters(std::move(parameters)),
           returnType(std::move(returnType)),
           body(std::move(body)),
@@ -105,8 +105,8 @@ namespace vnlc {
         return receiverKind;
     }
 
-    FunctionBindingTime FunctionDeclarationNode::getBindingTime() const noexcept {
-        return bindingTime;
+    bool FunctionDeclarationNode::doesIncludeOverrideKeyword() const noexcept {
+        return includeOverrideKeyword;
     }
 
     const std::vector<std::unique_ptr<ValueDeclarationNode>>& FunctionDeclarationNode::getParameters() const noexcept {
