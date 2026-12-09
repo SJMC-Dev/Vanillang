@@ -561,9 +561,7 @@ EnumProperty ::= 'static' ['const'] Identifier [':' Type] '=' Expression;
 
 OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' TypeList] OpaqueBody;
 OpaqueBody ::= '{' OpaqueMember* '}';
-OpaqueMember ::= [Metadata] ['public' | 'protected' | 'private'] (OpaqueMethod | OpaqueOperator);
-OpaqueMethod ::= ['static' | 'override'] FunctionDeclaration;
-OpaqueOperator ::= ['override'] OperatorHeader FunctionBody;
+OpaqueMember ::= [Metadata] ['public' | 'protected' | 'private'] (Method | Operator);
 
 TypeAliasDeclaration ::= 'type' Identifier ['<' GenericParameterList '>'] '=' Type;
 ```
