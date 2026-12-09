@@ -215,7 +215,7 @@ false
 ```ebnf
 Expression ::= ConditionalExpression;
 ConditionalExpression ::= NullishCoalescingExpression ['?' Expression ':' Expression];
-NullishCoalescingExpression ::= LogicalOrExpression ('??' LogicalOrExpression)*;
+NullishCoalescingExpression ::= LogicalOrExpression ['??' NullishCoalescingExpression];
 LogicalOrExpression ::= LogicalAndExpression ('||' LogicalAndExpression)*;
 LogicalAndExpression ::= EqualityExpression ('&&' EqualityExpression)*;
 EqualityExpression ::= RelationalExpression (('==' | '!=' | '===' | '!==') RelationalExpression)*;
