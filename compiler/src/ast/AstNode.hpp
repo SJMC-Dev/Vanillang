@@ -11,7 +11,7 @@ namespace vnlc {
 
     class AstNode {
     protected:
-        enum class Tag : std::uint8_t {
+        enum class Tag : std::uint8_t { // should be in the pre order of the AST hierarchy
             AST,
             DECLARATION,
             VALUE_DECLARATION,
