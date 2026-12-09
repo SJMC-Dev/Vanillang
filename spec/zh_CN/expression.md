@@ -232,7 +232,8 @@ UnaryExpression ::= ['!' | '~' | '-' | '+'] ExponentialExpression;
 ExponentialExpression ::= PostfixExpression ['**' UnaryExpression];
 PostfixExpression ::= PrimaryExpression (MemberAccessPostfix | OptionalChainPostfix | FunctionCallPostfix | SubscriptPostfix)*;
 PrimaryExpression ::= '(' Expression ')' | Literal | GenericExpression | PrimitiveType | ExpressionKeyword;
-GenericExpression ::= Identifier [GenericPostfix];
+GenericExpression ::= IdentifierExpression [GenericPostfix];
+IdentifierExpression ::= Identifier;
 
 MemberAccessPostfix ::= '.' GenericExpression;
 OptionalChainPostfix ::= '?.' GenericExpression;
