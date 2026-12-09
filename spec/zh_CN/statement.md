@@ -118,8 +118,8 @@ let time = world.queryCurrentTime()
 示例：
 
 ```vanillang
-const LIMIT = 10
-const EPSILON = 1e-3
+const limit = 10
+const epsilon = 1e-3
 ```
 
 ## if 语句

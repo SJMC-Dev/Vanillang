@@ -108,10 +108,10 @@ const 常量名 [: 类型注解] = 合法的常量表达式
 这些都是合法的常量声明：
 
 ```vanillang
-const PI: float = 3.14
-const MAX_PLAYERS_ONLINE = 10
-const INITIAL_STATE = {mode: "survival"}
-const NUM_ARRAY = [1, 2, 3, 4, -5]
+const pi: float = 3.14
+const maxPlayersOnline = 10
+const initialState = {mode: "survival"}
+const numList = [1, 2, 3, 4, -5]
 ```
 
 ## 函数声明
@@ -425,7 +425,7 @@ id: int
 name: string
 
 static foo: Foo = Foo(expr)
-static const MAX_ENTITIES = 20
+static const maxEntities = 20
 ```
 
 注：
