@@ -79,6 +79,7 @@ namespace vnlc {
         { "meta", TokenKind::META },
         { "macro", TokenKind::MACRO },
         { "where", TokenKind::WHERE },
+        { "countof", TokenKind::COUNTOF },
         { "requires", TokenKind::REQUIRES },
         { "constraint", TokenKind::CONSTRAINT },
         { "shad", TokenKind::SHAD },
@@ -163,6 +164,7 @@ namespace vnlc {
             matchTokenKind(TokenKind::META);
             matchTokenKind(TokenKind::MACRO);
             matchTokenKind(TokenKind::WHERE);
+            matchTokenKind(TokenKind::COUNTOF);
             matchTokenKind(TokenKind::REQUIRES);
             matchTokenKind(TokenKind::CONSTRAINT);
             matchTokenKind(TokenKind::SHAD);

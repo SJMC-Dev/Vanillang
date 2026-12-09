@@ -92,6 +92,7 @@ namespace vnlc {
         META,
         MACRO,
         WHERE,
+        COUNTOF,
         REQUIRES,
         CONSTRAINT,
         SHAD,
