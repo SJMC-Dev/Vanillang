@@ -19,12 +19,15 @@ For all subprojects:
 - Refer to existing code for other coding standards.
 
 For C++ subprojects:
+- Do not use RTTI.
 - Use PascalCase for customized type names and all type names defined in this project should be in the corresponding namespace.
 - Use camelCase for customized variable and function names.
 - Follow `.clang-format` to format source code.
 - Format code after editing.
 - Add comments after namespaces.
 - Add comments to variables that can represent a null or empty semantic value in type declarations instead of function bodies.
+- Separate declarations and definitions in different files including function template definitions which should be in the corresponding `.tpp` file.
+- Use `.hpp` as the extension of header files instead of `.h`.
 
 For Vanillang subprojects:
 - Use PascalCase for customized type names.
