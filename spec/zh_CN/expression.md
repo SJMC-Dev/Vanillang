@@ -218,8 +218,9 @@ ConditionalExpression ::= NullishCoalescingExpression ['?' Expression ':' Expres
 NullishCoalescingExpression ::= LogicalOrExpression ['??' NullishCoalescingExpression];
 LogicalOrExpression ::= LogicalAndExpression ('||' LogicalAndExpression)*;
 LogicalAndExpression ::= EqualityExpression ('&&' EqualityExpression)*;
-EqualityExpression ::= RelationalExpression (('==' | '!=' | '===' | '!==') RelationalExpression)*;
-RelationalExpression ::= RangeExpression ((('<' | '<=' | '>' | '>=' | '<=>') RangeExpression) | ('instanceof' Type))*;
+EqualityExpression ::= InstanceofExpression (('==' | '!=' | '===' | '!==') InstanceofExpression)*;
+InstanceofExpression ::= RelationalExpression ['instanceof' Type];
+RelationalExpression ::= RangeExpression (('<' | '<=' | '>' | '>=' | '<=>') RangeExpression)*;
 RangeExpression ::= (BitwiseOrExpression ['..' [BitwiseOrExpression]]) | ('..' BitwiseOrExpression);
 BitwiseOrExpression ::= BitwiseXorExpression ('|' BitwiseXorExpression)*;
 BitwiseXorExpression ::= BitwiseAndExpression ('^' BitwiseAndExpression)*;
