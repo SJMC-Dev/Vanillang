@@ -9,7 +9,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : AstNode(firstTokenLoc, lastTokenLoc),
+        : AstNode(Tag::MODULE, firstTokenLoc, lastTokenLoc),
           name(std::move(name)),
           fullName(std::move(fullName)),
           importDeclarations(std::move(importDeclarations)),

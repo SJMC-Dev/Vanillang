@@ -16,6 +16,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<DeclarationNode>> topIdentifierDeclarations;
 
     public:
+        static constexpr Tag minTag = Tag::MODULE;
+        static constexpr Tag maxTag = Tag::MODULE;
+
         ModuleNode() = delete;
 
         ModuleNode(

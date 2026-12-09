@@ -15,17 +15,23 @@
 namespace vnlc {
     class ExpressionNode : public AstNode {
     protected:
-        ExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
+        ExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
 
     public:
+        static constexpr Tag minTag = Tag::EXPRESSION;
+        static constexpr Tag maxTag = Tag::MEMBER_ACCESS_EXPRESSION;
+
         ExpressionNode() = delete;
     };
 
     class PrimaryExpressionNode : public ExpressionNode {
     protected:
-        PrimaryExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+        PrimaryExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
     public:
+        static constexpr Tag minTag = Tag::PRIMARY_EXPRESSION;
+        static constexpr Tag maxTag = Tag::SELECTOR_LITERAL_EXPRESSION;
+
         PrimaryExpressionNode() = delete;
     };
 
@@ -35,6 +41,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments; // empty if no generic argument
 
     public:
+        static constexpr Tag minTag = Tag::IDENTIFIER_LIKE_EXPRESSION;
+        static constexpr Tag maxTag = Tag::IDENTIFIER_LIKE_EXPRESSION;
+
         IdentifierLikeExpressionNode() = delete;
 
         IdentifierLikeExpressionNode(
@@ -53,6 +62,9 @@ namespace vnlc {
         ExpressionKeyword keyword;
 
     public:
+        static constexpr Tag minTag = Tag::KEYWORD_EXPRESSION;
+        static constexpr Tag maxTag = Tag::KEYWORD_EXPRESSION;
+
         KeywordExpressionNode() = delete;
 
         KeywordExpressionNode(ExpressionKeyword keyword, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -62,9 +74,12 @@ namespace vnlc {
 
     class LiteralExpressionNode : public PrimaryExpressionNode {
     protected:
-        LiteralExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+        LiteralExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
     public:
+        static constexpr Tag minTag = Tag::LITERAL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::SELECTOR_LITERAL_EXPRESSION;
+
         LiteralExpressionNode() = delete;
     };
 
@@ -74,6 +89,9 @@ namespace vnlc {
         std::string literal;
 
     public:
+        static constexpr Tag minTag = Tag::SIMPLE_LITERAL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::SIMPLE_LITERAL_EXPRESSION;
+
         SimpleLiteralExpressionNode() = delete;
 
         SimpleLiteralExpressionNode(PrimitiveTypeKind type, std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -88,6 +106,9 @@ namespace vnlc {
         std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>> parts;
 
     public:
+        static constexpr Tag minTag = Tag::STRING_LITERAL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::STRING_LITERAL_EXPRESSION;
+
         StringLiteralExpressionNode() = delete;
 
         StringLiteralExpressionNode(
@@ -106,6 +127,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<ExpressionNode>> elements;
 
     public:
+        static constexpr Tag minTag = Tag::LIST_LITERAL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::LIST_LITERAL_EXPRESSION;
+
         ListLiteralExpressionNode() = delete;
 
         ListLiteralExpressionNode(std::vector<std::unique_ptr<ExpressionNode>>&& elements, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -118,6 +142,9 @@ namespace vnlc {
         std::unordered_map<std::string, std::unique_ptr<ExpressionNode>> entries;
 
     public:
+        static constexpr Tag minTag = Tag::DICT_LITERAL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::DICT_LITERAL_EXPRESSION;
+
         DictLiteralExpressionNode() = delete;
 
         DictLiteralExpressionNode(std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>&& entries, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -131,6 +158,9 @@ namespace vnlc {
         std::vector<SelectorArgumentItem> arguments; // empty if no argument
 
     public:
+        static constexpr Tag minTag = Tag::SELECTOR_LITERAL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::SELECTOR_LITERAL_EXPRESSION;
+
         SelectorLiteralExpressionNode() = delete;
 
         SelectorLiteralExpressionNode(SelectorKind kind, std::vector<SelectorArgumentItem>&& arguments, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -145,6 +175,9 @@ namespace vnlc {
         std::unique_ptr<ExpressionNode> operand;
 
     public:
+        static constexpr Tag minTag = Tag::UNARY_EXPRESSION;
+        static constexpr Tag maxTag = Tag::UNARY_EXPRESSION;
+
         UnaryExpressionNode() = delete;
 
         UnaryExpressionNode(UnaryExpressionKind kind, std::unique_ptr<ExpressionNode>&& operand, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -161,6 +194,9 @@ namespace vnlc {
         std::unique_ptr<ExpressionNode> right;
 
     public:
+        static constexpr Tag minTag = Tag::BINARY_EXPRESSION;
+        static constexpr Tag maxTag = Tag::BINARY_EXPRESSION;
+
         BinaryExpressionNode() = delete;
 
         BinaryExpressionNode(
@@ -182,6 +218,9 @@ namespace vnlc {
         std::unique_ptr<ExpressionNode> end;   // nullptr if no end bound
 
     public:
+        static constexpr Tag minTag = Tag::RANGE_EXPRESSION;
+        static constexpr Tag maxTag = Tag::RANGE_EXPRESSION;
+
         RangeExpressionNode() = delete;
 
         RangeExpressionNode(std::unique_ptr<ExpressionNode>&& start, std::unique_ptr<ExpressionNode>&& end, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -196,6 +235,9 @@ namespace vnlc {
         std::unique_ptr<TypeAnnotationNode> type;
 
     public:
+        static constexpr Tag minTag = Tag::INSTANCEOF_EXPRESSION;
+        static constexpr Tag maxTag = Tag::INSTANCEOF_EXPRESSION;
+
         InstanceofExpressionNode() = delete;
 
         InstanceofExpressionNode(
@@ -216,6 +258,9 @@ namespace vnlc {
         std::unique_ptr<ExpressionNode> elseExpression;
 
     public:
+        static constexpr Tag minTag = Tag::CONDITIONAL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::CONDITIONAL_EXPRESSION;
+
         ConditionalExpressionNode() = delete;
 
         ConditionalExpressionNode(
@@ -238,6 +283,9 @@ namespace vnlc {
         std::unique_ptr<DictLiteralExpressionNode> context; // nullptr if no context argument
 
     public:
+        static constexpr Tag minTag = Tag::FUNCTION_CALL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::FUNCTION_CALL_EXPRESSION;
+
         FunctionCallExpressionNode() = delete;
 
         FunctionCallExpressionNode(
@@ -259,6 +307,9 @@ namespace vnlc {
         std::unique_ptr<ExpressionNode> index;
 
     public:
+        static constexpr Tag minTag = Tag::SUBSCRIPT_EXPRESSION;
+        static constexpr Tag maxTag = Tag::SUBSCRIPT_EXPRESSION;
+
         SubscriptExpressionNode() = delete;
 
         SubscriptExpressionNode(
@@ -280,6 +331,9 @@ namespace vnlc {
         std::unique_ptr<IdentifierLikeExpressionNode> member;
 
     public:
+        static constexpr Tag minTag = Tag::MEMBER_ACCESS_EXPRESSION;
+        static constexpr Tag maxTag = Tag::MEMBER_ACCESS_EXPRESSION;
+
         MemberAccessExpressionNode() = delete;
 
         MemberAccessExpressionNode(

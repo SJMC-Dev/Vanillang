@@ -18,9 +18,12 @@ namespace vnlc {
 
     class StatementNode : public AstNode {
     protected:
-        StatementNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
+        StatementNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
 
     public:
+        static constexpr Tag minTag = Tag::STATEMENT;
+        static constexpr Tag maxTag = Tag::RELOAD_STATEMENT;
+
         StatementNode() = delete;
     };
 
@@ -31,6 +34,9 @@ namespace vnlc {
         std::vector<MetadataItem> metadataItems; // empty if no metadata
 
     public:
+        static constexpr Tag minTag = Tag::BLOCK_STATEMENT;
+        static constexpr Tag maxTag = Tag::BLOCK_STATEMENT;
+
         BlockStatementNode() = delete;
 
         BlockStatementNode(
@@ -54,6 +60,9 @@ namespace vnlc {
         bool includeTryKeyword;
 
     public:
+        static constexpr Tag minTag = Tag::ASSIGNMENT_STATEMENT;
+        static constexpr Tag maxTag = Tag::ASSIGNMENT_STATEMENT;
+
         AssignmentStatementNode() = delete;
 
         AssignmentStatementNode(
@@ -78,6 +87,9 @@ namespace vnlc {
         bool includeTryKeyword;
 
     public:
+        static constexpr Tag minTag = Tag::EXPRESSION_STATEMENT;
+        static constexpr Tag maxTag = Tag::EXPRESSION_STATEMENT;
+
         ExpressionStatementNode() = delete;
 
         ExpressionStatementNode(std::unique_ptr<ExpressionNode>&& expression, bool includeTryKeyword, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -91,6 +103,9 @@ namespace vnlc {
         std::unique_ptr<ValueDeclarationNode> declaration;
 
     public:
+        static constexpr Tag minTag = Tag::VALUE_DECLARATION_STATEMENT;
+        static constexpr Tag maxTag = Tag::VALUE_DECLARATION_STATEMENT;
+
         ValueDeclarationStatementNode() = delete;
 
         ValueDeclarationStatementNode(std::unique_ptr<ValueDeclarationNode>&& declaration, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -105,6 +120,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<IdentifierNode>> macroArguments; // empty if no macro argument
 
     public:
+        static constexpr Tag minTag = Tag::COMMAND_STATEMENT;
+        static constexpr Tag maxTag = Tag::COMMAND_STATEMENT;
+
         CommandStatementNode() = delete;
 
         CommandStatementNode(
@@ -122,9 +140,12 @@ namespace vnlc {
 
     class ControlFlowStatementNode : public StatementNode {
     protected:
-        ControlFlowStatementNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+        ControlFlowStatementNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
     public:
+        static constexpr Tag minTag = Tag::CONTROL_FLOW_STATEMENT;
+        static constexpr Tag maxTag = Tag::RELOAD_STATEMENT;
+
         ControlFlowStatementNode() = delete;
     };
 
@@ -137,6 +158,9 @@ namespace vnlc {
         std::unique_ptr<StatementNode> elseBranch; // nullptr if no else branch
 
     public:
+        static constexpr Tag minTag = Tag::IF_STATEMENT;
+        static constexpr Tag maxTag = Tag::IF_STATEMENT;
+
         IfStatementNode() = delete;
 
         IfStatementNode(
@@ -165,9 +189,12 @@ namespace vnlc {
         std::unique_ptr<IdentifierNode> label; // nullptr if no label
 
     protected:
-        LoopStatementNode(std::unique_ptr<IdentifierNode>&& label, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+        LoopStatementNode(Tag tag, std::unique_ptr<IdentifierNode>&& label, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
     public:
+        static constexpr Tag minTag = Tag::LOOP_STATEMENT;
+        static constexpr Tag maxTag = Tag::WHILE_STATEMENT;
+
         LoopStatementNode() = delete;
 
         [[nodiscard]] const IdentifierNode* getLabel() const noexcept;
@@ -180,6 +207,9 @@ namespace vnlc {
         std::unique_ptr<StatementNode> body;
 
     public:
+        static constexpr Tag minTag = Tag::FOR_STATEMENT;
+        static constexpr Tag maxTag = Tag::FOR_STATEMENT;
+
         ForStatementNode() = delete;
 
         ForStatementNode(
@@ -204,6 +234,9 @@ namespace vnlc {
         std::unique_ptr<StatementNode> body;
 
     public:
+        static constexpr Tag minTag = Tag::WHILE_STATEMENT;
+        static constexpr Tag maxTag = Tag::WHILE_STATEMENT;
+
         WhileStatementNode() = delete;
 
         WhileStatementNode(
@@ -236,6 +269,9 @@ namespace vnlc {
         std::unique_ptr<StatementNode> defaultCaseBody; // nullptr if no default case
 
     public:
+        static constexpr Tag minTag = Tag::SWITCH_STATEMENT;
+        static constexpr Tag maxTag = Tag::SWITCH_STATEMENT;
+
         SwitchStatementNode() = delete;
 
         SwitchStatementNode(
@@ -280,6 +316,9 @@ namespace vnlc {
         std::unique_ptr<ExpressionNode> returnValue; // nullptr if no return value
 
     public:
+        static constexpr Tag minTag = Tag::RETURN_STATEMENT;
+        static constexpr Tag maxTag = Tag::RETURN_STATEMENT;
+
         ReturnStatementNode() = delete;
 
         ReturnStatementNode(std::unique_ptr<ExpressionNode>&& returnValue, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -292,6 +331,9 @@ namespace vnlc {
         std::unique_ptr<IdentifierNode> label; // nullptr if no label
 
     public:
+        static constexpr Tag minTag = Tag::BREAK_STATEMENT;
+        static constexpr Tag maxTag = Tag::BREAK_STATEMENT;
+
         BreakStatementNode() = delete;
 
         BreakStatementNode(std::unique_ptr<IdentifierNode>&& label, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -304,6 +346,9 @@ namespace vnlc {
         std::unique_ptr<IdentifierNode> label; // nullptr if no label
 
     public:
+        static constexpr Tag minTag = Tag::CONTINUE_STATEMENT;
+        static constexpr Tag maxTag = Tag::CONTINUE_STATEMENT;
+
         ContinueStatementNode() = delete;
 
         ContinueStatementNode(std::unique_ptr<IdentifierNode>&& label, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -313,6 +358,9 @@ namespace vnlc {
 
     class ReloadStatementNode : public ControlFlowStatementNode {
     public:
+        static constexpr Tag minTag = Tag::RELOAD_STATEMENT;
+        static constexpr Tag maxTag = Tag::RELOAD_STATEMENT;
+
         ReloadStatementNode() = delete;
 
         ReloadStatementNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;

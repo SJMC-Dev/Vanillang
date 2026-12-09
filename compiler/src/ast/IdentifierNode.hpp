@@ -11,6 +11,9 @@ namespace vnlc {
         std::string identifierString;
 
     public:
+        static constexpr Tag minTag = Tag::IDENTIFIER;
+        static constexpr Tag maxTag = Tag::IDENTIFIER;
+
         IdentifierNode() = delete;
 
         IdentifierNode(std::string_view identifierString, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);

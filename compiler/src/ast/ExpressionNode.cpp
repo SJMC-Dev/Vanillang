@@ -3,9 +3,10 @@
 #include <utility>
 
 namespace vnlc {
-    ExpressionNode::ExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : AstNode(firstTokenLoc, lastTokenLoc) {}
+    ExpressionNode::ExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : AstNode(tag, firstTokenLoc, lastTokenLoc) {}
 
-    PrimaryExpressionNode::PrimaryExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : ExpressionNode(firstTokenLoc, lastTokenLoc) {}
+    PrimaryExpressionNode::PrimaryExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : ExpressionNode(tag, firstTokenLoc, lastTokenLoc) {}
 
     IdentifierLikeExpressionNode::IdentifierLikeExpressionNode(
         std::unique_ptr<IdentifierNode>&& name,
@@ -13,7 +14,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : PrimaryExpressionNode(firstTokenLoc, lastTokenLoc),
+        : PrimaryExpressionNode(Tag::IDENTIFIER_LIKE_EXPRESSION, firstTokenLoc, lastTokenLoc),
           name(std::move(name)),
           genericArguments(std::move(genericArguments)) {}
 
@@ -26,17 +27,18 @@ namespace vnlc {
     }
 
     KeywordExpressionNode::KeywordExpressionNode(ExpressionKeyword keyword, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : PrimaryExpressionNode(firstTokenLoc, lastTokenLoc),
+        : PrimaryExpressionNode(Tag::KEYWORD_EXPRESSION, firstTokenLoc, lastTokenLoc),
           keyword(keyword) {}
 
     ExpressionKeyword KeywordExpressionNode::getKeyword() const noexcept {
         return keyword;
     }
 
-    LiteralExpressionNode::LiteralExpressionNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : PrimaryExpressionNode(firstTokenLoc, lastTokenLoc) {}
+    LiteralExpressionNode::LiteralExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : PrimaryExpressionNode(tag, firstTokenLoc, lastTokenLoc) {}
 
     SimpleLiteralExpressionNode::SimpleLiteralExpressionNode(PrimitiveTypeKind type, std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
+        : LiteralExpressionNode(Tag::SIMPLE_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           type(type),
           literal(std::string(literal)) {}
 
@@ -54,7 +56,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
+        : LiteralExpressionNode(Tag::STRING_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           kind(kind),
           parts(std::move(parts)) {}
 
@@ -71,7 +73,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
+        : LiteralExpressionNode(Tag::LIST_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           elements(std::move(elements)) {}
 
     const std::vector<std::unique_ptr<ExpressionNode>>& ListLiteralExpressionNode::getElements() const noexcept {
@@ -83,7 +85,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
+        : LiteralExpressionNode(Tag::DICT_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           entries(std::move(entries)) {}
 
     const std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>& DictLiteralExpressionNode::getEntries() const noexcept {
@@ -96,7 +98,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : LiteralExpressionNode(firstTokenLoc, lastTokenLoc),
+        : LiteralExpressionNode(Tag::SELECTOR_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           kind(kind),
           arguments(std::move(arguments)) {}
 
@@ -114,7 +116,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstTokenLoc, lastTokenLoc),
+        : ExpressionNode(Tag::UNARY_EXPRESSION, firstTokenLoc, lastTokenLoc),
           kind(kind),
           operand(std::move(operand)) {}
 
@@ -133,7 +135,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstTokenLoc, lastTokenLoc),
+        : ExpressionNode(Tag::BINARY_EXPRESSION, firstTokenLoc, lastTokenLoc),
           kind(kind),
           left(std::move(left)),
           right(std::move(right)) {}
@@ -156,7 +158,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstTokenLoc, lastTokenLoc),
+        : ExpressionNode(Tag::RANGE_EXPRESSION, firstTokenLoc, lastTokenLoc),
           start(std::move(start)),
           end(std::move(end)) {}
 
@@ -174,7 +176,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstTokenLoc, lastTokenLoc),
+        : ExpressionNode(Tag::INSTANCEOF_EXPRESSION, firstTokenLoc, lastTokenLoc),
           expression(std::move(expression)),
           type(std::move(type)) {}
 
@@ -193,7 +195,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstTokenLoc, lastTokenLoc),
+        : ExpressionNode(Tag::CONDITIONAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           condition(std::move(condition)),
           thenExpression(std::move(thenExpression)),
           elseExpression(std::move(elseExpression)) {}
@@ -217,7 +219,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstTokenLoc, lastTokenLoc),
+        : ExpressionNode(Tag::FUNCTION_CALL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           callee(std::move(callee)),
           arguments(std::move(arguments)),
           context(std::move(context)) {}
@@ -240,7 +242,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstTokenLoc, lastTokenLoc),
+        : ExpressionNode(Tag::SUBSCRIPT_EXPRESSION, firstTokenLoc, lastTokenLoc),
           object(std::move(object)),
           index(std::move(index)) {}
 
@@ -259,7 +261,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : ExpressionNode(firstTokenLoc, lastTokenLoc),
+        : ExpressionNode(Tag::MEMBER_ACCESS_EXPRESSION, firstTokenLoc, lastTokenLoc),
           kind(kind),
           object(std::move(object)),
           member(std::move(member)) {}

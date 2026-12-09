@@ -3,24 +3,25 @@
 #include <utility>
 
 namespace vnlc {
-    TypeAnnotationNode::TypeAnnotationNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : AstNode(firstTokenLoc, lastTokenLoc) {}
+    TypeAnnotationNode::TypeAnnotationNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : AstNode(tag, firstTokenLoc, lastTokenLoc) {}
 
     OptionalTypeAnnotationNode::OptionalTypeAnnotationNode(
         std::unique_ptr<TypeAnnotationNode>&& unwrappedType,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : TypeAnnotationNode(firstTokenLoc, lastTokenLoc),
+        : TypeAnnotationNode(Tag::OPTIONAL_TYPE_ANNOTATION, firstTokenLoc, lastTokenLoc),
           unwrappedType(std::move(unwrappedType)) {}
 
     const TypeAnnotationNode& OptionalTypeAnnotationNode::getUnwrappedType() const noexcept {
         return *unwrappedType;
     }
 
-    VoidTypeAnnotationNode::VoidTypeAnnotationNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : TypeAnnotationNode(firstTokenLoc, lastTokenLoc) {}
+    VoidTypeAnnotationNode::VoidTypeAnnotationNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : TypeAnnotationNode(Tag::VOID_TYPE_ANNOTATION, firstTokenLoc, lastTokenLoc) {}
 
     PrimitiveTypeAnnotationNode::PrimitiveTypeAnnotationNode(PrimitiveTypeKind kind, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : TypeAnnotationNode(firstTokenLoc, lastTokenLoc),
+        : TypeAnnotationNode(Tag::PRIMITIVE_TYPE_ANNOTATION, firstTokenLoc, lastTokenLoc),
           kind(kind) {}
 
     PrimitiveTypeKind PrimitiveTypeAnnotationNode::getKind() const noexcept {
@@ -33,7 +34,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : TypeAnnotationNode(firstTokenLoc, lastTokenLoc),
+        : TypeAnnotationNode(Tag::FUNCTION_TYPE_ANNOTATION, firstTokenLoc, lastTokenLoc),
           parameterTypes(std::move(parameterTypes)),
           returnType(std::move(returnType)) {}
 
@@ -51,7 +52,7 @@ namespace vnlc {
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
-        : TypeAnnotationNode(firstTokenLoc, lastTokenLoc),
+        : TypeAnnotationNode(Tag::CUSTOMIZED_TYPE_ANNOTATION, firstTokenLoc, lastTokenLoc),
           nameParts(std::move(nameParts)),
           genericArguments(std::move(genericArguments)) {}
 

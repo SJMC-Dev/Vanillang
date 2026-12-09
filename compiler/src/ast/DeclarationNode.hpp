@@ -22,6 +22,7 @@ namespace vnlc {
 
     protected:
         DeclarationNode(
+            Tag tag,
             AccessModifier accessModifier,
             std::unique_ptr<IdentifierNode>&& name,
             const SourceLocation& firstTokenLoc,
@@ -30,6 +31,9 @@ namespace vnlc {
         ) noexcept;
 
     public:
+        static constexpr Tag minTag = Tag::DECLARATION;
+        static constexpr Tag maxTag = Tag::IMPORT_DECLARATION;
+
         DeclarationNode() = delete;
 
         [[nodiscard]] AccessModifier getAccessModifier() const noexcept;
@@ -48,6 +52,9 @@ namespace vnlc {
         bool includeTryKeyword;
 
     public:
+        static constexpr Tag minTag = Tag::VALUE_DECLARATION;
+        static constexpr Tag maxTag = Tag::VALUE_DECLARATION;
+
         ValueDeclarationNode() = delete;
 
         ValueDeclarationNode(
@@ -84,6 +91,9 @@ namespace vnlc {
         std::vector<GenericParameterItem> genericParameters; // empty if no generic parameters
 
     public:
+        static constexpr Tag minTag = Tag::FUNCTION_DECLARATION;
+        static constexpr Tag maxTag = Tag::FUNCTION_DECLARATION;
+
         FunctionDeclarationNode() = delete;
 
         FunctionDeclarationNode(
@@ -118,6 +128,7 @@ namespace vnlc {
 
     protected:
         TypeDeclarationNode(
+            Tag tag,
             std::vector<GenericParameterItem>&& genericParameters,
             AccessModifier accessModifier,
             std::unique_ptr<IdentifierNode>&& name,
@@ -127,6 +138,9 @@ namespace vnlc {
         ) noexcept;
 
     public:
+        static constexpr Tag minTag = Tag::TYPE_DECLARATION;
+        static constexpr Tag maxTag = Tag::TYPE_ALIAS_DECLARATION;
+
         TypeDeclarationNode() = delete;
 
         [[nodiscard]] const std::vector<GenericParameterItem>& getGenericParameters() const noexcept;
@@ -145,6 +159,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
     public:
+        static constexpr Tag minTag = Tag::STRUCT_DECLARATION;
+        static constexpr Tag maxTag = Tag::STRUCT_DECLARATION;
+
         StructDeclarationNode() = delete;
 
         StructDeclarationNode(
@@ -188,6 +205,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
     public:
+        static constexpr Tag minTag = Tag::CLASS_DECLARATION;
+        static constexpr Tag maxTag = Tag::CLASS_DECLARATION;
+
         ClassDeclarationNode() = delete;
 
         ClassDeclarationNode(
@@ -225,6 +245,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
 
     public:
+        static constexpr Tag minTag = Tag::INTERFACE_DECLARATION;
+        static constexpr Tag maxTag = Tag::INTERFACE_DECLARATION;
+
         InterfaceDeclarationNode() = delete;
 
         InterfaceDeclarationNode(
@@ -247,6 +270,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<ValueDeclarationNode>> associatedValues;
 
     public:
+        static constexpr Tag minTag = Tag::ENUM_MEMBER_DECLARATION;
+        static constexpr Tag maxTag = Tag::ENUM_MEMBER_DECLARATION;
+
         EnumMemberDeclarationNode() = delete;
 
         EnumMemberDeclarationNode(
@@ -272,6 +298,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
     public:
+        static constexpr Tag minTag = Tag::ENUM_DECLARATION;
+        static constexpr Tag maxTag = Tag::ENUM_DECLARATION;
+
         EnumDeclarationNode() = delete;
 
         EnumDeclarationNode(
@@ -308,6 +337,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
     public:
+        static constexpr Tag minTag = Tag::OPAQUE_DECLARATION;
+        static constexpr Tag maxTag = Tag::OPAQUE_DECLARATION;
+
         OpaqueDeclarationNode() = delete;
 
         OpaqueDeclarationNode(
@@ -336,6 +368,9 @@ namespace vnlc {
         std::unique_ptr<TypeAnnotationNode> originalType;
 
     public:
+        static constexpr Tag minTag = Tag::TYPE_ALIAS_DECLARATION;
+        static constexpr Tag maxTag = Tag::TYPE_ALIAS_DECLARATION;
+
         TypeAliasDeclarationNode() = delete;
 
         TypeAliasDeclarationNode(
@@ -356,6 +391,9 @@ namespace vnlc {
         ImportPathItem paths;
 
     public:
+        static constexpr Tag minTag = Tag::IMPORT_DECLARATION;
+        static constexpr Tag maxTag = Tag::IMPORT_DECLARATION;
+
         ImportDeclarationNode() = delete;
 
         ImportDeclarationNode(ImportPathItem&& paths, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;

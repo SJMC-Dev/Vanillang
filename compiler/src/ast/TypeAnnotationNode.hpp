@@ -10,9 +10,12 @@
 namespace vnlc {
     class TypeAnnotationNode : public AstNode {
     protected:
-        TypeAnnotationNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+        TypeAnnotationNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
     public:
+        static constexpr Tag minTag = Tag::TYPE_ANNOTATION;
+        static constexpr Tag maxTag = Tag::CUSTOMIZED_TYPE_ANNOTATION;
+
         TypeAnnotationNode() = delete;
     };
 
@@ -21,6 +24,9 @@ namespace vnlc {
         std::unique_ptr<TypeAnnotationNode> unwrappedType;
 
     public:
+        static constexpr Tag minTag = Tag::OPTIONAL_TYPE_ANNOTATION;
+        static constexpr Tag maxTag = Tag::OPTIONAL_TYPE_ANNOTATION;
+
         OptionalTypeAnnotationNode() = delete;
 
         OptionalTypeAnnotationNode(std::unique_ptr<TypeAnnotationNode>&& unwrappedType, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -30,6 +36,9 @@ namespace vnlc {
 
     class VoidTypeAnnotationNode : public TypeAnnotationNode {
     public:
+        static constexpr Tag minTag = Tag::VOID_TYPE_ANNOTATION;
+        static constexpr Tag maxTag = Tag::VOID_TYPE_ANNOTATION;
+
         VoidTypeAnnotationNode() = delete;
 
         VoidTypeAnnotationNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -40,6 +49,9 @@ namespace vnlc {
         PrimitiveTypeKind kind;
 
     public:
+        static constexpr Tag minTag = Tag::PRIMITIVE_TYPE_ANNOTATION;
+        static constexpr Tag maxTag = Tag::PRIMITIVE_TYPE_ANNOTATION;
+
         PrimitiveTypeAnnotationNode() = delete;
 
         PrimitiveTypeAnnotationNode(PrimitiveTypeKind kind, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
@@ -53,6 +65,9 @@ namespace vnlc {
         std::unique_ptr<TypeAnnotationNode> returnType;
 
     public:
+        static constexpr Tag minTag = Tag::FUNCTION_TYPE_ANNOTATION;
+        static constexpr Tag maxTag = Tag::FUNCTION_TYPE_ANNOTATION;
+
         FunctionTypeAnnotationNode() = delete;
 
         FunctionTypeAnnotationNode(
@@ -72,6 +87,9 @@ namespace vnlc {
         std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments; // empty if no generic argument
 
     public:
+        static constexpr Tag minTag = Tag::CUSTOMIZED_TYPE_ANNOTATION;
+        static constexpr Tag maxTag = Tag::CUSTOMIZED_TYPE_ANNOTATION;
+
         CustomizedTypeAnnotationNode() = delete;
 
         CustomizedTypeAnnotationNode(

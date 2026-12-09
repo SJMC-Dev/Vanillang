@@ -5,13 +5,14 @@
 
 namespace vnlc {
     DeclarationNode::DeclarationNode(
+        Tag tag,
         AccessModifier accessModifier,
         std::unique_ptr<IdentifierNode>&& name,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : AstNode(firstTokenLoc, lastTokenLoc),
+        : AstNode(tag, firstTokenLoc, lastTokenLoc),
           accessModifier(accessModifier),
           name(std::move(name)),
           metadataItems(std::move(metadataItems)) {}
@@ -40,7 +41,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : DeclarationNode(accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : DeclarationNode(Tag::VALUE_DECLARATION, accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           kind(kind),
           context(context),
           type(std::move(type)),
@@ -82,7 +83,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : DeclarationNode(accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : DeclarationNode(Tag::FUNCTION_DECLARATION, accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           kind(kind),
           context(context),
           receiverKind(receiverKind),
@@ -125,6 +126,7 @@ namespace vnlc {
     }
 
     TypeDeclarationNode::TypeDeclarationNode(
+        Tag tag,
         std::vector<GenericParameterItem>&& genericParameters,
         AccessModifier accessModifier,
         std::unique_ptr<IdentifierNode>&& name,
@@ -132,7 +134,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : DeclarationNode(accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : DeclarationNode(tag, accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           genericParameters(std::move(genericParameters)) {}
 
     const std::vector<GenericParameterItem>& TypeDeclarationNode::getGenericParameters() const noexcept {
@@ -154,7 +156,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : TypeDeclarationNode(std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : TypeDeclarationNode(Tag::STRUCT_DECLARATION, std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           implementedInterfaces(std::move(implementedInterfaces)),
           instanceProperties(std::move(instanceProperties)),
           instanceMethods(std::move(instanceMethods)),
@@ -208,7 +210,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : TypeDeclarationNode(std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : TypeDeclarationNode(Tag::CLASS_DECLARATION, std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           final(final),
           baseClass(std::move(baseClass)),
           implementedInterfaces(std::move(implementedInterfaces)),
@@ -265,7 +267,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : TypeDeclarationNode(std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : TypeDeclarationNode(Tag::INTERFACE_DECLARATION, std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           methods(std::move(methods)),
           operators(std::move(operators)) {}
 
@@ -284,7 +286,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : TypeDeclarationNode({}, AccessModifier::PUBLIC, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : TypeDeclarationNode(Tag::ENUM_MEMBER_DECLARATION, {}, AccessModifier::PUBLIC, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           associatedValues(std::move(associatedValues)) {}
 
     const std::vector<std::unique_ptr<ValueDeclarationNode>>& EnumMemberDeclarationNode::getAssociatedValues() const noexcept {
@@ -305,7 +307,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : TypeDeclarationNode(std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : TypeDeclarationNode(Tag::ENUM_DECLARATION, std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           members(std::move(members)),
           implementedInterfaces(std::move(implementedInterfaces)),
           instanceMethods(std::move(instanceMethods)),
@@ -350,7 +352,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : TypeDeclarationNode(std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : TypeDeclarationNode(Tag::OPAQUE_DECLARATION, std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           baseOpaqueType(std::move(baseOpaqueType)),
           implementedInterfaces(std::move(implementedInterfaces)),
           instanceMethods(std::move(instanceMethods)),
@@ -386,7 +388,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : TypeDeclarationNode(std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
+        : TypeDeclarationNode(Tag::TYPE_ALIAS_DECLARATION, std::move(genericParameters), accessModifier, std::move(name), firstTokenLoc, lastTokenLoc, std::move(metadataItems)),
           originalType(std::move(originalType)) {}
 
     const TypeAnnotationNode& TypeAliasDeclarationNode::getOriginalType() const noexcept {
@@ -394,7 +396,7 @@ namespace vnlc {
     }
 
     ImportDeclarationNode::ImportDeclarationNode(ImportPathItem&& paths, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : DeclarationNode(AccessModifier::PUBLIC, std::make_unique<IdentifierNode>("", firstTokenLoc, lastTokenLoc), firstTokenLoc, lastTokenLoc, {}),
+        : DeclarationNode(Tag::IMPORT_DECLARATION, AccessModifier::PUBLIC, std::make_unique<IdentifierNode>("", firstTokenLoc, lastTokenLoc), firstTokenLoc, lastTokenLoc, {}),
           paths(std::move(paths)) {}
 
     const ImportPathItem& ImportDeclarationNode::getNamePartsListWithAliases() const noexcept {
