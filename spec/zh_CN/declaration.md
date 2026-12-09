@@ -551,13 +551,13 @@ InterfaceBody ::= '{' InterfaceMember* '}';
 InterfaceMember ::= [Metadata] (FunctionHeader | OperatorHeader);
 
 EnumDeclaration ::= 'enum' Identifier ['<' GenericParameterList '>'] ['implements' TypeList] EnumBody;
-EnumBody ::= '{' ([Metadata] (EnumMember | EnumProperty | EnumMethod | EnumOperator))* '}';
+EnumBody ::= '{' EnumItem* '}';
+EnumItem ::= [Metadata] (EnumMember | NonEnumMemberItem);
 EnumMember ::= Identifier ['(' EnumAssociatedValueList ')'];
+NonEnumMemberItem ::= ['public' | 'private'] (EnumProperty | Method | Operator);
 EnumAssociatedValueList ::= EnumAssociatedValue (',' EnumAssociatedValue)*;
 EnumAssociatedValue ::= Identifier ':' Type;
-EnumProperty ::= ['public' | 'private'] 'static' ['const'] Identifier [':' Type] '=' Expression;
-EnumMethod ::= ['public' | 'private'] ['static' | 'override'] FunctionDeclaration;
-EnumOperator ::= ['public' | 'private'] ['override'] OperatorHeader FunctionBody;
+EnumProperty ::= 'static' ['const'] Identifier [':' Type] '=' Expression;
 
 OpaqueDeclaration ::= 'opaque' Identifier ['<' GenericParameterList '>'] ['extends' Type] ['implements' TypeList] OpaqueBody;
 OpaqueBody ::= '{' OpaqueMember* '}';
