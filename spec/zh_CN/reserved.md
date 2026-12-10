@@ -5,7 +5,6 @@
 | 保留字           | 描述                                                                              |
 | ---------------- | --------------------------------------------------------------------------------- |
 | `export`         | 原本用于导出一个标识符，现已不使用，暂时保留                                      |
-| `lambda`         | 用于函数表达式                                                                    |
 | `async`、`await` | 用于异步控制                                                                      |
 | `yield`、`from`  | 用于生成器语法                                                                    |
 | `abstract`       | 暂时不打算加入抽象类，但未来可能加入                                              |
@@ -25,7 +24,6 @@
 | `where`          | 表示泛型约束的开始                                                                |
 | `when`           | 表示泛型特化的开始                                                                |
 | `countof`        | 用于获取一个参数包的参数个数                                                      |
-| `requires`       | 用于表示单个泛型参数需要满足的约束                                                |
 | `constraint`     | 用于表示一个基于语法与语义合法性的泛型约束常量表达式，类型为 `bool`               |
 | `shad`           | 用于声明一个资源包着色器函数，`shader` 计划作为标准库的一个模块名，所以用 `shad`  |
 | `uniform`        | 用于声明一个跨调用一致的变量，只能在着色器中使用                                  |
@@ -59,12 +57,12 @@ struct Factorial<N: int> when N == 0 {
 ### 泛型变量及常量声明与语言级泛型约束
 
 计划支持为 `let` 和 `const` 提供泛型参数，带来更强大的泛型系统。
-计划加入 `requires` 关键字，作为一种泛型约束类别，它接收一个类型为 `bool` 的编译时常量，该常量在泛型实例化时求值。同时计划加入 `constraint` 表达式，用于合法性检查，参考以下用例：
+计划加入 `constraint` 表达式，用于合法性检查，参考以下用例：
 
 ```vanillang
 const addable<T: type> = constraint(a: T, b: T) { a + b }
 
-func add<T: type>(a: T, b: T) where T requires addable<T> -> T {
+func add<T: type>(a: T, b: T) where addable<T> -> T {
     return a + b
 }
 ```
@@ -84,27 +82,27 @@ func add<T: type>(a: T, b: T) where T requires addable<T> -> T {
 
 签名为 `onBuild()` 的元函数会在构建时自动执行，它必须返回 `void`。
 
-### lambda 表达式与尾随语法
+### 函数表达式与尾随语法
 
 基本语法如下：
 
 ```text
-lambda(参数列表) [-> 返回值] { 函数体 }
+func(参数列表) [-> 返回值] { 函数体 } # 表示运行时函数
+meta(参数列表) [-> 返回值] { 函数体 } # 表示编译时函数
+shad(参数列表) [-> 返回值] { 函数体 } # 表示着色器函数
 ```
-
-它是一个 `Function<F: type, T: type>` 类型的值，其中 `F` 是函数类型，`T` 是结构类型，调用通过 `()` 运算符重载实现。
 
 用法示例：
 
 ```vanillang
-let add = lambda(a, b) -> typeof(a + b) { return a + b }
+let add = func(a, b) -> typeof(a + b) { return a + b }
 ```
 
-支持尾随语法，仅在函数调用表达式后面使用，如果尾随 `lambda` 是唯一参数，那么调用表达式括号可省略。
+支持尾随语法，仅在函数调用表达式后面使用，如果尾随函数是唯一参数，那么调用表达式括号可省略。
 
 
 ```text
-{ (参数列表) [-> 返回值]
+{ [func | meta | shad](参数列表) [-> 返回值]
     函数体
 }
 ```
@@ -112,15 +110,15 @@ let add = lambda(a, b) -> typeof(a + b) { return a + b }
 示例：
 
 ```vanillang
-addCallback { () -> void
+addCallback { func() -> void
     doSomething()
 }
 
-map(a) { (a) -> a
+map(a) { meta(a) -> a
     return doSomething(a)
 }
 
-pack { (a, b)
+pack { func(a, b)
     return makeBox(a, b)
 }
 ```
