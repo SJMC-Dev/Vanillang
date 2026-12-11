@@ -98,21 +98,34 @@ namespace vnlc {
         LiteralExpressionNode() = delete;
     };
 
-    class SimpleLiteralExpressionNode : public LiteralExpressionNode {
+    class NumberLiteralExpressionNode : public LiteralExpressionNode {
     private:
-        PrimitiveTypeKind type;
         std::string literal;
 
     public:
-        static constexpr Tag minTag = Tag::SIMPLE_LITERAL_EXPRESSION;
-        static constexpr Tag maxTag = Tag::SIMPLE_LITERAL_EXPRESSION;
+        static constexpr Tag minTag = Tag::NUMBER_LITERAL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::NUMBER_LITERAL_EXPRESSION;
 
-        SimpleLiteralExpressionNode() = delete;
+        NumberLiteralExpressionNode() = delete;
 
-        SimpleLiteralExpressionNode(PrimitiveTypeKind type, std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+        NumberLiteralExpressionNode(std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
-        [[nodiscard]] PrimitiveTypeKind getType() const noexcept;
         [[nodiscard]] std::string_view getLiteral() const noexcept;
+    };
+
+    class BooleanLiteralExpressionNode : public LiteralExpressionNode {
+    private:
+        bool value;
+
+    public:
+        static constexpr Tag minTag = Tag::BOOLEAN_LITERAL_EXPRESSION;
+        static constexpr Tag maxTag = Tag::BOOLEAN_LITERAL_EXPRESSION;
+
+        BooleanLiteralExpressionNode() = delete;
+
+        BooleanLiteralExpressionNode(bool value, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+
+        [[nodiscard]] bool getValue() const noexcept;
     };
 
     class StringLiteralExpressionNode : public LiteralExpressionNode {

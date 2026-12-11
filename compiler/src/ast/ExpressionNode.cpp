@@ -45,17 +45,20 @@ namespace vnlc {
     LiteralExpressionNode::LiteralExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : PrimaryExpressionNode(tag, firstTokenLoc, lastTokenLoc) {}
 
-    SimpleLiteralExpressionNode::SimpleLiteralExpressionNode(PrimitiveTypeKind type, std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : LiteralExpressionNode(Tag::SIMPLE_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
-          type(type),
+    NumberLiteralExpressionNode::NumberLiteralExpressionNode(std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : LiteralExpressionNode(Tag::NUMBER_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           literal(std::string(literal)) {}
 
-    PrimitiveTypeKind SimpleLiteralExpressionNode::getType() const noexcept {
-        return type;
+    std::string_view NumberLiteralExpressionNode::getLiteral() const noexcept {
+        return literal;
     }
 
-    std::string_view SimpleLiteralExpressionNode::getLiteral() const noexcept {
-        return literal;
+    BooleanLiteralExpressionNode::BooleanLiteralExpressionNode(bool value, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+        : LiteralExpressionNode(Tag::BOOLEAN_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
+          value(value) {}
+
+    bool BooleanLiteralExpressionNode::getValue() const noexcept {
+        return value;
     }
 
     StringLiteralExpressionNode::StringLiteralExpressionNode(
