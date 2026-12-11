@@ -17,17 +17,17 @@ namespace vnlc {
     }
 
     GenericExpressionNode::GenericExpressionNode(
-        std::unique_ptr<IdentifierNode>&& name,
+        std::unique_ptr<IdentifierExpressionNode>&& identifier,
         std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
         : PrimaryExpressionNode(Tag::GENERIC_EXPRESSION, firstTokenLoc, lastTokenLoc),
-          name(std::move(name)),
+          identifier(std::move(identifier)),
           genericArguments(std::move(genericArguments)) {}
 
-    const IdentifierNode& GenericExpressionNode::getName() const noexcept {
-        return *name;
+    const IdentifierExpressionNode& GenericExpressionNode::getIdentifier() const noexcept {
+        return *identifier;
     }
 
     const std::vector<std::unique_ptr<TypeAnnotationNode>>& GenericExpressionNode::getGenericArguments() const noexcept {

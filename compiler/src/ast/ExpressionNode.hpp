@@ -52,7 +52,7 @@ namespace vnlc {
 
     class GenericExpressionNode : public PrimaryExpressionNode {
     private:
-        std::unique_ptr<IdentifierNode> name;
+        std::unique_ptr<IdentifierExpressionNode> identifier;
         std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments;
 
     public:
@@ -62,13 +62,13 @@ namespace vnlc {
         GenericExpressionNode() = delete;
 
         GenericExpressionNode(
-            std::unique_ptr<IdentifierNode>&& name,
+            std::unique_ptr<IdentifierExpressionNode>&& identifier,
             std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc
         ) noexcept;
 
-        [[nodiscard]] const IdentifierNode& getName() const noexcept;
+        [[nodiscard]] const IdentifierExpressionNode& getIdentifier() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<TypeAnnotationNode>>& getGenericArguments() const noexcept;
     };
 
