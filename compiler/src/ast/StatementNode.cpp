@@ -84,7 +84,7 @@ namespace vnlc {
     }
 
     CommandStatementNode::CommandStatementNode(
-        std::string&& version,
+        std::unique_ptr<StringLiteralExpressionNode>&& version,
         std::vector<std::string>&& commands,
         std::unordered_set<std::string>&& macroArguments,
         const SourceLocation& firstTokenLoc,
@@ -95,8 +95,8 @@ namespace vnlc {
           commands(std::move(commands)),
           macroArguments(std::move(macroArguments)) {}
 
-    std::string_view CommandStatementNode::getVersion() const noexcept {
-        return version;
+    const StringLiteralExpressionNode& CommandStatementNode::getVersion() const noexcept {
+        return *version;
     }
 
     const std::vector<std::string>& CommandStatementNode::getCommands() const noexcept {

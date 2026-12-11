@@ -9,7 +9,6 @@
 #include "common/SourceLocation.hpp"
 #include <memory>
 #include <string>
-#include <string_view>
 #include <unordered_set>
 #include <variant>
 #include <vector>
@@ -116,7 +115,7 @@ namespace vnlc {
 
     class CommandStatementNode : public StatementNode {
     private:
-        std::string version;
+        std::unique_ptr<StringLiteralExpressionNode> version;
         std::vector<std::string> commands;
         std::unordered_set<std::string> macroArguments; // empty if no macro argument
 
@@ -127,14 +126,14 @@ namespace vnlc {
         CommandStatementNode() = delete;
 
         CommandStatementNode(
-            std::string&& version,
+            std::unique_ptr<StringLiteralExpressionNode>&& version,
             std::vector<std::string>&& commands,
             std::unordered_set<std::string>&& macroArguments,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc
         ) noexcept;
 
-        [[nodiscard]] std::string_view getVersion() const noexcept;
+        [[nodiscard]] const StringLiteralExpressionNode& getVersion() const noexcept;
         [[nodiscard]] const std::vector<std::string>& getCommands() const noexcept;
         [[nodiscard]] const std::unordered_set<std::string>& getMacroArguments() const noexcept;
     };
