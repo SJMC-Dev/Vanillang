@@ -19,12 +19,15 @@ namespace vnlc {
         ENUM_MEMBER,
         OPAQUE,
         BLOCK,
+        IF_STMT,
+        SWITCH_STMT,
+        WHILE_STMT,
+        FOR_STMT,
     };
 
     enum class ValueKind : std::uint8_t {
         VARIABLE,
         CONSTANT,
-        LOOP_VARIABLE,
         PARAMETER,
         INSTANCE_PROPERTY,
         WEAK_PROPERTY,
