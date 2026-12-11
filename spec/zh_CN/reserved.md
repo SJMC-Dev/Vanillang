@@ -102,7 +102,8 @@ let add = func(a, b) -> typeof(a + b) { return a + b }
 
 
 ```text
-{ [func | meta | shad](参数列表) [-> 返回值]
+{ 
+    [func | meta | shad](参数列表) [-> 返回值]
     函数体
 }
 ```
@@ -110,15 +111,18 @@ let add = func(a, b) -> typeof(a + b) { return a + b }
 示例：
 
 ```vanillang
-addCallback { func() -> void
+addCallback {
+    func() -> void
     doSomething()
 }
 
-map(a) { meta(a) -> a
+map(a) {
+    meta(a) -> a
     return doSomething(a)
 }
 
-pack { func(a, b)
+pack {
+    func(a, b)
     return makeBox(a, b)
 }
 ```
