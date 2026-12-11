@@ -31,8 +31,8 @@ namespace vnlc {
         std::unique_ptr<ExpressionNode> value;
     };
 
-    struct LiteralMatchItem {
-        std::unique_ptr<ExpressionNode> literal;
+    struct ExpressionMatchItem {
+        std::unique_ptr<ExpressionNode> expression;
         std::unique_ptr<StatementNode> body;
     };
 

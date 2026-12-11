@@ -262,7 +262,7 @@ namespace vnlc {
     class SwitchStatementNode : public ControlFlowStatementNode {
     private:
         using Condition = std::variant<std::unique_ptr<ExpressionNode>, std::unique_ptr<ValueDeclarationNode>>;
-        using Items = std::variant<std::vector<LiteralMatchItem>, std::vector<TypeMatchItem>>;
+        using Items = std::variant<std::vector<ExpressionMatchItem>, std::vector<TypeMatchItem>>;
 
         Condition condition;
         Items items;
@@ -276,23 +276,7 @@ namespace vnlc {
 
         SwitchStatementNode(
             std::unique_ptr<ExpressionNode>&& conditionExpression,
-            std::vector<LiteralMatchItem>&& literalMatchItems,
-            std::unique_ptr<StatementNode>&& defaultCaseBody,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
-
-        SwitchStatementNode(
-            std::unique_ptr<ValueDeclarationNode>&& conditionDeclaration,
-            std::vector<LiteralMatchItem>&& literalMatchItems,
-            std::unique_ptr<StatementNode>&& defaultCaseBody,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
-
-        SwitchStatementNode(
-            std::unique_ptr<ExpressionNode>&& conditionExpression,
-            std::vector<TypeMatchItem>&& typeMatchItems,
+            std::vector<ExpressionMatchItem>&& expressionMatchItems,
             std::unique_ptr<StatementNode>&& defaultCaseBody,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc

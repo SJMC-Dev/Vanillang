@@ -211,38 +211,14 @@ namespace vnlc {
 
     SwitchStatementNode::SwitchStatementNode(
         std::unique_ptr<ExpressionNode>&& conditionExpression,
-        std::vector<LiteralMatchItem>&& literalMatchItems,
+        std::vector<ExpressionMatchItem>&& expressionMatchItems,
         std::unique_ptr<StatementNode>&& defaultCaseBody,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
         : ControlFlowStatementNode(Tag::SWITCH_STATEMENT, firstTokenLoc, lastTokenLoc),
           condition(std::move(conditionExpression)),
-          items(std::move(literalMatchItems)),
-          defaultCaseBody(std::move(defaultCaseBody)) {}
-
-    SwitchStatementNode::SwitchStatementNode(
-        std::unique_ptr<ValueDeclarationNode>&& conditionDeclaration,
-        std::vector<LiteralMatchItem>&& literalMatchItems,
-        std::unique_ptr<StatementNode>&& defaultCaseBody,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
-        : ControlFlowStatementNode(Tag::SWITCH_STATEMENT, firstTokenLoc, lastTokenLoc),
-          condition(std::move(conditionDeclaration)),
-          items(std::move(literalMatchItems)),
-          defaultCaseBody(std::move(defaultCaseBody)) {}
-
-    SwitchStatementNode::SwitchStatementNode(
-        std::unique_ptr<ExpressionNode>&& conditionExpression,
-        std::vector<TypeMatchItem>&& typeMatchItems,
-        std::unique_ptr<StatementNode>&& defaultCaseBody,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
-        : ControlFlowStatementNode(Tag::SWITCH_STATEMENT, firstTokenLoc, lastTokenLoc),
-          condition(std::move(conditionExpression)),
-          items(std::move(typeMatchItems)),
+          items(std::move(expressionMatchItems)),
           defaultCaseBody(std::move(defaultCaseBody)) {}
 
     SwitchStatementNode::SwitchStatementNode(
