@@ -231,14 +231,13 @@ UnaryExpression ::= ['!' | '~' | '-' | '+'] ExponentialExpression;
 ExponentialExpression ::= PostfixExpression ['**' UnaryExpression];
 PostfixExpression ::= PrimaryExpression (MemberAccessPostfix | OptionalChainPostfix | FunctionCallPostfix | SubscriptPostfix)*;
 PrimaryExpression ::= '(' Expression ')' | Literal | GenericExpression | PrimitiveType | ExpressionKeyword;
-GenericExpression ::= IdentifierExpression [GenericPostfix];
+GenericExpression ::= IdentifierExpression ['<' TypeList '>'];
 IdentifierExpression ::= Identifier;
 
 MemberAccessPostfix ::= '.' GenericExpression;
 OptionalChainPostfix ::= '?.' GenericExpression;
 FunctionCallPostfix ::= '(' [ArgumentList] ')';
 SubscriptPostfix ::= '[' Expression ']';
-GenericPostfix ::= '<' TypeList '>';
 
 ArgumentList ::= Expression (',' Expression)*;
 ExpressionKeyword ::= 'this' | 'super' | 'none' | 'callee';
