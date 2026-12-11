@@ -223,14 +223,12 @@ namespace vnlc {
     FunctionCallExpressionNode::FunctionCallExpressionNode(
         std::unique_ptr<ExpressionNode>&& callee,
         std::vector<std::unique_ptr<ExpressionNode>>&& arguments,
-        std::unique_ptr<DictLiteralExpressionNode>&& context,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
         : ExpressionNode(Tag::FUNCTION_CALL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           callee(std::move(callee)),
-          arguments(std::move(arguments)),
-          context(std::move(context)) {}
+          arguments(std::move(arguments)) {}
 
     const ExpressionNode& FunctionCallExpressionNode::getCallee() const noexcept {
         return *callee;
@@ -238,10 +236,6 @@ namespace vnlc {
 
     const std::vector<std::unique_ptr<ExpressionNode>>& FunctionCallExpressionNode::getArguments() const noexcept {
         return arguments;
-    }
-
-    const DictLiteralExpressionNode* FunctionCallExpressionNode::getContext() const noexcept {
-        return context.get();
     }
 
     SubscriptExpressionNode::SubscriptExpressionNode(

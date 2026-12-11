@@ -295,7 +295,6 @@ namespace vnlc {
     private:
         std::unique_ptr<ExpressionNode> callee;
         std::vector<std::unique_ptr<ExpressionNode>> arguments;
-        std::unique_ptr<DictLiteralExpressionNode> context; // nullptr if no context argument
 
     public:
         static constexpr Tag minTag = Tag::FUNCTION_CALL_EXPRESSION;
@@ -306,14 +305,12 @@ namespace vnlc {
         FunctionCallExpressionNode(
             std::unique_ptr<ExpressionNode>&& callee,
             std::vector<std::unique_ptr<ExpressionNode>>&& arguments,
-            std::unique_ptr<DictLiteralExpressionNode>&& context,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] const ExpressionNode& getCallee() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<ExpressionNode>>& getArguments() const noexcept;
-        [[nodiscard]] const DictLiteralExpressionNode* getContext() const noexcept;
     };
 
     class SubscriptExpressionNode : public ExpressionNode {
