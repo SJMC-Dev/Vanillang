@@ -244,6 +244,10 @@ class Foo extends Bar implements Baz, Qux {
 final class Box<T: type> {
     value: T
 
+    func get() -> T {
+        return T
+    }
+
     op ==(other: Box<T>) -> bool {
         return value == other.value
     }
@@ -395,7 +399,7 @@ type 类型别名[<泛型参数列表>] = 原类型注解
 
 ```vanillang
 type NamespaceId = string
-type Box<T: type> = T
+type Alias<T: type> = T
 ```
 
 ## 成员属性声明
