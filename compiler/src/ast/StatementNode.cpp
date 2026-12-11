@@ -86,7 +86,7 @@ namespace vnlc {
     CommandStatementNode::CommandStatementNode(
         std::string&& version,
         std::vector<std::string>&& commands,
-        std::vector<std::unique_ptr<IdentifierNode>>&& macroArguments,
+        std::unordered_set<std::string>&& macroArguments,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
@@ -103,7 +103,7 @@ namespace vnlc {
         return commands;
     }
 
-    const std::vector<std::unique_ptr<IdentifierNode>>& CommandStatementNode::getMacroArguments() const noexcept {
+    const std::unordered_set<std::string>& CommandStatementNode::getMacroArguments() const noexcept {
         return macroArguments;
     }
 

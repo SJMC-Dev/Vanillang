@@ -10,6 +10,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <variant>
 #include <vector>
 
@@ -117,7 +118,7 @@ namespace vnlc {
     private:
         std::string version;
         std::vector<std::string> commands;
-        std::vector<std::unique_ptr<IdentifierNode>> macroArguments; // empty if no macro argument
+        std::unordered_set<std::string> macroArguments; // empty if no macro argument
 
     public:
         static constexpr Tag minTag = Tag::COMMAND_STATEMENT;
@@ -128,14 +129,14 @@ namespace vnlc {
         CommandStatementNode(
             std::string&& version,
             std::vector<std::string>&& commands,
-            std::vector<std::unique_ptr<IdentifierNode>>&& macroArguments,
+            std::unordered_set<std::string>&& macroArguments,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] std::string_view getVersion() const noexcept;
         [[nodiscard]] const std::vector<std::string>& getCommands() const noexcept;
-        [[nodiscard]] const std::vector<std::unique_ptr<IdentifierNode>>& getMacroArguments() const noexcept;
+        [[nodiscard]] const std::unordered_set<std::string>& getMacroArguments() const noexcept;
     };
 
     class ControlFlowStatementNode : public StatementNode {
