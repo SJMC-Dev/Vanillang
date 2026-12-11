@@ -45,9 +45,9 @@ namespace vnlc {
     LiteralExpressionNode::LiteralExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : PrimaryExpressionNode(tag, firstTokenLoc, lastTokenLoc) {}
 
-    NumberLiteralExpressionNode::NumberLiteralExpressionNode(std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
+    NumberLiteralExpressionNode::NumberLiteralExpressionNode(std::string&& literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : LiteralExpressionNode(Tag::NUMBER_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
-          literal(std::string(literal)) {}
+          literal(std::move(literal)) {}
 
     std::string_view NumberLiteralExpressionNode::getLiteral() const noexcept {
         return literal;

@@ -16,7 +16,7 @@ namespace vnlc {
 
         IdentifierNode() = delete;
 
-        IdentifierNode(std::string_view identifierString, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
+        IdentifierNode(std::string&& identifierString, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
 
         [[nodiscard]] std::string_view getIdentifierString() const;
     };

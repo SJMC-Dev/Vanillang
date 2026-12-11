@@ -108,7 +108,7 @@ namespace vnlc {
 
         NumberLiteralExpressionNode() = delete;
 
-        NumberLiteralExpressionNode(std::string_view literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+        NumberLiteralExpressionNode(std::string&& literal, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
         [[nodiscard]] std::string_view getLiteral() const noexcept;
     };
