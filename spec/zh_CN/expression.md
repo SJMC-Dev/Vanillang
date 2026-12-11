@@ -183,7 +183,6 @@ false
 
 - 可调用类型指的是函数类型和实现了调用运算符重载的自定义类型。特别地，如果操作数是一个结构体、类或枚举成员名，那么整个表达式对应的操作为调用相应类型的构造器或实例化枚举成员，返回一个新对象；如果操作数是一个基本类型名，那么整个表达式对应的操作为显式类型转换到基本类型
 - 特别地，`super()` 表示调用基类的构造器，只能在构造器的函数体中使用，括号内应该传入构造器参数，该调用是静态绑定的
-- 函数调用表达式如果有使用 `context=` 传入的命令上下文参数，则该函数必须无返回值，否则调用非法
 - 下标访问表达式位于赋值语句左边作为赋值目标时，表达式本身没有值，后续提到的返回值不包含这种情况
 - 下标访问表达式用于 `string` 时，可以接收 `int` 得到单个字符，也可以接收 `Range<int>`，表示切片操作，两种操作均返回 `string?`
 - 下标访问表达式接收 `int` 时支持负数索引
@@ -241,7 +240,7 @@ FunctionCallPostfix ::= '(' [ArgumentList] ')';
 SubscriptPostfix ::= '[' Expression ']';
 GenericPostfix ::= '<' TypeList '>';
 
-ArgumentList ::= (Expression (',' Expression)* [',' 'context' '=' DictLiteral]) | ('context' '=' DictLiteral);
+ArgumentList ::= Expression (',' Expression)*;
 ExpressionKeyword ::= 'this' | 'super' | 'none' | 'callee';
 ```
 
