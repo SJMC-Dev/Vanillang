@@ -17,9 +17,9 @@ Foo
 Foo<Bar>
 baz.Bar<Foo, baz.Qux>
 long?
-() -> void
-(int, string?) -> Result<string, string>
-((float) -> Optional<Player>)?
+func() -> void
+func(int, string?) -> Result<string, string>
+(func(float) -> Optional<Player>)?
 ```
 
 注：
@@ -88,7 +88,7 @@ func get<T: type>(key: string) -> T?
 
 ## 函数类型
 
-一个函数类型应该由参数和返回值的类型共同决定，它的主要作用是让函数可以像普通的值或引用那样参与到表达式中。
+一个函数类型应该以 `func` 关键字开头，由参数和返回值的类型共同决定，它的主要作用是让函数可以像普通的引用那样参与到表达式中。
 相应的类型注解具体写法参考样例和文法产生式。
 
 ## 自定义类型
@@ -185,7 +185,7 @@ func get<T: type>(key: string) -> T?
 Type ::= FunctionType | NonFunctionType;
 NonFunctionType ::= UnwrappedType ['?'];
 UnwrappedType ::= PrimitiveType | CustomizedType | '(' Type ')';
-FunctionType ::= '(' [TypeList] ')' '->' ReturnType;
+FunctionType ::= 'func' '(' [TypeList] ')' '->' ReturnType;
 ReturnType ::= Type | 'void';
 PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'list' | 'dict' ;
 CustomizedType ::= Identifier ('.' Identifier)* ['<' TypeList '>'];

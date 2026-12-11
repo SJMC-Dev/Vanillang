@@ -14,7 +14,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 
 | 关键字     | 用途                                                 | 示例                                                                                      |
 | ---------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `func`     | 声明一个函数                                         | `func getPlayerName(player: Player) -> string`                                            |
+| `func`     | 声明一个函数，或表示一个函数类型注解的开头           | `func getPlayerName(player: Player) -> string`                                            |
 | `return`   | 从函数中返回值或提前结束函数                         | `return`、`return 0`、`return @a[gamemode="creative"]`                                    |
 | `if`       | 条件语句开头                                         | `if (player.inDimension("minecraft:overworld"))`、`if (num == 1)`                         |
 | `else`     | 表示上一条件不满足                                   | `else return 0`、`else if (world.checkBlockState([-11, 63, 2], "minecraft:grass_block"))` |

@@ -156,7 +156,7 @@ macro square(x: expr) {
 示例：
 
 ```vanillang
-func debugOutput(f: () -> void, msg: string) -> () -> void {
+func debugOutput(f: func() -> void, msg: string) -> func() -> void {
     world.print(msg)
     return f
 }
