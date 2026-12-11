@@ -233,29 +233,11 @@ switch (let gamemode = player.getGamemode().valueOr(Gamemode.Survival)) {
 }
 ```
 
-## for 语句
-
-for 语句用于循环遍历一个可迭代对象，基本语法如下：
-
-```text
-[label 标签] for (let 变量名 in 可迭代对象) 语句
-```
-
-可迭代对象是指实现了 `Iterable` 接口的对象。
-
-for 语句可以拥有一个标签，标签是一种标识符，用于指定 `break` 和 `continue` 的跳出点，因此不能和其他作用域内的标识符重名。
-
-示例：
-
-```vanillang
-for (let i in 0..9) {
-    world.print(i)
-}
-```
-
 ## while 语句
 
 while 语句有两种写法：普通 while 语句和 while-let 语句。
+
+while 语句可以拥有一个标签，用于指定 `break` 和 `continue` 的跳出点。标签是一种标识符，因此不能和作用域内的其他标识符重名。
 
 ### 普通 while 语句
 
@@ -290,6 +272,26 @@ while-let 语句用于解包一个可选类型的值，用法与 if-let 类似�
 ```vanillang
 while (let player = Player.fromSelector(@r)) {
     world.kill(player)
+}
+```
+
+## for 语句
+
+for 语句是 while 语句的语法糖，用于循环遍历一个可迭代对象，基本语法如下：
+
+```text
+[label 标签] for (let 变量名 in 可迭代对象) 语句
+```
+
+可迭代对象是指实现了 `Iterable` 接口的对象。
+
+for 语句可以拥有一个标签，用于指定 `break` 和 `continue` 的跳出点。标签是一种标识符，因此不能和作用域内的其他标识符重名。
+
+示例：
+
+```vanillang
+for (let i in 0..9) {
+    world.print(i)
 }
 ```
 
