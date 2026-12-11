@@ -64,7 +64,6 @@ namespace vnlc {
         { "self", TokenKind::SELF },
         { "metadata", TokenKind::METADATA },
         { "export", TokenKind::EXPORT },
-        { "lambda", TokenKind::LAMBDA },
         { "async", TokenKind::ASYNC },
         { "await", TokenKind::AWAIT },
         { "yield", TokenKind::YIELD },
@@ -80,8 +79,6 @@ namespace vnlc {
         { "macro", TokenKind::MACRO },
         { "where", TokenKind::WHERE },
         { "countof", TokenKind::COUNTOF },
-        { "requires", TokenKind::REQUIRES },
-        { "constraint", TokenKind::CONSTRAINT },
         { "shad", TokenKind::SHAD },
         { "uniform", TokenKind::UNIFORM },
     };
@@ -149,7 +146,6 @@ namespace vnlc {
             matchTokenKind(TokenKind::SELF);
             matchTokenKind(TokenKind::METADATA);
             matchTokenKind(TokenKind::EXPORT);
-            matchTokenKind(TokenKind::LAMBDA);
             matchTokenKind(TokenKind::ASYNC);
             matchTokenKind(TokenKind::AWAIT);
             matchTokenKind(TokenKind::YIELD);
@@ -165,7 +161,6 @@ namespace vnlc {
             matchTokenKind(TokenKind::MACRO);
             matchTokenKind(TokenKind::WHERE);
             matchTokenKind(TokenKind::COUNTOF);
-            matchTokenKind(TokenKind::REQUIRES);
             matchTokenKind(TokenKind::CONSTRAINT);
             matchTokenKind(TokenKind::SHAD);
             matchTokenKind(TokenKind::UNIFORM);

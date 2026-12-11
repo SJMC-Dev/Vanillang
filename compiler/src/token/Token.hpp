@@ -77,7 +77,6 @@ namespace vnlc {
         METADATA,
 
         EXPORT,
-        LAMBDA,
         ASYNC,
         AWAIT,
         YIELD,
@@ -93,7 +92,6 @@ namespace vnlc {
         MACRO,
         WHERE,
         COUNTOF,
-        REQUIRES,
         CONSTRAINT,
         SHAD,
         UNIFORM,
@@ -195,10 +193,10 @@ namespace vnlc {
     public:
         Token(TokenKind kind, std::string_view value, const SourceLocation& location);
 
-        Token(const Token& other) = default;
+        Token(const Token& other) = delete;
         Token(Token&& other) noexcept = default;
 
-        Token& operator=(const Token& other) = default;
+        Token& operator=(const Token& other) = delete;
         Token& operator=(Token&& other) noexcept = default;
 
         [[nodiscard]] TokenKind getKind() const noexcept;
