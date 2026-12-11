@@ -28,7 +28,6 @@ namespace vnlc {
         CASE,
         DEFAULT,
         WHEN,
-        CONTEXT,
         TRY,
         CALLEE,
         IN_KEYWORD,

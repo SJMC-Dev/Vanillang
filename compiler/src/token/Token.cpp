@@ -21,7 +21,6 @@ namespace vnlc {
         { "case", TokenKind::CASE },
         { "default", TokenKind::DEFAULT },
         { "when", TokenKind::WHEN },
-        { "context", TokenKind::CONTEXT },
         { "try", TokenKind::TRY },
         { "callee", TokenKind::CALLEE },
         { "in", TokenKind::IN_KEYWORD },
@@ -103,7 +102,6 @@ namespace vnlc {
             matchTokenKind(TokenKind::CASE);
             matchTokenKind(TokenKind::DEFAULT);
             matchTokenKind(TokenKind::WHEN);
-            matchTokenKind(TokenKind::CONTEXT);
             matchTokenKind(TokenKind::TRY);
             matchTokenKind(TokenKind::CALLEE);
             matchTokenKind(TokenKind::IN_KEYWORD);
