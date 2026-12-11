@@ -168,19 +168,20 @@ if (let entity = Entity.fromSelector(@e[limit=1, type="minecraft:creeper"])) {
 
 ## switch 语句
 
-switch 语句有两种类别：字面量匹配和类型匹配，类型匹配额外支持 switch-let 语法。
+switch 语句是 if 语句的语法糖，有两种类别：表达式匹配和类型匹配，表达式匹配使用普通 switch 语法，类型匹配使用 switch-let 语法。
 
-### 字面量匹配
+### 表达式匹配
 
 基本语法：
 
 ```text
 switch (表达式) {
-    (case 字面量 -> 语句)*
+    (case 表达式 -> 语句)+
     [default -> 语句]
 }
 ```
 
+使用表达式匹配的前提是运算符 `==` 适用于表达式的类型。
 用法类似于其他语言，每个语句是独立的，不会隐式贯穿。
 
 示例：
@@ -201,18 +202,18 @@ switch (value) {
 基本语法：
 
 ```text
-switch (局部变量或变量声明) {
-    (case 类型注解 [when 守卫条件表达式] -> 语句)*
+switch (变量声明) {
+    (case 类型注解 [when 守卫条件表达式] -> 语句)+
     [default -> 语句]
 }
 ```
 
-用于向下类型匹配，对应条件下的守卫表达式和语句中变量收窄到该 case 对应的类型。
+用于向下类型匹配，匹配使用 `instanceof` 相同的规则，对应条件下的守卫表达式和语句中变量收窄到该 case 对应的类型。
 
 示例：
 
 ```vanillang
-switch (entity) {
+switch (let entity = someFuncReturnsAnEntity()) {
     case Player when entity.getHealth().valueOr(0) >= 10 -> {
         world.print("HP is greater than or equals 10", entity)
     }
@@ -222,11 +223,11 @@ switch (entity) {
 }
 
 switch (let gamemode = player.getGamemode().valueOr(Gamemode.Survival)) {
-    case Gamemode.Creative -> {
+    case Creative -> {
         player.setGamemode(Gamemode.Survival)
         world.showTitle(player, "Creative mode is not allowed!")
     }
-    case Gamemode.Spectator -> {
+    case Spectator -> {
         world.showActionbar(player, "You are in spectator mode.")
     }
 }
@@ -387,8 +388,12 @@ CommandStatement ::= 'command' '(' StringLiteral ')' '{' Command* '}';
 
 IfStatement ::= 'if' '(' (Expression | VariableDeclaration) ')' Statement [ 'else' Statement ];
 
-SwitchStatement ::= 'switch' '(' (Expression | VariableDeclaration) ')' '{' (SwitchCase '->' Statement)* [ 'default' '->' Statement ] '}';
-SwitchCase ::= ('case' ['+' | '-'] Literal) | ('case' Type [ 'when' Expression ]);
+SwitchStatement ::= 'switch' (ExpressionMatch | TypeMatch);
+ExpressionMatch ::= '(' Expression ')' '{' ExpressionCase+ [DefaultCase] '}';
+TypeMatch ::= '(' VariableDeclaration ')' '{' TypeCase+ [DefaultCase] '}';
+ExpressionCase ::= 'case' Expression '->' Statement;
+TypeCase ::= 'case' Type ['when' Expression] '->' Statement;
+DefaultCase ::= 'default' '->' Statement;
 
 WhileStatement ::= 'while' '(' (Expression | VariableDeclaration) ')' Statement;
 

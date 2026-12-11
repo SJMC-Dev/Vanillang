@@ -24,7 +24,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `break`    | 跳出当前循环或跳出循环到标签处                       | `break`、`break outerLoop`                                                                |
 | `continue` | 跳出本轮循环迭代                                     | `continue`                                                                                |
 | `switch`   | 表示选择语句                                         | `switch (num)`、`switch (let a = call(b))`                                                |
-| `case`     | 在 `switch` 语句中匹配编译时常量值或子类的实例       | `case 1`、`case "Vanillang"`、`case Ok`、`case Error`                                     |
+| `case`     | 在 `switch` 语句中匹配表达式或类型                   | `case 1`、`case "Vanillang"`、`case Ok`、`case Error`                                     |
 | `default`  | 在 `switch` 语句中匹配所有未被 `case` 匹配的情况     | `default`                                                                                 |
 | `when`     | 匹配子类实例时提供额外条件                           | `case Ok when foo.value == 1`                                                             |
 | `context`  | 表示当前函数的命令上下文常量，形式上是复合标签字面量 | `context={as: @p, at: @s}`                                                                |
