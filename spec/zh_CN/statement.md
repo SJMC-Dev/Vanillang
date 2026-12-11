@@ -107,7 +107,7 @@ try mayFail()
 示例：
 
 ```vanillang
-let entity = try Entity.fromSelector(@n[type="minecraft:creeper"])
+let entity = try Entity.fromSelector(@n[type = "minecraft:creeper"])
 let time = world.queryCurrentTime()
 ```
 
@@ -159,7 +159,7 @@ if-let 语句用于解包一个可选类型的值，变量声明的初始化表�
 示例：
 
 ```vanillang
-if (let entity = Entity.fromSelector(@e[limit=1, type="minecraft:creeper"])) {
+if (let entity = Entity.fromSelector(@e[limit = 1, type = "minecraft:creeper"])) {
     if (let entityData = entity.getData()) {
         world.print(entityData["id"])
     }

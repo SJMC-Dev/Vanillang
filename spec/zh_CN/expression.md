@@ -41,7 +41,7 @@ r"This is a raw string"
 [1, 2, 3, 4, 5]
 [@a, currEntity, "Steve", "Alex"]
 {id: "minecraft:oak_log", state: {axis: "y"}}
-@r[team="red", gamemode="creative"]
+@r[team = "red", gamemode = "creative"]
 true
 false
 ```

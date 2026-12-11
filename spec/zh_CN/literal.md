@@ -134,18 +134,18 @@ r'This is also a raw string'
 @e
 @s
 @n
-@e[sort="nearest", limit=2]
-@p[tag="candidate"]
-@a[team!="hider"]
-@r[team!=""]
+@e[sort = "nearest", limit = 2]
+@p[tag = "candidate"]
+@a[team =! "hider"]
+@r[team =! ""]
 ```
 
 注：
 - 选择器字面量不是版本无关的，目标版本没有对应的键时会报编译错误
 - 选择器参数的键与原版选择器直接对应，值必须能隐式转换为 `string`
 - 选择器参数的等号或不等号后面接收的是 Vanillang 表达式，如果需要接收字符串则要加双引号
-- 不等于在原版选择器中使用的是 `=!`，在 Vanillang 中，我们使用 `!=`，此处是特例，不是逻辑运算符的语义
 - 原版选择器部分等号或不等号右边允许留空，在 Vanillang 中使用空字符串 `""` 表示
+- 建议等号或不等号两边加上空格，以便和表达式前缀进行区分
 
 ---
 
@@ -161,5 +161,5 @@ DictLiteral ::= '{' [DictEntry (',' DictEntry)*] '}';
 Selector ::= ('@p' | '@r' | '@a' | '@e' | '@s' | '@n') ['[' SelectorArgumentList ']'];
 DictEntry ::= (GeneralizedIdentifier | StringLiteral) ':' Expression;
 SelectorArgumentList ::= SelectorArgument (',' SelectorArgument)*;
-SelectorArgument ::= GeneralizedIdentifier ('=' | '!=') Expression;
+SelectorArgument ::= GeneralizedIdentifier '=' ['!'] Expression;
 ```
