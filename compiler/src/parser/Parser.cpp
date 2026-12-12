@@ -3927,7 +3927,7 @@ namespace vnlc {
 
         while (check(TokenKind::VANILLA_COMMAND)) {
             auto view = peek().getValue();
-            commands.emplace_back(std::string(view));
+            commands.emplace_back(view);
             advance();
 
             if (view.at(0) != '$') continue;
