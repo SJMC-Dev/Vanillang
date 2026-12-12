@@ -30,7 +30,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `callee`   | 表示当前函数本身                                 | `return n * callee(n - 1)`                                                                |
 | `in`       | 遍历可迭代对象                                   | `for (let i in 0..9)`                                                                     |
 | `reload`   | 重新加载当前数据包，必须在函数体内使用           | `func reloadDataPack() -> void { reload }`                                                |
-| `init`     | 声明构造器                                       | `init(value: int) { this.value = value }`                                                 |
+| `init`     | 声明构造器                                       | `func init(value: int) { this.value = value }`                                            |
 | `command`  | 定义并立即执行一个内联命令块                     | `command("26.3") { time set day }`                                                        |
 
 ## 基本类型

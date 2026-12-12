@@ -180,7 +180,7 @@ struct Complex {
     real: float
     imaginary: float
 
-    init(real: float, imaginary: float) {
+    func init(real: float, imaginary: float) {
         this.real = real
         this.imaginary = imaginary
     }
@@ -467,10 +467,10 @@ func op(this + other: Complex) -> Complex {
 
 ## 构造器声明
 
-使用 `init` 关键字声明一个构造器，基本语法如下：
+使用 `func init` 声明一个构造器，基本语法如下：
 
 ```text
-init([参数: 参数类型注解]*) 函数体
+func init([参数: 参数类型注解]*) 函数体
 ```
 
 构造器声明有以下特性：
@@ -492,13 +492,13 @@ init([参数: 参数类型注解]*) 函数体
 - 第一初始化阶段到达分界处时，每一条可能的执行路径上，所有没有初始化表达式的实例属性都必须至少被赋值一次。没有 `else` 的 `if` 和没有 `default` 的 `switch` 视为带有一个空分支
 - 循环语句可能不执行，因此出现在循环语句中的类成员赋值不被视为保证执行的语句，循环语句在第一初始化阶段的出现不影响后续的赋值语句的初始化操作可能性判断
 - 第一初始化阶段不能使用 `return` 和 `try`，但可以使用 `reload`
-- 无参默认构造器等价于手写构造器 `init() {}` 或 `init() { super() }`，取决于是否有基类，默认构造器不能满足初始化规则时编译器报错
+- 无参默认构造器等价于手写构造器 `func init() {}` 或 `func init() { super() }`，取决于是否有基类，默认构造器不能满足初始化规则时编译器报错
 
 这些都是合法的构造器声明
 
 ```vanillang
 # 有基类时适用
-init(id: int, name: string) {
+func init(id: int, name: string) {
     this.id = id
     this.name = name
     alias = name
@@ -507,7 +507,7 @@ init(id: int, name: string) {
 }
 
 # 没有基类时适用
-init() {}
+func init() {}
 ```
 
 ---
@@ -547,7 +547,7 @@ ClassMember ::= [Metadata] ['public' | 'protected' | 'private'] (ClassProperty |
 StructProperty ::= ['static' ['const']] Identifier [':' Type] ['=' Expression];
 ClassProperty ::= [('static' ['const']) | 'weak'] Identifier [':' Type] ['=' Expression];
 Method ::=  ['static' | 'override'] FunctionDeclaration;
-Constructor ::= 'init' '(' [ParameterList] ')' FunctionBody;
+Constructor ::= 'func' 'init' '(' [ParameterList] ')' FunctionBody;
 Operator ::=  ['override'] OperatorHeader FunctionBody;
 OperatorHeader ::= 'func' 'op' '(' ParameterExpression ')' ['->' (Type | 'void')];
 
