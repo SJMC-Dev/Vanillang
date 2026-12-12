@@ -91,7 +91,7 @@ namespace vnlc {
         MACRO,
         WHERE,
         COUNTOF,
-        CONSTRAINT,
+        REQUIRES,
         SHAD,
         UNIFORM,
 
