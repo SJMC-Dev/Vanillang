@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 namespace vnlc {
     LexerResult::LexerResult(std::vector<Token>&& tokens) : tokens(std::move(tokens)) {}
@@ -492,34 +493,6 @@ namespace vnlc {
         } else if (peek() == ']') {
             advance();
             return { TokenKind::RIGHT_BRACKET, value(), location() };
-        } else if (peek() == '#') {
-            advance();
-
-            if (peek() == '*') {
-                advance();
-
-                while (true) {
-                    if (eof()) {
-                        return { TokenKind::LEXICAL_ERROR, value(), location() };
-                    }
-
-                    if (peek() == '*' && peek(1) == '#') {
-                        advance();
-                        advance();
-                        break;
-                    }
-
-                    advance();
-                }
-
-                return { TokenKind::MULTI_LINE_COMMENT, value(), location() };
-            } else {
-                while (!eof() && !newline() && peek() != '\r') {
-                    advance();
-                }
-
-                return { TokenKind::SINGLE_LINE_COMMENT, value(), location() };
-            }
         } else if (peek() == '@') {
             advance();
 
@@ -575,26 +548,6 @@ namespace vnlc {
 
             return { TokenKind::LEXICAL_ERROR, value(), location() };
         }
-    }
-
-    Token Lexer::scanTokenStartsWithNewline() {
-        static constexpr std::array<TokenKind, 5> commandExpectedTokens = {
-            TokenKind::LEFT_BRACE, TokenKind::RIGHT_PARENTHESIS, TokenKind::STRING, TokenKind::LEFT_PARENTHESIS, TokenKind::COMMAND,
-        };
-
-        std::vector<TokenKind> actualTokens;
-        for (auto it = tokens.rbegin(); it != tokens.rend() && actualTokens.size() < commandExpectedTokens.size(); it++) {
-            if (it->getKind() == TokenKind::SINGLE_LINE_COMMENT || it->getKind() == TokenKind::MULTI_LINE_COMMENT) continue;
-            if (it->getKind() == TokenKind::NEWLINE) continue;
-            actualTokens.emplace_back(it->getKind());
-        }
-        if (actualTokens.size() == commandExpectedTokens.size()) {
-            bool isCommandBegin = std::ranges::equal(actualTokens, commandExpectedTokens);
-            if (isCommandBegin) mode = LexerMode::VANILLA_COMMAND;
-        }
-
-        advance();
-        return { TokenKind::NEWLINE, value(), location() };
     }
 
     Token Lexer::scanTokenStartsWithEof() {
@@ -779,9 +732,68 @@ namespace vnlc {
         return { TokenKind::VANILLA_COMMAND, value(), location() };
     }
 
+    void Lexer::skipNewline() {
+        static constexpr std::array<TokenKind, 5> commandExpectedTokens = {
+            TokenKind::LEFT_BRACE, TokenKind::RIGHT_PARENTHESIS, TokenKind::STRING, TokenKind::LEFT_PARENTHESIS, TokenKind::COMMAND,
+        };
+
+        std::vector<TokenKind> actualTokens;
+        for (auto it = tokens.rbegin(); it != tokens.rend() && actualTokens.size() < commandExpectedTokens.size(); it++) {
+            actualTokens.emplace_back(it->getKind());
+        }
+        if (actualTokens.size() == commandExpectedTokens.size()) {
+            bool isCommandBegin = std::ranges::equal(actualTokens, commandExpectedTokens);
+            if (isCommandBegin) mode = LexerMode::VANILLA_COMMAND;
+        }
+
+        newlineSkipped = true;
+        advance();
+    }
+
+    void Lexer::collectComment() {
+        lastOffset = currentOffset;
+        lastLine = currentLine;
+        lastColumn = currentColumn;
+
+        advance();
+
+        if (peek() == '*') {
+            advance();
+
+            while (!eof()) {
+                if (peek() == '*' && peek(1) == '#') {
+                    advance();
+                    advance();
+                    break;
+                }
+
+                advance();
+            }
+
+            pendingComments.emplace_back(value());
+            return;
+        }
+
+        while (!eof() && !newline() && peek() != '\r') {
+            advance();
+        }
+        pendingComments.emplace_back(value());
+        return;
+    }
+
     Token Lexer::next() {
         if (mode == LexerMode::DEFAULT) {
-            while (blank()) {
+            while (blank() || newline() || peek() == '#') {
+                if (newline()) {
+                    skipNewline();
+                    continue;
+                }
+
+                if (peek() == '#') {
+                    collectComment();
+                    continue;
+                }
+
                 advance();
             }
         }
@@ -796,6 +808,7 @@ namespace vnlc {
 
         if (mode == LexerMode::VANILLA_COMMAND) {
             while (blank() || newline()) {
+                if (newline()) newlineSkipped = true;
                 advance();
             }
 
@@ -818,8 +831,6 @@ namespace vnlc {
 
         if (eof()) {
             return scanTokenStartsWithEof();
-        } else if (newline()) {
-            return scanTokenStartsWithNewline();
         } else if (special()) {
             return scanTokenStartsWithSpecial();
         } else if (number()) {
@@ -831,7 +842,19 @@ namespace vnlc {
 
     LexerResult Lexer::scan() {
         while (hasNext()) {
-            tokens.emplace_back(next());
+            newlineSkipped = false;
+            auto token = next();
+
+            if (!tokens.empty() && (token.getKind() == TokenKind::END_OF_FILE || newlineSkipped)) {
+                tokens.back().setEndsWithNewlineOrEof(true);
+            }
+
+            if (token.getKind() == TokenKind::END_OF_FILE) {
+                token.setEndsWithNewlineOrEof(true);
+            }
+
+            token.setPrevComments(std::exchange(pendingComments, {}));
+            tokens.emplace_back(std::move(token));
         }
 
         return { std::move(tokens) };

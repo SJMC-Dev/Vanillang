@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace vnlc {
     enum class TokenKind : std::uint8_t {
@@ -163,11 +164,6 @@ namespace vnlc {
 
         INTERPOLATION_START, // $(
 
-        SINGLE_LINE_COMMENT, // # comment
-        MULTI_LINE_COMMENT,  // #* comment *#
-
-        NEWLINE,
-
         VANILLA_COMMAND,
 
         LEXICAL_ERROR,
@@ -183,11 +179,20 @@ namespace vnlc {
         [[nodiscard]] bool isGeneralizedIdentifier(TokenKind kind) noexcept;
     } // namespace TokenKindUtil
 
+    class Lexer;
+
     class Token {
     private:
         TokenKind kind;
         std::string_view value;
         SourceLocation location;
+        bool endsWithNewlineOrEof = false;
+        std::vector<std::string_view> prevComments; // empty if no comment before this token
+
+        void setEndsWithNewlineOrEof(bool endsWithNewlineOrEof) noexcept;
+        void setPrevComments(std::vector<std::string_view>&& prevComments) noexcept;
+
+        friend class Lexer;
 
     public:
         Token(TokenKind kind, std::string_view value, const SourceLocation& location);
@@ -201,5 +206,7 @@ namespace vnlc {
         [[nodiscard]] TokenKind getKind() const noexcept;
         [[nodiscard]] const SourceLocation& locate() const noexcept;
         [[nodiscard]] std::string_view getValue() const noexcept;
+        [[nodiscard]] bool doesEndWithNewlineOrEof() const noexcept;
+        [[nodiscard]] const std::vector<std::string_view>& getPrevComments() const noexcept;
     };
 } // namespace vnlc

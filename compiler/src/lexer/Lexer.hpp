@@ -39,6 +39,7 @@ namespace vnlc {
 
         std::string_view code; // UTF-8 encoded, CRLF or LF
         std::vector<Token> tokens;
+        std::vector<std::string_view> pendingComments; // empty if no comment before the next token
 
         int parenthesisCounter = -1;
         std::stack<int> parenthesisCounterStack;
@@ -53,6 +54,7 @@ namespace vnlc {
         std::size_t currentColumn = 1;
 
         bool exhausted = false;
+        bool newlineSkipped = false;
 
         void advance();
 
@@ -70,13 +72,15 @@ namespace vnlc {
 
         [[nodiscard]] Token scanTokenStartsWithNumber();
         [[nodiscard]] Token scanTokenStartsWithSpecial();
-        [[nodiscard]] Token scanTokenStartsWithNewline();
         [[nodiscard]] Token scanTokenStartsWithEof();
         [[nodiscard]] Token scanTokenStartsWithIdentifier();
         [[nodiscard]] Token scanStringLiteral();
         [[nodiscard]] Token scanFormatStringLiteral();
         [[nodiscard]] Token scanRawStringLiteral();
         [[nodiscard]] Token scanVanillaCommand();
+
+        void skipNewline();
+        void collectComment();
 
         [[nodiscard]] bool hasNext() const noexcept;
         [[nodiscard]] Token next();

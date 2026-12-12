@@ -1,4 +1,5 @@
 #include "Token.hpp"
+#include <utility>
 
 #define matchTokenKind(kind) \
     case kind:               \
@@ -221,9 +222,6 @@ namespace vnlc {
             matchTokenKind(TokenKind::RIGHT_BRACKET);
             matchTokenKind(TokenKind::SELECTOR_PREFIX);
             matchTokenKind(TokenKind::INTERPOLATION_START);
-            matchTokenKind(TokenKind::SINGLE_LINE_COMMENT);
-            matchTokenKind(TokenKind::MULTI_LINE_COMMENT);
-            matchTokenKind(TokenKind::NEWLINE);
             matchTokenKind(TokenKind::VANILLA_COMMAND);
             matchTokenKind(TokenKind::LEXICAL_ERROR);
             matchTokenKind(TokenKind::END_OF_FILE);
@@ -258,6 +256,22 @@ namespace vnlc {
 
     std::string_view Token::getValue() const noexcept {
         return value;
+    }
+
+    bool Token::doesEndWithNewlineOrEof() const noexcept {
+        return endsWithNewlineOrEof;
+    }
+
+    const std::vector<std::string_view>& Token::getPrevComments() const noexcept {
+        return prevComments;
+    }
+
+    void Token::setEndsWithNewlineOrEof(bool endsWithNewlineOrEof) noexcept {
+        this->endsWithNewlineOrEof = endsWithNewlineOrEof;
+    }
+
+    void Token::setPrevComments(std::vector<std::string_view>&& prevComments) noexcept {
+        this->prevComments = std::move(prevComments);
     }
 } // namespace vnlc
 
