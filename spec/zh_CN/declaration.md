@@ -185,7 +185,7 @@ struct Complex {
         this.imaginary = imaginary
     }
 
-    op +(other: Complex) -> Complex {
+    func op(this + other: Complex) -> Complex {
         return Complex(real + other.real, imaginary + other.imaginary)
     }
 }
@@ -248,7 +248,7 @@ final class Box<T: type> {
         return T
     }
 
-    op ==(other: Box<T>) -> bool {
+    func op(this == other: Box<T>) -> bool {
         return value == other.value
     }
 }
@@ -439,27 +439,28 @@ static const maxEntities = 20
 
 ## 运算符重载声明
 
-使用关键字 `op` 声明一个运算符重载，基本语法如下：
+使用 `func op` 声明一个运算符重载，基本语法如下：
 
 ```text
-op 可重载运算符符号([参数: 参数类型注解]*) [-> 返回类型注解] [函数体]
+func op(参数表达式) [-> 返回类型注解] [函数体]
 ```
 
 运算符重载声明有以下特性：
 
 - 可以位于结构体、类、接口、枚举和不透明类型中
 - 返回值能被推断时，可以省略
+- `this` 需要显式出现在参数表达式中，以表示它在表达式中的位置
 - 不支持泛型参数
 - 接口中的运算符重载声明不能带有实现
-- 带有隐含的 `this` 参数，用户无需也不能显式声明，编译器会为它分配第一个参数位
 - 重写基类运算符或实现接口运算符后，该运算符重载自动多态，子类或实现类型中需要显式使用 `override` 标注
-- 运算符签名由运算符名和参数列表唯一确定
-- 支持声明多个同名运算符重载，具有相同运算符名、不同签名的运算符重载可以共存
+- 运算符签名由参数表达式唯一确定
+- 支持声明多个同名运算符重载，具有不同签名的运算符重载可以共存
+- 参数表达式参考[运算符部分](./operator.md)
 
 这些都是合法的运算符重载：
 
 ```vanillang
-op +(other: Complex) -> Complex {
+func op(this + other: Complex) -> Complex {
     return Complex(this.real + other.real, this.imaginary + other.imaginary)
 }
 ```
@@ -548,7 +549,7 @@ ClassProperty ::= [('static' ['const']) | 'weak'] Identifier [':' Type] ['=' Exp
 Method ::=  ['static' | 'override'] FunctionDeclaration;
 Constructor ::= 'init' '(' [ParameterList] ')' FunctionBody;
 Operator ::=  ['override'] OperatorHeader FunctionBody;
-OperatorHeader ::= 'op' OverloadableOperator '(' [ParameterList] ')' ['->' (Type | 'void')];
+OperatorHeader ::= 'func' 'op' '(' ParameterExpression ')' ['->' (Type | 'void')];
 
 InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] InterfaceBody;
 InterfaceBody ::= '{' InterfaceMember* '}';

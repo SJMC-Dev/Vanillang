@@ -9,7 +9,6 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `let`   | 声明一个变量       | `let playersSelector = @a`、`let marker: Entity? = Entity.fromSelector(@n[type = "minecraft:marker"])` |
 | `const` | 声明一个编译时常量 | `const pi = 3.14`                                                                                      |
 
-
 ## 函数与控制流
 
 | 关键字     | 用途                                             | 示例                                                                                      |
@@ -69,7 +68,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `final`      | 声明一个类不能被继承                                   | `final class World`                                                            |
 | `override`   | 标识一个成员函数覆盖了基类的同名函数                   | `override func getName() -> string`                                            |
 | `none`       | 实例化一个表示空值的 `Optional`                        | `let optionalPlayer: Player? = none`                                           |
-| `op`         | 声明一个运算符重载函数                                 | `op +(other: Float3) -> Float3`                                                |
+| `op`         | 声明一个运算符重载函数                                 | `func op(this + other: Float3) -> Float3`                                      |
 | `void`       | 表示函数没有返回值                                     | `func onLoad() -> void`                                                        |
 | `weak`       | 用于在类成员中打破循环引用，只能在类的实例属性中使用   | `private weak parent: Foo?`                                                    |
 
