@@ -24,7 +24,7 @@
 | `where`          | 表示泛型约束的开始                                                                |
 | `when`           | 表示泛型特化的开始                                                                |
 | `countof`        | 用于获取一个参数包的参数个数                                                      |
-| `constraint`     | 用于表示一个基于语法与语义合法性的泛型约束常量表达式，类型为 `bool`               |
+| `requires`       | 用于表示一个基于语法与语义合法性的泛型约束常量表达式，类型为 `bool`               |
 | `shad`           | 用于声明一个资源包着色器函数，`shader` 计划作为标准库的一个模块名，所以用 `shad`  |
 | `uniform`        | 用于声明一个跨调用一致的变量，只能在着色器中使用                                  |
 | `!`              | 非空断言运算符，用于获取 `Optional<T>` 包装的对象，如果对象为 `none` 则禁用数据包 |
@@ -57,10 +57,10 @@ struct Factorial<N: int> when N == 0 {
 ### 泛型变量及常量声明与语言级泛型约束
 
 计划支持为 `let` 和 `const` 提供泛型参数，带来更强大的泛型系统。
-计划加入 `constraint` 表达式，用于合法性检查，参考以下用例：
+计划加入 `requires` 表达式，用于合法性检查，参考以下用例：
 
 ```vanillang
-const addable<T: type> = constraint(a: T, b: T) { a + b }
+const addable<T: type> = requires(a: T, b: T) { a + b }
 
 func add<T: type>(a: T, b: T) where addable<T> -> T {
     return a + b
