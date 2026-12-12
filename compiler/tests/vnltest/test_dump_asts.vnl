@@ -409,12 +409,13 @@ func expressions(a: int, b: int, c: int, flag: bool, text: string, holder: Holde
     let suffix = text[1..]
     let conversions = [int(3.5), long(a), float(a), double(a), bool(text), string(a), list(values), dict(info)]
     let numbers = [0, 9i, 2147483648l, 0b1010, 0o17, 0xff, 3.14, 2.5d, 1e3f, .5, 2.e1d]
-    let strings = ["double", 'single', r"C:\raw", f"sum: $(a + b)", f'$(a)$(b)', f"nested $(f'inner $(text)')", "你好"]
+    let strings = ["double", 'single', r"C:\raw", f"sum: $(a + b)", f'$(a)$(b)', f"nested $(f'inner $(text)')", "你好", f"C:\\"]
     let booleans = [true, false]
     let selectors = [@p, @r, @a, @e, @s, @n]
     let filtered = @e[type = "minecraft:marker", limit = 1, sort = "nearest"]
     let excluded = @a[team =! "hider", tag =! ""]
     let compound = {name: "Steve", "display name": text, in: "minecraft:overworld", nested: {axis: "y"}, items: [1, 2]}
+    let duplicated = {mode: "survival", mode: "creative"}
     let half = flag ? .5 : 1.
     let nothing = none
 }
