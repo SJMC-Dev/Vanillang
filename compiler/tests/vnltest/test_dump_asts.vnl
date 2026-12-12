@@ -1,0 +1,532 @@
+import vnltest.test_dump_tokens
+import vnltest.test_dump_tokens as tokens
+import vnltest.test_dump_tokens.*
+import vnltest.test_dump_tokens.Lexeme
+import vnltest.test_dump_tokens.{
+    self as tokenModule,
+    *,
+    Lexeme as TokenLexeme
+}
+import vnltest.{
+    test_dump_tokens.{
+        self,
+        Span
+    },
+    test_dump_tokens.Span as TokenSpan
+}
+
+const maxPlayers: int = 20
+const pi = 3.14
+const greeting = "你好，Vanillang"
+const initialState = {mode: "survival", "difficulty": 2, in: "minecraft:overworld", nested: {axis: "y"}}
+const numberList = [1, 2, 3, 4, -5]
+const emptyList = []
+const emptyDict = {}
+private const mask = 0x7f
+metadata[deprecated, nowarnings]
+const legacyLimit = 10
+
+let counter: int = 0
+let players = @a
+let marker: Holder<int>? = none
+let compactHolder: Holder<int>=Holder<int>(1)
+let nestedHolder: Holder<Holder<int>>=Holder<Holder<int>>(compactHolder)
+private let cache: dict = {}
+metadata[experimental, gameversion("1.21.4..26.3")]
+let experimentalFlag = true
+
+type NamespaceId = string
+type Alias<T: type> = T
+type Callback = func(int, string?) -> void
+type Transformer<T: type, U: type> = func(T) -> U
+type MaybeCallback = (func(float) -> Holder<int>)?
+type Factory = func() -> func(int) -> int?
+type Nested = Holder<Holder<Holder<int>>>
+type Qualified = vnltest.test_dump_tokens.Span<list, dict>
+type Primitives = func(int, long, float, double, bool, string, list, dict) -> void
+private type ImportedSpan = tokens.Span<int, string>
+metadata[experimental]
+type Experimental = TokenLexeme<NamespaceId>
+
+interface Stringable {
+    func toString() -> string
+}
+
+interface Container<T: type> {
+    func size() -> int
+    func get(index: int) -> T?
+    func map<U: type>(transform: func(T) -> U) -> Container<U>
+    metadata[nowarnings]
+    func op(this[index: int]) -> T?
+    func op(this == other: Container<T>) -> bool
+}
+
+struct Holder<T: type> implements Container<T> {
+    value: T?
+
+    func init(value: T?) {
+        this.value = value
+    }
+
+    static func empty() -> Holder<T> {
+        return Holder<T>(none)
+    }
+
+    override func size() -> int {
+        return value == none ? 0 : 1
+    }
+
+    override func get(index: int) -> T? {
+        return index == 0 ? value : none
+    }
+
+    override func map<U: type>(transform: func(T) -> U) -> Container<U> {
+        if (let present = value) {
+            return Holder<U>(transform(present))
+        }
+        return Holder<U>.empty()
+    }
+
+    override func op(this[index: int]) -> T? {
+        return get(index)
+    }
+
+    override func op(this == other: Container<T>) -> bool {
+        return size() == other.size()
+    }
+}
+
+metadata[experimental]
+struct Vec2 implements Stringable {
+    x: int
+    y: int = 0
+    private tag: string = "vec2"
+    static origin: Vec2 = Vec2(0, 0)
+    static const dimensions = 2
+    public static const unit: int = 1
+
+    func init(x: int, y: int) {
+        this.x = x
+        this.y = y
+    }
+
+    metadata[deprecated]
+    private func init() {}
+
+    func op(+this) -> Vec2 { return this }
+    func op(-this) -> Vec2 { return Vec2(-x, -y) }
+    func op(~this) -> Vec2 { return Vec2(~x, ~y) }
+    func op(this + other: Vec2) -> Vec2 { return Vec2(x + other.x, y + other.y) }
+    func op(this - other: Vec2) -> Vec2 { return Vec2(x - other.x, y - other.y) }
+    func op(this * scale: int) -> Vec2 { return Vec2(x * scale, y * scale) }
+    func op(this / scale: int) -> Vec2 { return Vec2(int(x / scale), int(y / scale)) }
+    func op(this // scale: int) -> Vec2 { return Vec2(x // scale, y // scale) }
+    func op(this % scale: int) -> Vec2 { return Vec2(x % scale, y % scale) }
+    func op(this ** power: int) -> Vec2 { return Vec2(x ** power, y ** power) }
+    func op(offset: int + this) -> Vec2 { return Vec2(offset + x, offset + y) }
+    func op(offset: int - this) -> Vec2 { return Vec2(offset - x, offset - y) }
+    func op(scale: int * this) -> Vec2 { return Vec2(scale * x, scale * y) }
+    func op(dividend: int / this) -> Vec2 { return Vec2(int(dividend / x), int(dividend / y)) }
+    func op(dividend: int // this) -> Vec2 { return Vec2(dividend // x, dividend // y) }
+    func op(dividend: int % this) -> Vec2 { return Vec2(dividend % x, dividend % y) }
+    func op(base: int ** this) -> Vec2 { return Vec2(base ** x, base ** y) }
+    func op(this == other: Vec2) -> bool { return x == other.x && y == other.y }
+    func op(this <=> other: Vec2) -> Ordering? { return x * x + y * y <=> other.x * other.x + other.y * other.y }
+    func op(this & other: Vec2) -> Vec2 { return Vec2(x & other.x, y & other.y) }
+    func op(this | other: Vec2) -> Vec2 { return Vec2(x | other.x, y | other.y) }
+    func op(this ^ other: Vec2) -> Vec2 { return Vec2(x ^ other.x, y ^ other.y) }
+    func op(this << bits: int) -> Vec2 { return Vec2(x << bits, y << bits) }
+    func op(this >> bits: int) -> Vec2 { return Vec2(x >> bits, y >> bits) }
+    func op(this >>> bits: int) -> Vec2 { return Vec2(x >>> bits, y >>> bits) }
+    func op(this..other: Vec2) -> Range<Vec2> { return Range<Vec2>(this, other) }
+    func op(this(scale: int, offset: int = 0)) -> Vec2 { return this * scale + Vec2(offset, offset) }
+    func op(this[index: int]) -> int? { return index == 0 ? x : index == 1 ? y : none }
+    func op(this[index: int] = value: int) -> void {
+        if (index == 0) x = value else y = value
+    }
+
+    func length() -> float {
+        return float(x * x + y * y) ** 0.5
+    }
+
+    static func fromList(values: list) -> Vec2? {
+        if (let first = values.get<int>(0)) {
+            if (let second = values.get<int>(1)) {
+                return Vec2(first, second)
+            }
+        }
+        return none
+    }
+
+    override func toString() -> string {
+        return f"($(x), $(y))"
+    }
+}
+
+class Node<T: type> {
+    value: T
+    protected weak parent: Node<T>?
+    weak sibling: Node<T>?
+    private children: list = []
+
+    func init(value: T) {
+        this.value = value
+    }
+
+    func getParent() -> Node<T>? {
+        return parent
+    }
+}
+
+class Base implements Stringable {
+    protected name: string
+
+    func init(name: string) {
+        this.name = name
+    }
+
+    func describe() -> string {
+        return name
+    }
+
+    override func toString() -> string {
+        return f"Base($(name))"
+    }
+
+    func op(this == other: Base) -> bool {
+        return name == other.name
+    }
+}
+
+metadata[nowarnings]
+final class Counter extends Base implements Container<int>, Stringable {
+    private count: int = 0
+    protected caption: string
+    public weak owner: Counter?
+    static instances: int = 0
+    static const limit: int = 100
+    private static const prefix = "counter"
+
+    func init(caption: string, start: int = 0) {
+        this.caption = caption
+        count = start
+        super(f"$(prefix)-$(caption)")
+        instances += 1
+    }
+
+    metadata[deprecated]
+    protected func init() {
+        caption = "default"
+        super(prefix)
+    }
+
+    override func describe() -> string {
+        return f"$(super.describe()): $(count)"
+    }
+
+    override func size() -> int { return count }
+    override func get(index: int) -> int? { return index < count ? index : none }
+    override func map<U: type>(transform: func(int) -> U) -> Container<U> { return Holder<U>(transform(count)) }
+    override func op(this[index: int]) -> int? { return get(index) }
+    override func op(this == other: Container<int>) -> bool { return size() == other.size() }
+
+    metadata[experimental]
+    public static func create(caption: string) -> Counter {
+        return Counter(caption)
+    }
+}
+
+private final class Leaf extends Node<int> {}
+
+enum Result<T: type, E: type> implements Stringable {
+    Ok(value: T)
+    Error(message: E, code: int)
+    metadata[deprecated]
+    Unknown
+
+    static const defaultCode = -1
+    private static fallbackMessage: string = "unknown"
+
+    func isOk() -> bool {
+        return this instanceof Ok
+    }
+
+    public func valueOr(defaultValue: T) -> T {
+        switch (let result = this) {
+            case Ok -> return result.value
+            default -> return defaultValue
+        }
+    }
+
+    override func toString() -> string {
+        return isOk() ? "ok" : fallbackMessage
+    }
+
+    private static func fail(message: E) -> Result<T, E> {
+        return Error(message, defaultCode)
+    }
+
+    func op(this(fallback: T)) -> T {
+        return valueOr(fallback)
+    }
+
+    metadata[nowarnings]
+    override func op(this == other: Result<T, E>) -> bool {
+        return isOk() == other.isOk()
+    }
+}
+
+metadata[experimental]
+enum Gamemode {
+    Survival
+    Creative
+    Adventure
+    Spectator
+}
+
+opaque Entity implements Stringable {
+    func getName() -> string {
+        command("26.3") {
+            data get entity @s CustomName
+        }
+        return ""
+    }
+
+    static func fromSelector(selector: string) -> Entity? {
+        return none
+    }
+
+    protected func refresh() -> void {}
+
+    private func uuid() -> string {
+        return ""
+    }
+
+    override func toString() -> string {
+        return getName()
+    }
+
+    func op(this == other: Entity) -> bool {
+        return uuid() == other.uuid()
+    }
+}
+
+metadata[nowarnings]
+opaque Player extends Entity implements Stringable {
+    override func getName() -> string {
+        return super.getName()
+    }
+
+    protected override func refresh() -> void {}
+
+    metadata[deprecated]
+    public static func all() -> list {
+        return [@a]
+    }
+
+    override func op(this == other: Entity) -> bool {
+        return this === other
+    }
+}
+
+private opaque Handle<T: type> {}
+
+func onLoad() -> void {
+    if (counter > 0) {
+        return
+    }
+    counter = 1
+}
+
+func onTick() {}
+
+func factorial(n: int) -> int {
+    if (n <= 1) return 1
+    return n * callee(n - 1)
+}
+
+func greet(name: string, times: int = 1, suffix: string? = none) -> void {
+    for (let i in 0..times) {
+        world.print(f"Hello, $(name)$(suffix ?? "")! #$(i + 1)")
+    }
+}
+
+func identity<T: type>(value: T) -> T {
+    return value
+}
+
+func makeSpan<A: type, B: type>(first: A, second: B) -> tokens.Span<A, B> {
+    return tokens.Span<A, B>(first, second)
+}
+
+func makeAdder(n: int) -> func(int) -> int {
+    return adders.get<func(int) -> int>(n) ?? identity<int>
+}
+
+metadata[gameversion("26.3")]
+private func setTime(time: int) -> void {
+    command("26.3") {
+        $time set $(time)
+    }
+}
+
+func expressions(a: int, b: int, c: int, flag: bool, text: string, holder: Holder<int>?, values: list, info: dict) -> void {
+    let grouped = (a + b) * (a - b)
+    let arithmetic = a + b - a * b / a // b % a
+    let power = -a ** 2 ** b
+    let reciprocal = 2 ** -b
+    let unary = +a - -b + ~a
+    let logical = !flag && flag || !(a == b)
+    let equality = a == b && a != b
+    let sameObject = holder === holder || holder !== none
+    let relational = a < b || a <= b || a > b || a >= b
+    let ordering = a <=> b
+    let bitwise = a & b | a ^ b
+    let shifts = a << 1 + b >> 2 >>> 3
+    let closedRange = 0..9
+    let leftOpenRange = ..b
+    let rightOpenRange = a..
+    let isHolder = holder instanceof Holder<int>
+    let checked = (holder instanceof Holder<int>?) ? 1 : 0
+    let choice = flag ? a : flag ? b : c
+    let fallback = holder?.value ?? holder?.get(0) ?? 0
+    let member = text.length
+    let chained = holder
+        ?.value
+        ?.toString()
+    let call = factorial(a)
+    let nestedCall = identity<int>(factorial(identity<int>(b)))
+    let genericCall = makeSpan<int, string>(a, text)
+    let deepGeneric = identity<Holder<Holder<int>>>(none)
+    let genericMember = Holder<int>.empty()
+    let functionReference = identity<string>
+    let lessThan = a < b
+    let splitShift = a < b >> 1
+    let relationalChain = a < b > c
+    let character = text[0]
+    let slice = text[1..3]
+    let prefix = text[..2]
+    let suffix = text[1..]
+    let conversions = [int(3.5), long(a), float(a), double(a), bool(text), string(a), list(values), dict(info)]
+    let numbers = [0, 9i, 2147483648l, 0b1010, 0o17, 0xff, 3.14, 2.5d, 1e3f, .5, 2.e1d]
+    let strings = ["double", 'single', r"C:\raw", f"sum: $(a + b)", f'$(a)$(b)', f"nested $(f'inner $(text)')", "你好"]
+    let booleans = [true, false]
+    let selectors = [@p, @r, @a, @e, @s, @n]
+    let filtered = @e[type = "minecraft:marker", limit = 1, sort = "nearest"]
+    let excluded = @a[team =! "hider", tag =! ""]
+    let compound = {name: "Steve", "display name": text, in: "minecraft:overworld", nested: {axis: "y"}, items: [1, 2]}
+    let half = flag ? .5 : 1.
+    let nothing = none
+}
+
+func statements(player: Player, values: list, info: dict) -> int {
+    let total: int = 0
+    let maybe: int? = none
+    let entity = try Entity.fromSelector(@n[type = "minecraft:creeper"])
+    const limit = 10
+    const epsilon: float = 1e-3
+
+    total = 1
+    maybe ??= total
+    total += 1
+    total -= 1
+    total *= try compute(total)
+    total /= 2
+    total //= 2
+    total %= 3
+    total **= 2
+    total &= 0xff
+    total |= 1
+    total ^= 2
+    total <<= 2
+    total >>= 1
+    total >>>= 1
+    info["score"] = total
+    player.score = total
+    values[0] = try compute(total)
+
+    compute(total)
+    try compute(total)
+    identity<int>(total)
+    let callback: func(int) -> int = factorial
+    callback(total)
+    (callback)(total)
+    world
+        .print("chained")
+
+    {
+        let scoped = total
+    }
+
+    metadata[nowarnings] {
+        reload
+    }
+
+    if (total > limit) {
+        total = limit
+    } else if (let found: int = find(values)) {
+        total = found
+    } else total = 0
+
+    if (entity instanceof Player) {
+        total += 1
+    }
+    else {
+        total -= 1
+    }
+
+    if (total == 0) return 0
+
+    switch (total) {
+        case 1 -> compute(1)
+        case -1 -> {
+            compute(-1)
+        }
+        default -> return total
+    }
+
+    switch (player.getGamemode()) {
+        case Gamemode.Creative -> player.setGamemode(Gamemode.Survival)
+    }
+
+    switch (let result = parse(info)) {
+        case Ok when result.value > 0 -> total = result.value
+        case Error -> {
+            return -1
+        }
+        default -> {}
+    }
+
+    switch (let wrapped = find(values)) {
+        case Holder<int> -> compute(0)
+    }
+
+    while (total > 0) total -= 1
+
+    while (let next = poll()) {
+        total += next
+    }
+
+    label outer for (let i in 0..9) {
+        label inner while (true) {
+            if (i % 2 == 0) continue outer
+            if (i > 5) break outer
+            break
+        }
+        continue
+    }
+
+    for (let item: int in values) {
+        total += item
+    }
+
+    command("1.21.4..26.3") {
+        say hello
+
+        $tellraw @a {"text":"$(total)"}
+        $execute as @a at @s \
+            run scoreboard players set @s score $(total)
+    }
+
+    return total
+}

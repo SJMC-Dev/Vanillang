@@ -1,0 +1,76 @@
+#** Lexical elements of Vanillang.
+ * Each group below is a line or block of tokens.
+ *#
+# identifiers
+#* contextual keywords and string prefixes
+   without quotes lex as identifiers *#
+#**#
+foo Bar _ _private snake_case camelCase PascalCase x1 f r F R fString rawValue expr stmt decl shell
+
+# keywords
+let const
+func return if else for while label break continue switch case default when try callee in reload init command
+int long float double bool string list dict
+class struct interface type enum opaque extends implements this super private protected public static instanceof final override none op void weak
+true false
+import as self
+metadata
+
+# reserved words
+export async await yield from abstract decorate record assert typeof typename defer meta macro where countof requires shad uniform
+
+# integers
+0 5 1234 9i 9I 2147483648l 2147483648L
+0b10100 0B11l 0o777 0O17i 0x3f3f3f3f 0XFFl 0xDeadBeef
+
+# floats
+3.14 3.141596f 1.414213562373d 64.0D 1.5F 2. .5 .1f .5e3 2.e1d
+1e3 1e3f 3e-4 2.5E+10d 6.02e23D
+
+# strings
+"Hello, Vanillang!" 'Minecraft' "" ''
+"escapes: \b \f \n \r \s \t \\ \" \'" 'it\'s'
+"# not a comment" "$(not interpolated)" "你好，世界" "🎮"
+r"C:\path\to\file" R'raw\n' r""
+
+# format strings
+f"plain" F'plain' f"value: $(value)" f'$(a)$(b)' f"$(flag ? "yes" : "no")"
+f"sum: $(add(a, (b + c)))" f"name: $(info["name"])" f"outer $(f'inner $(x)') done" f"escaped \$(no) and $(yes)"
+
+# selectors
+@p @r @a @e @s @n
+@e[type = "minecraft:marker", limit = 1] @a[team =! "hider"] @r[team =! ""]
+
+# operators
++ - * / // % **
++= -= *= /= //= %= **=
+= ??=
+== === != !== > >= < <= <=>
+&& || ?? !
+->
+& | ^ ~ << >> >>>
+&= |= ^= <<= >>= >>>=
+
+# punctuations
+. , : ? ?. .. ...
+( ) { } [ ]
+
+# adjacent tokens
+a+-b a<=>b a!==b a===b a=-1 x>>>=y>>2 x//=y**2
+Box<Box<int>> Box<Box<Box<int>>>
+cond?.5:.25 opt?.field 1.
+0..9 ..9 0.. 1... values...
+@e[type=!"minecraft:player"]
+
+# inline command block
+command("1.21.4..26.3") {
+    say hello
+
+    $tellraw @a {"text":"$(name)"}
+    $execute as @a at @s \
+        run say $(name)
+}
+
+let #* inline *# inlined = 1
+let answer = 42 # trailing comment
+# end of file
