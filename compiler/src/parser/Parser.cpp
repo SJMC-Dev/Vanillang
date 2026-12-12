@@ -3577,7 +3577,7 @@ namespace vnlc {
     }
 
     DictLiteralParsingResult Parser::parseDictLiteral() {
-        std::unordered_map<std::string, std::unique_ptr<ExpressionNode>> entries;
+        std::vector<DictEntryItem> entries;
 
         SourceLocation firstLoc = locate();
 
@@ -3588,7 +3588,7 @@ namespace vnlc {
         if (!check(TokenKind::RIGHT_BRACE)) {
             do {
                 auto entryResult = parseDictEntry();
-                entries.emplace(std::move(entryResult.key), std::move(entryResult.value));
+                entries.emplace_back(std::move(entryResult.key), std::move(entryResult.value));
             } while (match(TokenKind::COMMA));
         }
 
@@ -3700,7 +3700,7 @@ namespace vnlc {
 
         auto result = parseExpression();
 
-        SelectorArgumentItem item{ .key = std::move(key), .negated = negated, .value = std::move(result.expression) };
+        SelectorArgumentItem item{ .key = std::move(key), .value = std::move(result.expression), .negated = negated };
         return { .argument = std::move(item) };
     }
 

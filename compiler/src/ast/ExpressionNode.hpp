@@ -8,7 +8,6 @@
 #include "common/SourceLocation.hpp"
 #include <memory>
 #include <string>
-#include <unordered_map>
 #include <variant>
 #include <vector>
 
@@ -167,7 +166,7 @@ namespace vnlc {
 
     class DictLiteralExpressionNode : public LiteralExpressionNode {
     private:
-        std::unordered_map<std::string, std::unique_ptr<ExpressionNode>> entries;
+        std::vector<DictEntryItem> entries;
 
     public:
         static constexpr Tag minTag = Tag::DICT_LITERAL_EXPRESSION;
@@ -175,9 +174,9 @@ namespace vnlc {
 
         DictLiteralExpressionNode() = delete;
 
-        DictLiteralExpressionNode(std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>&& entries, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
+        DictLiteralExpressionNode(std::vector<DictEntryItem>&& entries, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
-        [[nodiscard]] const std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>& getEntries() const noexcept;
+        [[nodiscard]] const std::vector<DictEntryItem>& getEntries() const noexcept;
     };
 
     class SelectorLiteralExpressionNode : public LiteralExpressionNode {

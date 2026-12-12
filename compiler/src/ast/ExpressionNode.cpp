@@ -91,15 +91,11 @@ namespace vnlc {
         return elements;
     }
 
-    DictLiteralExpressionNode::DictLiteralExpressionNode(
-        std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>&& entries,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
+    DictLiteralExpressionNode::DictLiteralExpressionNode(std::vector<DictEntryItem>&& entries, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : LiteralExpressionNode(Tag::DICT_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
           entries(std::move(entries)) {}
 
-    const std::unordered_map<std::string, std::unique_ptr<ExpressionNode>>& DictLiteralExpressionNode::getEntries() const noexcept {
+    const std::vector<DictEntryItem>& DictLiteralExpressionNode::getEntries() const noexcept {
         return entries;
     }
 

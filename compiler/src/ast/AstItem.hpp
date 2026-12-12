@@ -25,10 +25,15 @@ namespace vnlc {
         std::vector<std::unique_ptr<LiteralExpressionNode>> values; // empty if no value
     };
 
+    struct DictEntryItem {
+        std::string key;
+        std::unique_ptr<ExpressionNode> value;
+    };
+
     struct SelectorArgumentItem {
         std::string key;
-        bool negated;
         std::unique_ptr<ExpressionNode> value;
+        bool negated;
     };
 
     struct ExpressionMatchItem {
