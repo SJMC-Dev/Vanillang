@@ -1,78 +1,252 @@
 #include "Parser.hpp"
-#include "ast/declaration/DeclarationNode.hpp"
-#include "ast/declaration/ImportDeclarationNode.hpp"
-#include "ast/declaration/OperatorDeclarationNode.hpp"
-#include "ast/declaration/TypeDeclarationKind.hpp"
-#include "ast/declaration/ValueDeclarationKind.hpp"
-#include "ast/declaration/ValueDeclarationNode.hpp"
-#include "ast/expression/BinaryExpressionKind.hpp"
-#include "ast/expression/BinaryExpressionNode.hpp"
-#include "ast/expression/ConditionalExpressionNode.hpp"
-#include "ast/expression/DictLiteralExpressionNode.hpp"
-#include "ast/expression/FunctionCallExpressionNode.hpp"
-#include "ast/expression/ListLikeLiteralExpressionKind.hpp"
-#include "ast/expression/ListLikeLiteralExpressionNode.hpp"
-#include "ast/expression/MemberAccessExpressionKind.hpp"
-#include "ast/expression/MemberAccessExpressionNode.hpp"
-#include "ast/expression/NoneExpressionNode.hpp"
-#include "ast/expression/PrimitiveTypeExpressionKind.hpp"
-#include "ast/expression/PrimitiveTypeExpressionNode.hpp"
-#include "ast/expression/RangeExpressionNode.hpp"
-#include "ast/expression/SelectorLiteralExpressionItem.hpp"
-#include "ast/expression/SelectorLiteralExpressionKind.hpp"
-#include "ast/expression/SelectorLiteralExpressionNode.hpp"
-#include "ast/expression/SimpleLiteralExpressionNode.hpp"
-#include "ast/expression/StringLiteralExpressionKind.hpp"
-#include "ast/expression/StringLiteralExpressionNode.hpp"
-#include "ast/expression/SubscriptExpressionNode.hpp"
-#include "ast/expression/SuperExpressionNode.hpp"
-#include "ast/expression/ThisExpressionNode.hpp"
-#include "ast/expression/UnaryExpressionKind.hpp"
-#include "ast/expression/UnaryExpressionNode.hpp"
-#include "ast/module/ModuleNode.hpp"
-#include "ast/statement/SwitchStatementItem.hpp"
-#include "ast/statement/SwitchStatementKind.hpp"
-#include "ast/statement/SwitchStatementNode.hpp"
-#include "ast/typeannotation/CustomizedTypeAnnotationNode.hpp"
-#include "ast/typeannotation/PrimitiveTypeAnnotationKind.hpp"
-#include "ast/typeannotation/PrimitiveTypeAnnotationNode.hpp"
-#include "ast/typeannotation/VoidTypeAnnotationNode.hpp"
-#include "enum/Enum.hpp"
-#include "error/IllegalModuleOrPackageNameError.hpp"
-#include "error/SyntaxError.hpp"
-#include "outline/ClassDeclarationOutline.hpp"
-#include "outline/EnumDeclarationOutline.hpp"
-#include "outline/InterfaceDeclarationOutline.hpp"
-#include "outline/TypeAliasDeclarationOutline.hpp"
+#include "Contexts.hpp"
+#include "Results.hpp"
+#include "ast/AstItem.hpp"
+#include "ast/AstNode.hpp"
+#include "ast/DeclarationNode.hpp"
+#include "ast/ExpressionNode.hpp"
+#include "ast/IdentifierNode.hpp"
+#include "ast/StatementNode.hpp"
+#include "ast/TypeAnnotationNode.hpp"
+#include "common/Diagnostic.hpp"
+#include "common/Enums.hpp"
+#include "common/SourceLocation.hpp"
 #include "token/Token.hpp"
-#include "token/TokenKind.hpp"
-#include "token/TokenKindUtil.hpp"
-#include "utils/Utils.hpp"
-#include "vni/import/ImportedClass.hpp"
-#include "vni/import/ImportedEnum.hpp"
-#include "vni/import/ImportedInterface.hpp"
-#include "vni/import/ImportedTypeAlias.hpp"
 #include <algorithm>
-#include <cctype>
-#include <cstdint>
 #include <memory>
-#include <optional>
-#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace vnlc {
-    Outline::Outline(std::vector<std::string>&& names, std::unordered_map<std::string, Outline>&& children) : names(std::move(names)), children(std::move(children)) {}
+    namespace {
+        const std::unordered_set<TokenKind> primitiveTypes = {
+            TokenKind::INT_TYPE, TokenKind::LONG_TYPE, TokenKind::FLOAT_TYPE, TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE, TokenKind::STRING_TYPE, TokenKind::LIST_TYPE, TokenKind::DICT_TYPE,
+        };
 
-    bool Outline::hasName(const std::string& name) const noexcept {
-        return std::ranges::find(names, name) == names.end();
-    }
+        const std::unordered_set<TokenKind> rightAnglesWithoutEqual = {
+            TokenKind::RIGHT_ANGLE,
+            TokenKind::DOUBLE_RIGHT_ANGLE,
+            TokenKind::TRIPLE_RIGHT_ANGLE,
+        };
 
-    const Outline& Outline::getChildByName(const std::string& name) const noexcept {
-        return children.at(name);
-    }
+        const std::unordered_set<TokenKind> rightAnglesWithEqual = {
+            TokenKind::RIGHT_ANGLE_EQUAL,
+            TokenKind::DOUBLE_RIGHT_ANGLE_EQUAL,
+            TokenKind::TRIPLE_RIGHT_ANGLE_EQUAL,
+        };
+
+        const std::unordered_set<TokenKind> typeDeclStarters = {
+            TokenKind::STRUCT, TokenKind::CLASS, TokenKind::FINAL, TokenKind::INTERFACE, TokenKind::ENUM, TokenKind::OPAQUE, TokenKind::TYPE,
+        };
+
+        const std::unordered_set<TokenKind> unaryParameterExpressionOperators = {
+            TokenKind::PLUS,
+            TokenKind::MINUS,
+            TokenKind::TILDE,
+        };
+
+        const std::unordered_map<TokenKind, std::string_view> unaryOverloadNames = {
+            { TokenKind::PLUS, "uadd" },
+            { TokenKind::MINUS, "usub" },
+            { TokenKind::TILDE, "bnot" },
+        };
+
+        const std::unordered_set<TokenKind> reversibleBinaryOperators = {
+            TokenKind::PLUS, TokenKind::MINUS, TokenKind::ASTERISK, TokenKind::SLASH, TokenKind::DOUBLE_SLASH, TokenKind::PERCENT, TokenKind::DOUBLE_ASTERISK,
+        };
+
+        const std::unordered_set<TokenKind> nonReversibleBinaryOperators = {
+            TokenKind::DOUBLE_EQUAL,      TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE, TokenKind::AMPERSAND,          TokenKind::PIPE,       TokenKind::CARET,
+            TokenKind::DOUBLE_LEFT_ANGLE, TokenKind::DOUBLE_RIGHT_ANGLE,           TokenKind::TRIPLE_RIGHT_ANGLE, TokenKind::DOUBLE_DOT,
+        };
+
+        const std::unordered_map<TokenKind, std::string_view> binaryOverloadNames = {
+            { TokenKind::PLUS, "add" },
+            { TokenKind::MINUS, "sub" },
+            { TokenKind::ASTERISK, "mul" },
+            { TokenKind::SLASH, "div" },
+            { TokenKind::DOUBLE_SLASH, "idiv" },
+            { TokenKind::PERCENT, "mod" },
+            { TokenKind::DOUBLE_ASTERISK, "exp" },
+            { TokenKind::DOUBLE_EQUAL, "eq" },
+            { TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE, "cmp" },
+            { TokenKind::AMPERSAND, "band" },
+            { TokenKind::PIPE, "bor" },
+            { TokenKind::CARET, "bxor" },
+            { TokenKind::DOUBLE_LEFT_ANGLE, "sla" },
+            { TokenKind::DOUBLE_RIGHT_ANGLE, "sra" },
+            { TokenKind::TRIPLE_RIGHT_ANGLE, "srl" },
+            { TokenKind::DOUBLE_DOT, "rnge" },
+        };
+
+        const std::unordered_map<TokenKind, std::string_view> reversedBinaryOverloadNames = {
+            { TokenKind::PLUS, "radd" },          { TokenKind::MINUS, "rsub" },   { TokenKind::ASTERISK, "rmul" },        { TokenKind::SLASH, "rdiv" },
+            { TokenKind::DOUBLE_SLASH, "ridiv" }, { TokenKind::PERCENT, "rmod" }, { TokenKind::DOUBLE_ASTERISK, "rexp" },
+        };
+
+        const std::unordered_set<TokenKind> equalityOperators = {
+            TokenKind::DOUBLE_EQUAL,
+            TokenKind::TRIPLE_EQUAL,
+            TokenKind::EXCLAMATION_EQUAL,
+            TokenKind::EXCLAMATION_DOUBLE_EQUAL,
+        };
+
+        const std::unordered_map<TokenKind, BinaryExpressionKind> equalityExpressionKinds = {
+            { TokenKind::DOUBLE_EQUAL, BinaryExpressionKind::EQUAL },
+            { TokenKind::TRIPLE_EQUAL, BinaryExpressionKind::REFERENCE_EQUAL },
+            { TokenKind::EXCLAMATION_EQUAL, BinaryExpressionKind::NOT_EQUAL },
+            { TokenKind::EXCLAMATION_DOUBLE_EQUAL, BinaryExpressionKind::REFERENCE_NOT_EQUAL },
+        };
+
+        const std::unordered_set<TokenKind> relationalOperators = {
+            TokenKind::LEFT_ANGLE, TokenKind::LEFT_ANGLE_EQUAL, TokenKind::RIGHT_ANGLE, TokenKind::RIGHT_ANGLE_EQUAL, TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE,
+        };
+
+        const std::unordered_map<TokenKind, BinaryExpressionKind> relationalExpressionKinds = {
+            { TokenKind::LEFT_ANGLE, BinaryExpressionKind::LESS_THAN },
+            { TokenKind::LEFT_ANGLE_EQUAL, BinaryExpressionKind::LESS_THAN_OR_EQUAL },
+            { TokenKind::RIGHT_ANGLE, BinaryExpressionKind::GREATER_THAN },
+            { TokenKind::RIGHT_ANGLE_EQUAL, BinaryExpressionKind::GREATER_THAN_OR_EQUAL },
+            { TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE, BinaryExpressionKind::COMPARISON },
+        };
+
+        const std::unordered_set<TokenKind> expressionStarters = {
+            TokenKind::IDENTIFIER,  TokenKind::NUMBER,    TokenKind::STRING,      TokenKind::TRUE_LITERAL,     TokenKind::FALSE_LITERAL, TokenKind::THIS,        TokenKind::SUPER,
+            TokenKind::NONE,        TokenKind::CALLEE,    TokenKind::INT_TYPE,    TokenKind::LONG_TYPE,        TokenKind::FLOAT_TYPE,    TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE,
+            TokenKind::STRING_TYPE, TokenKind::LIST_TYPE, TokenKind::DICT_TYPE,   TokenKind::LEFT_PARENTHESIS, TokenKind::LEFT_BRACKET,  TokenKind::LEFT_BRACE,  TokenKind::PLUS,
+            TokenKind::MINUS,       TokenKind::TILDE,     TokenKind::EXCLAMATION, TokenKind::SELECTOR_PREFIX,
+        };
+
+        const std::unordered_set<TokenKind> shiftOperators = {
+            TokenKind::DOUBLE_LEFT_ANGLE,
+            TokenKind::DOUBLE_RIGHT_ANGLE,
+            TokenKind::TRIPLE_RIGHT_ANGLE,
+        };
+
+        const std::unordered_map<TokenKind, BinaryExpressionKind> shiftExpressionKinds = {
+            { TokenKind::DOUBLE_LEFT_ANGLE, BinaryExpressionKind::SHIFT_LEFT },
+            { TokenKind::DOUBLE_RIGHT_ANGLE, BinaryExpressionKind::SHIFT_RIGHT },
+            { TokenKind::TRIPLE_RIGHT_ANGLE, BinaryExpressionKind::SHIFT_RIGHT_UNSIGNED },
+        };
+
+        const std::unordered_set<TokenKind> additiveOperators = {
+            TokenKind::PLUS,
+            TokenKind::MINUS,
+        };
+
+        const std::unordered_map<TokenKind, BinaryExpressionKind> additiveExpressionKinds = {
+            { TokenKind::PLUS, BinaryExpressionKind::ADDITION },
+            { TokenKind::MINUS, BinaryExpressionKind::SUBTRACTION },
+        };
+
+        const std::unordered_set<TokenKind> multiplicativeOperators = {
+            TokenKind::ASTERISK,
+            TokenKind::SLASH,
+            TokenKind::DOUBLE_SLASH,
+            TokenKind::PERCENT,
+        };
+
+        const std::unordered_map<TokenKind, BinaryExpressionKind> multiplicativeExpressionKinds = {
+            { TokenKind::ASTERISK, BinaryExpressionKind::MULTIPLICATION },
+            { TokenKind::SLASH, BinaryExpressionKind::DIVISION },
+            { TokenKind::DOUBLE_SLASH, BinaryExpressionKind::INTEGER_DIVISION },
+            { TokenKind::PERCENT, BinaryExpressionKind::MODULO },
+        };
+
+        const std::unordered_set<TokenKind> unaryOperators = {
+            TokenKind::PLUS,
+            TokenKind::MINUS,
+            TokenKind::TILDE,
+            TokenKind::EXCLAMATION,
+        };
+
+        const std::unordered_map<TokenKind, UnaryExpressionKind> unaryExpressionKinds = {
+            { TokenKind::PLUS, UnaryExpressionKind::UNARY_PLUS },
+            { TokenKind::MINUS, UnaryExpressionKind::UNARY_MINUS },
+            { TokenKind::TILDE, UnaryExpressionKind::BITWISE_NOT },
+            { TokenKind::EXCLAMATION, UnaryExpressionKind::LOGICAL_NOT },
+        };
+
+        const std::unordered_set<TokenKind> postfixOperators = {
+            TokenKind::DOT,
+            TokenKind::QUESTION_DOT,
+            TokenKind::LEFT_PARENTHESIS,
+            TokenKind::LEFT_BRACKET,
+        };
+
+        const std::unordered_set<TokenKind> literalStarters = {
+            TokenKind::NUMBER, TokenKind::STRING, TokenKind::TRUE_LITERAL, TokenKind::FALSE_LITERAL, TokenKind::LEFT_BRACKET, TokenKind::LEFT_BRACE, TokenKind::SELECTOR_PREFIX,
+        };
+
+        const std::unordered_set<TokenKind> keywordExpressionStarters = {
+            TokenKind::INT_TYPE,  TokenKind::LONG_TYPE, TokenKind::FLOAT_TYPE, TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE, TokenKind::STRING_TYPE,
+            TokenKind::LIST_TYPE, TokenKind::DICT_TYPE, TokenKind::THIS,       TokenKind::SUPER,       TokenKind::NONE,      TokenKind::CALLEE,
+        };
+
+        const std::unordered_map<TokenKind, ExpressionKeyword> expressionKeywordMap = {
+            { TokenKind::INT_TYPE, ExpressionKeyword::INT },       { TokenKind::LONG_TYPE, ExpressionKeyword::LONG },    { TokenKind::FLOAT_TYPE, ExpressionKeyword::FLOAT },
+            { TokenKind::DOUBLE_TYPE, ExpressionKeyword::DOUBLE }, { TokenKind::BOOL_TYPE, ExpressionKeyword::BOOLEAN }, { TokenKind::STRING_TYPE, ExpressionKeyword::STRING },
+            { TokenKind::LIST_TYPE, ExpressionKeyword::LIST },     { TokenKind::DICT_TYPE, ExpressionKeyword::DICT },    { TokenKind::THIS, ExpressionKeyword::THIS },
+            { TokenKind::SUPER, ExpressionKeyword::SUPER },        { TokenKind::NONE, ExpressionKeyword::NONE },         { TokenKind::CALLEE, ExpressionKeyword::CALLEE },
+        };
+
+        const std::unordered_set<TokenKind> assignmentOperators = {
+            TokenKind::EQUAL,
+            TokenKind::DOUBLE_QUESTION_EQUAL,
+            TokenKind::PLUS_EQUAL,
+            TokenKind::MINUS_EQUAL,
+            TokenKind::ASTERISK_EQUAL,
+            TokenKind::SLASH_EQUAL,
+            TokenKind::DOUBLE_SLASH_EQUAL,
+            TokenKind::PERCENT_EQUAL,
+            TokenKind::DOUBLE_ASTERISK_EQUAL,
+            TokenKind::AMPERSAND_EQUAL,
+            TokenKind::PIPE_EQUAL,
+            TokenKind::CARET_EQUAL,
+            TokenKind::DOUBLE_LEFT_ANGLE_EQUAL,
+            TokenKind::DOUBLE_RIGHT_ANGLE_EQUAL,
+            TokenKind::TRIPLE_RIGHT_ANGLE_EQUAL,
+        };
+
+        const std::unordered_map<TokenKind, AssignmentKind> assignmentOperatorMap = {
+            { TokenKind::EQUAL, AssignmentKind::ASSIGNMENT },
+            { TokenKind::DOUBLE_QUESTION_EQUAL, AssignmentKind::NULLISH_COALESCING_ASSIGNMENT },
+            { TokenKind::PLUS_EQUAL, AssignmentKind::ADDITION_ASSIGNMENT },
+            { TokenKind::MINUS_EQUAL, AssignmentKind::SUBTRACTION_ASSIGNMENT },
+            { TokenKind::ASTERISK_EQUAL, AssignmentKind::MULTIPLICATION_ASSIGNMENT },
+            { TokenKind::SLASH_EQUAL, AssignmentKind::DIVISION_ASSIGNMENT },
+            { TokenKind::DOUBLE_SLASH_EQUAL, AssignmentKind::INTEGER_DIVISION_ASSIGNMENT },
+            { TokenKind::PERCENT_EQUAL, AssignmentKind::MODULO_ASSIGNMENT },
+            { TokenKind::DOUBLE_ASTERISK_EQUAL, AssignmentKind::EXPONENT_ASSIGNMENT },
+            { TokenKind::AMPERSAND_EQUAL, AssignmentKind::BITWISE_AND_ASSIGNMENT },
+            { TokenKind::PIPE_EQUAL, AssignmentKind::BITWISE_OR_ASSIGNMENT },
+            { TokenKind::CARET_EQUAL, AssignmentKind::BITWISE_XOR_ASSIGNMENT },
+            { TokenKind::DOUBLE_LEFT_ANGLE_EQUAL, AssignmentKind::SHIFT_LEFT_ASSIGNMENT },
+            { TokenKind::DOUBLE_RIGHT_ANGLE_EQUAL, AssignmentKind::SHIFT_RIGHT_ASSIGNMENT },
+            { TokenKind::TRIPLE_RIGHT_ANGLE_EQUAL, AssignmentKind::SHIFT_RIGHT_UNSIGNED_ASSIGNMENT },
+        };
+
+        const std::unordered_map<std::string_view, SelectorKind> selectorKindMap = {
+            { "@p", SelectorKind::NEAREST_PLAYER }, { "@r", SelectorKind::RANDOM_PLAYER },    { "@a", SelectorKind::ALL_PLAYERS },
+            { "@e", SelectorKind::ALL_ENTITIES },   { "@s", SelectorKind::CURRENT_EXECUTOR }, { "@n", SelectorKind::NEAREST_ENTITY },
+        };
+
+        const std::unordered_set<TokenKind> controlFlowStarters = {
+            TokenKind::IF, TokenKind::SWITCH, TokenKind::LABEL, TokenKind::WHILE, TokenKind::FOR, TokenKind::RETURN, TokenKind::BREAK, TokenKind::CONTINUE, TokenKind::RELOAD,
+        };
+
+        template <astNode To, astNode From>
+        std::unique_ptr<To> uniqueCast(std::unique_ptr<From>&& node) {
+            To* raw = AstNode::cast<To>(node.get());
+            if (!raw) return nullptr;
+            node.release();
+            return std::unique_ptr<To>(raw);
+        }
+    } // namespace
 
     ParseResult::ParseResult(std::unique_ptr<ModuleNode>&& moduleNode, std::vector<Diagnostic>&& errors) noexcept : moduleNode(std::move(moduleNode)), errors(std::move(errors)) {}
 
@@ -84,50 +258,72 @@ namespace vnlc {
         return errors;
     }
 
-    Parser::Parser(std::vector<Token>& tokens) : tokens(std::ref(tokens)), offset(0) {
-        endsWithNewlineOrEof = check(TokenKind::NEWLINE) || check(TokenKind::END_OF_FILE);
+    SyntaxError::SyntaxError(std::string_view message, const SourceLocation& location) : std::runtime_error(std::string(message)), location(location) {}
+
+    Parser::Parser(const std::vector<Token>& tokens, std::string_view moduleName, std::string_view moduleQualifiedName)
+        : tokens(std::cref(tokens)),
+          moduleName(moduleName),
+          moduleQualifiedName(moduleQualifiedName) {}
+
+    const Token& Parser::peek(std::size_t index) const noexcept {
+        if (offset + index < tokens.get().size()) {
+            return tokens.get()[offset + index];
+        }
+
+        return tokens.get().back();
     }
 
-    const Token& Parser::peek() const {
-        return tokens.get()[offset];
+    SourceLocation Parser::locate() const noexcept {
+        SourceLocation loc = peek().locate();
+
+        if (checkAny(rightAnglesWithoutEqual) || checkAny(rightAnglesWithEqual)) {
+            loc.column += consumedRightAngles;
+            loc.offset += consumedRightAngles;
+            loc.length -= consumedRightAngles;
+        }
+
+        return loc;
     }
 
     bool Parser::hasNextToken() const noexcept {
         return offset < tokens.get().size();
     }
 
-    void Parser::advance() {
-        if (hasNextToken()) {
-            offset++;
+    void Parser::advance() noexcept {
+        if (!hasNextToken()) return;
 
-            if (check(TokenKind::NEWLINE) || check(TokenKind::END_OF_FILE)) {
-                endsWithNewlineOrEof = true;
-
-                while (check(TokenKind::NEWLINE)) {
-                    offset++;
-                }
-            }
-        }
+        offset++;
+        consumedRightAngles = 0;
     }
 
-    void Parser::reset() {
-        offset = 0;
-        endsWithNewlineOrEof = tokens.get()[0].getKind() == TokenKind::NEWLINE || tokens.get()[0].getKind() == TokenKind::END_OF_FILE;
+    void Parser::restore(std::size_t index) noexcept {
+        offset = std::clamp<std::size_t>(index, 0, tokens.get().size());
+        consumedRightAngles = 0;
     }
 
-    bool Parser::check(TokenKind expectedKind) {
+    bool Parser::endsWithNewlineOrEof() const noexcept {
+        if (offset == 0 || consumedRightAngles != 0) return false;
+
+        return tokens.get()[offset - 1].doesEndWithNewlineOrEof();
+    }
+
+    bool Parser::check(TokenKind expectedKind) const noexcept {
         return peek().getKind() == expectedKind;
     }
 
-    bool Parser::checkGeneralizedIdentifier() {
+    bool Parser::checkGeneralizedIdentifier() const noexcept {
         return hasNextToken() && TokenKindUtil::isGeneralizedIdentifier(peek().getKind());
     }
 
-    bool Parser::checkAny(const std::unordered_set<TokenKind>& expectedKinds) {
+    bool Parser::checkAny(const std::unordered_set<TokenKind>& expectedKinds) const noexcept {
         return hasNextToken() && expectedKinds.contains(peek().getKind());
     }
 
-    bool Parser::match(TokenKind expectedKind) {
+    bool Parser::stmtEnd() const noexcept {
+        return endsWithNewlineOrEof() || check(TokenKind::RIGHT_BRACE) || check(TokenKind::ELSE);
+    }
+
+    bool Parser::match(TokenKind expectedKind) noexcept {
         if (check(expectedKind)) {
             advance();
             return true;
@@ -136,7 +332,7 @@ namespace vnlc {
         return false;
     }
 
-    bool Parser::matchAny(const std::unordered_set<TokenKind>& expectedKinds) {
+    bool Parser::matchAny(const std::unordered_set<TokenKind>& expectedKinds) noexcept {
         if (checkAny(expectedKinds)) {
             advance();
             return true;
@@ -145,183 +341,491 @@ namespace vnlc {
         return false;
     }
 
-    bool Parser::consumeRightAngleInType() {
-        if (match(TokenKind::RIGHT_ANGLE)) {
+    bool Parser::consumeRightAngle() noexcept {
+        if (checkAny(rightAnglesWithoutEqual)) {
+            consumedRightAngles++;
+            if (consumedRightAngles == peek().locate().length) advance();
+
             return true;
         }
 
-        if (check(TokenKind::DOUBLE_RIGHT_ANGLE)) {
-            tokens.get()[offset] = Token(TokenKind::RIGHT_ANGLE, ">", peek().getLine(), peek().getColumn() + 1, peek().getOffset() + 1);
-            return true;
-        }
+        if (checkAny(rightAnglesWithEqual)) {
+            if (consumedRightAngles == peek().locate().length - 1) return false;
+            consumedRightAngles++;
 
-        if (check(TokenKind::TRIPLE_RIGHT_ANGLE)) {
-            tokens.get()[offset] = Token(TokenKind::DOUBLE_RIGHT_ANGLE, ">>", peek().getLine(), peek().getColumn() + 1, peek().getOffset() + 1);
             return true;
         }
 
         return false;
     }
 
-    std::unique_ptr<IdentifierNode> Parser::constructCurrentIdentifierNode() {
-        Token firstToken = peek();
+    bool Parser::consumeEqual() noexcept {
+        if (match(TokenKind::EQUAL)) return true;
+        if (checkAny(rightAnglesWithEqual) && consumedRightAngles == peek().locate().length - 1) {
+            advance();
+            return true;
+        }
+
+        return false;
+    }
+
+    std::unique_ptr<IdentifierNode> Parser::constructCurrentIdentifierNode() noexcept {
+        SourceLocation firstLoc = locate();
         std::string nameValue = std::string(peek().getValue());
         advance();
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        return std::make_unique<IdentifierNode>(std::move(nameValue), firstToken, lastToken);
+        return std::make_unique<IdentifierNode>(std::move(nameValue), firstLoc, lastLoc);
     }
 
-    ParseResult Parser::parse(const Config& config) {
-        ModuleParsingContext context(config);
-        auto result = parseModule(context);
-
-        // TODO: implement collecting errors
-        return ParseResult{ std::move(result.moduleNode), {} };
+    ParseResult Parser::parse() {
+        try {
+            auto result = parseModule();
+            return ParseResult{ std::move(result.moduleNode), {} };
+        } catch (const SyntaxError& e) {
+            Diagnostic d(DiagnosticPhase::SYNTAX, DiagnosticSeverity::ERROR, e.location, e.what());
+            return ParseResult(nullptr, { std::move(d) });
+        }
     }
 
-    ModuleParsingResult Parser::parseModule(ModuleParsingContext context) {
+    ModuleParsingResult Parser::parseModule() {
         std::vector<std::unique_ptr<ImportDeclarationNode>> importDeclarations;
         std::vector<std::unique_ptr<DeclarationNode>> declarations;
-        std::string name;
-        std::string fullName;
 
-        std::string prefix = context.config.packageRootPath.parent_path().string();
-        std::string fullPath = context.config.inputFilePath.string();
-
-        fullPath.erase(0, prefix.length());
-        if (fullPath.starts_with(std::filesystem::path::preferred_separator)) {
-            fullPath.erase(0, 1);
-        }
-
-        if (Utils::hasExtensionIgnoringCase(context.config.inputFilePath, ".vnl")) {
-            fullPath.erase(fullPath.length() - context.config.inputFilePath.extension().string().length());
-        }
-
-        std::stringstream ss(fullPath);
-        std::string namePart;
-        while (std::getline(ss, namePart, static_cast<char>(std::filesystem::path::preferred_separator))) {
-            if (namePart.empty()) {
-                throw IllegalModuleOrPackageNameError("Module name contains empty part");
-            }
-
-            std::stringstream namePartStream(namePart);
-            Lexer namePartLexer(namePartStream);
-            if (!(namePartLexer.hasNext() && namePartLexer.next().getKind() == TokenKind::IDENTIFIER) ||
-                !(namePartLexer.hasNext() && namePartLexer.next().getKind() == TokenKind::END_OF_FILE) ||
-                namePart.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string::npos) {
-                throw IllegalModuleOrPackageNameError(namePart);
-            }
-
-            fullName += namePart + ".";
-        }
-
-        if (fullName.ends_with(".")) {
-            fullName.pop_back();
-        }
-        name = fullName.substr(fullName.find_last_of('.') + 1);
-
-        Token firstToken = peek();
-
-        skipNewlines();
+        SourceLocation firstLoc = locate();
 
         while (check(TokenKind::IMPORT)) {
             auto result = parseImportDeclaration();
-            importDeclarations.push_back(std::move(result.declaration));
-        }
-
-        importBindings.clear();
-        const auto bindImport = [&](const ImportedItem* target, std::vector<std::string> path, const IdentifierNode* alias) {
-            const std::string name(alias == nullptr ? target->getName() : alias->getIdentifierString());
-            importBindings.emplace(name, std::move(path));
-        };
-        const auto collectImportBinding = [&](const auto& self, const ImportDeclarationInfo& item, const ImportedItem* parent, std::vector<std::string> path) {
-            const ImportedItem* target = parent;
-            if (!item.self) {
-                for (const auto& part : item.namePrefix) {
-                    std::string_view name = part->getIdentifierString();
-                    if (item.wildcard && name == "*") {
-                        continue;
-                    }
-
-                    if (target == nullptr) {
-                        const auto package = collectionResult.getImports().find(std::string(name));
-                        if (package == collectionResult.getImports().end()) {
-                            return;
-                        }
-                        target = package->second.get();
-                    } else {
-                        target = target->getChildByName(name);
-                    }
-
-                    if (target == nullptr) {
-                        return;
-                    }
-                    path.emplace_back(name);
-                }
-            }
-
-            if (item.wildcard) {
-                if (const auto* module = dynamic_cast<const ImportedModule*>(target)) {
-                    for (const auto& [name, identifier] : module->getIdentifiers()) {
-                        if (identifier->getAccessModifier() == "private") {
-                            continue;
-                        }
-
-                        auto identifierPath = path;
-                        identifierPath.emplace_back(name);
-                        bindImport(identifier.get(), std::move(identifierPath), nullptr);
-                    }
-                }
-                return;
-            }
-
-            if (!item.nameSuffixes.empty()) {
-                for (const auto& suffix : item.nameSuffixes) {
-                    self(self, *suffix, target, path);
-                }
-                return;
-            }
-
-            bindImport(target, std::move(path), item.alias.get());
-        };
-        for (const auto& importDeclaration : importDeclarations) {
-            collectImportBinding(collectImportBinding, importDeclaration->getNamePartsListWithAliases(), nullptr, {});
+            importDeclarations.emplace_back(std::move(result.declaration));
         }
 
         while (!check(TokenKind::END_OF_FILE)) {
             auto result = parseTopIdentifierDeclaration();
-            declarations.push_back(std::move(result.declaration));
+            declarations.emplace_back(std::move(result.declaration));
         }
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
+        auto node = std::make_unique<ModuleNode>(std::string(moduleName), std::string(moduleQualifiedName), std::move(importDeclarations), std::move(declarations), firstLoc, lastLoc);
 
-        std::unique_ptr<ModuleNode> node = std::make_unique<ModuleNode>(std::move(name), std::move(fullName), std::move(importDeclarations), std::move(declarations), firstToken, lastToken);
+        return { .moduleNode = std::move(node) };
+    }
 
-        return ModuleParsingResult{
-            .moduleNode = std::move(node),
+    MetadataParsingResult Parser::parseMetadata() {
+        if (!match(TokenKind::METADATA)) {
+            throw SyntaxError("Expected 'metadata' keyword", locate());
+        }
+
+        if (!match(TokenKind::LEFT_BRACKET)) {
+            throw SyntaxError("Expected '['", locate());
+        }
+
+        auto result = parseMetadataItemList();
+
+        if (!match(TokenKind::RIGHT_BRACKET)) {
+            throw SyntaxError("Expected ']'", locate());
+        }
+
+        return { .metadataItems = std::move(result.metadataItems) };
+    }
+
+    MetadataItemListParsingResult Parser::parseMetadataItemList() {
+        std::vector<MetadataItem> items;
+
+        do {
+            auto result = parseMetadataItem();
+            items.emplace_back(std::move(result.metadataItem));
+        } while (match(TokenKind::COMMA));
+
+        return { .metadataItems = std::move(items) };
+    }
+
+    MetadataItemParsingResult Parser::parseMetadataItem() {
+        MetadataItem item;
+
+        if (!checkGeneralizedIdentifier()) {
+            throw SyntaxError("Expected metadata item key", locate());
+        }
+
+        item.key = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::LEFT_PARENTHESIS)) {
+            auto valueListResult = parseMetadataItemValueList();
+
+            if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+                throw SyntaxError("Expected ')'", locate());
+            }
+
+            item.values = std::move(valueListResult.values);
+        }
+
+        return { .metadataItem = std::move(item) };
+    }
+
+    MetadataItemValueListParsingResult Parser::parseMetadataItemValueList() {
+        std::vector<std::unique_ptr<LiteralExpressionNode>> values;
+
+        do {
+            auto result = parseLiteral();
+            values.emplace_back(std::move(result.expression));
+        } while (match(TokenKind::COMMA));
+
+        return { .values = std::move(values) };
+    }
+
+    TypeListParsingResult Parser::parseTypeList() {
+        std::vector<std::unique_ptr<TypeAnnotationNode>> types;
+
+        do {
+            auto result = parseType();
+            types.emplace_back(std::move(result.type));
+        } while (match(TokenKind::COMMA));
+
+        return { .types = std::move(types) };
+    }
+
+    TypeParsingResult Parser::parseType() {
+        if (check(TokenKind::FUNC)) {
+            auto result = parseFunctionType();
+
+            return { .type = std::move(result.type) };
+        }
+
+        auto result = parseNonFunctionType();
+
+        return { .type = std::move(result.type) };
+    }
+
+    FunctionTypeParsingResult Parser::parseFunctionType() {
+        std::vector<std::unique_ptr<TypeAnnotationNode>> params;
+        std::unique_ptr<TypeAnnotationNode> ret;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::FUNC)) {
+            throw SyntaxError("Expected 'func' keyword", locate());
+        }
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        if (!check(TokenKind::RIGHT_PARENTHESIS)) {
+            auto paramsResult = parseTypeList();
+            params = std::move(paramsResult.types);
+        }
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')'", locate());
+        }
+
+        if (!match(TokenKind::ARROW)) {
+            throw SyntaxError("Expected '->'", locate());
+        }
+
+        auto retResult = parseReturnType();
+        ret = std::move(retResult.type);
+
+        SourceLocation lastLoc = locate();
+
+        return { .type = std::make_unique<FunctionTypeAnnotationNode>(std::move(params), std::move(ret), firstLoc, lastLoc) };
+    }
+
+    NonFunctionTypeParsingResult Parser::parseNonFunctionType() {
+        std::unique_ptr<TypeAnnotationNode> unwrapped;
+
+        SourceLocation firstLoc = locate();
+
+        auto result = parseUnwrappedType();
+        unwrapped = std::move(result.type);
+
+        if (match(TokenKind::QUESTION)) {
+            SourceLocation lastLoc = locate();
+            return { .type = std::make_unique<OptionalTypeAnnotationNode>(std::move(unwrapped), firstLoc, lastLoc) };
+        }
+
+        return { .type = std::move(unwrapped) };
+    }
+
+    UnwrappedTypeParsingResult Parser::parseUnwrappedType() {
+        SourceLocation firstLoc = locate();
+
+        if (checkAny(primitiveTypes)) {
+            auto result = parsePrimitiveType();
+            SourceLocation lastLoc = locate();
+            return { .type = std::make_unique<PrimitiveTypeAnnotationNode>(result.typeKind, firstLoc, lastLoc) };
+        }
+
+        if (match(TokenKind::LEFT_PARENTHESIS)) {
+            auto result = parseType();
+
+            if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+                throw SyntaxError("Expected ')'", locate());
+            }
+
+            return { .type = std::move(result.type) };
+        }
+
+        auto result = parseCustomizedType();
+
+        return { .type = std::move(result.type) };
+    }
+
+    ReturnTypeParsingResult Parser::parseReturnType() {
+        SourceLocation firstLoc = locate();
+
+        if (match(TokenKind::VOID_KEYWORD)) {
+            SourceLocation lastLoc = locate();
+            return { .type = std::make_unique<VoidTypeAnnotationNode>(firstLoc, lastLoc) };
+        }
+
+        auto result = parseType();
+
+        return { .type = std::move(result.type) };
+    }
+
+    PrimitiveTypeParsingResult Parser::parsePrimitiveType() {
+        static const std::unordered_map<TokenKind, PrimitiveTypeKind> primitiveTypeKindMap = {
+            { TokenKind::INT_TYPE, PrimitiveTypeKind::INT },       { TokenKind::LONG_TYPE, PrimitiveTypeKind::LONG },    { TokenKind::FLOAT_TYPE, PrimitiveTypeKind::FLOAT },
+            { TokenKind::DOUBLE_TYPE, PrimitiveTypeKind::DOUBLE }, { TokenKind::BOOL_TYPE, PrimitiveTypeKind::BOOLEAN }, { TokenKind::STRING_TYPE, PrimitiveTypeKind::STRING },
+            { TokenKind::LIST_TYPE, PrimitiveTypeKind::LIST },     { TokenKind::DICT_TYPE, PrimitiveTypeKind::DICT },
         };
+
+        if (!checkAny(primitiveTypes)) {
+            throw SyntaxError("Expected primitive type", locate());
+        }
+
+        PrimitiveTypeKind kind = primitiveTypeKindMap.at(peek().getKind());
+        advance();
+
+        return { .typeKind = kind };
+    }
+
+    CustomizedTypeParsingResult Parser::parseCustomizedType() {
+        std::vector<std::unique_ptr<IdentifierNode>> nameParts;
+        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArgs;
+
+        SourceLocation firstLoc = locate();
+
+        do {
+            if (!check(TokenKind::IDENTIFIER)) {
+                throw SyntaxError("Expected identifier", locate());
+            }
+
+            auto name = constructCurrentIdentifierNode();
+            nameParts.emplace_back(std::move(name));
+        } while (match(TokenKind::DOT));
+
+        if (match(TokenKind::LEFT_ANGLE)) {
+            auto genericArgsResult = parseTypeList();
+            genericArgs = std::move(genericArgsResult.types);
+
+            if (!consumeRightAngle()) {
+                throw SyntaxError("Expected '>'", locate());
+            }
+        }
+
+        SourceLocation lastLoc = locate();
+
+        return { .type = std::make_unique<CustomizedTypeAnnotationNode>(std::move(nameParts), std::move(genericArgs), firstLoc, lastLoc) };
+    }
+
+    GenericParameterListParsingResult Parser::parseGenericParameterList() {
+        std::vector<GenericParameterItem> parameters;
+
+        do {
+            auto result = parseGenericParameter();
+            parameters.emplace_back(std::move(result.parameter));
+        } while (match(TokenKind::COMMA));
+
+        return { .parameters = std::move(parameters) };
+    }
+
+    GenericParameterParsingResult Parser::parseGenericParameter() {
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+
+        auto name = constructCurrentIdentifierNode();
+
+        if (!match(TokenKind::COLON)) {
+            throw SyntaxError("Expected ':'", locate());
+        }
+
+        if (!match(TokenKind::TYPE)) {
+            throw SyntaxError("Expected 'type' keyword", locate());
+        }
+
+        return { .parameter = { .name = std::move(name) } };
+    }
+
+    ImportDeclarationParsingResult Parser::parseImportDeclaration() {
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::IMPORT)) {
+            throw SyntaxError("Expected 'import' keyword", locate());
+        }
+
+        auto result = parseImportPath();
+
+        SourceLocation lastLoc = locate();
+
+        std::unique_ptr<ImportDeclarationNode> node = std::make_unique<ImportDeclarationNode>(std::move(result.item), firstLoc, lastLoc);
+
+        if (!endsWithNewlineOrEof()) {
+            throw SyntaxError("Expected newline", locate());
+        }
+
+        return { .declaration = std::move(node) };
+    }
+
+    ImportPathParsingResult Parser::parseImportPath() {
+        ImportPathItem item;
+        std::vector<std::unique_ptr<IdentifierNode>> namePrefix;
+
+        while (true) {
+            if (!check(TokenKind::IDENTIFIER)) {
+                throw SyntaxError("Expected identifier", locate());
+            }
+            namePrefix.emplace_back(constructCurrentIdentifierNode());
+
+            if (!match(TokenKind::DOT)) {
+                break;
+            }
+
+            if (match(TokenKind::ASTERISK)) {
+                item = {
+                    .namePrefix = std::move(namePrefix),
+                    .nameSuffixes = {},
+                    .alias = nullptr,
+                    .self = false,
+                    .wildcard = true,
+                };
+
+                return { .item = std::move(item) };
+            }
+
+            if (check(TokenKind::IDENTIFIER)) {
+                continue;
+            }
+
+            if (check(TokenKind::LEFT_BRACE)) {
+                break;
+            }
+
+            throw SyntaxError("Expected identifier, '*' or '{'", locate());
+        }
+
+        if (match(TokenKind::AS)) {
+            if (!check(TokenKind::IDENTIFIER)) {
+                throw SyntaxError("Expected identifier", locate());
+            }
+            std::unique_ptr<IdentifierNode> alias = constructCurrentIdentifierNode();
+
+            item = {
+                .namePrefix = std::move(namePrefix),
+                .nameSuffixes = {},
+                .alias = std::move(alias),
+                .self = false,
+                .wildcard = false,
+            };
+
+            return { .item = std::move(item) };
+        }
+
+        if (match(TokenKind::LEFT_BRACE)) {
+
+            auto listResult = parseImportPathList();
+
+            item = {
+                .namePrefix = std::move(namePrefix),
+                .nameSuffixes = std::move(listResult.items),
+                .alias = nullptr,
+                .self = false,
+                .wildcard = false,
+            };
+
+            if (!match(TokenKind::RIGHT_BRACE)) {
+                throw SyntaxError("Expected '}'", locate());
+            }
+
+            return { .item = std::move(item) };
+        }
+
+        item = {
+            .namePrefix = std::move(namePrefix),
+            .nameSuffixes = {},
+            .alias = nullptr,
+            .self = false,
+            .wildcard = false,
+        };
+
+        return { .item = std::move(item) };
+    }
+
+    ImportPathListParsingResult Parser::parseImportPathList() {
+        std::vector<ImportPathItem> items;
+
+        do {
+            auto itemResult = parseImportPathItem();
+            items.emplace_back(std::move(itemResult.item));
+        } while (match(TokenKind::COMMA));
+
+        return { .items = std::move(items) };
+    }
+
+    ImportPathItemParsingResult Parser::parseImportPathItem() {
+        ImportPathItem item;
+        std::vector<std::unique_ptr<IdentifierNode>> namePrefix;
+        std::unique_ptr<IdentifierNode> alias; // nullptr if no alias
+
+        if (check(TokenKind::SELF)) {
+            namePrefix.emplace_back(constructCurrentIdentifierNode());
+
+            if (match(TokenKind::AS)) {
+                if (!check(TokenKind::IDENTIFIER)) {
+                    throw SyntaxError("Expected identifier", locate());
+                }
+                alias = constructCurrentIdentifierNode();
+            }
+
+            item = {
+                .namePrefix = std::move(namePrefix),
+                .nameSuffixes = {},
+                .alias = std::move(alias),
+                .self = true,
+                .wildcard = false,
+            };
+
+            return { .item = std::move(item) };
+        }
+
+        if (check(TokenKind::ASTERISK)) {
+            namePrefix.emplace_back(constructCurrentIdentifierNode());
+
+            item = {
+                .namePrefix = std::move(namePrefix),
+                .nameSuffixes = {},
+                .alias = nullptr,
+                .self = false,
+                .wildcard = true,
+            };
+
+            return { .item = std::move(item) };
+        }
+
+        auto result = parseImportPath();
+
+        return { .item = std::move(result.item) };
     }
 
     TopIdentifierDeclarationParsingResult Parser::parseTopIdentifierDeclaration() {
-        bool hasMetadata = false;
-        DeclarationInfo::MetadataTerms metadataTerms;
-
-        enum class AccessModifier : std::uint8_t {
-            PUBLIC,
-            PROTECTED,
-            PRIVATE,
-        };
-
-        AccessModifier accessModifier = AccessModifier::PUBLIC;
-
-        Token firstToken = peek();
+        std::vector<MetadataItem> metadataItems;
+        auto accessModifier = AccessModifier::PUBLIC;
+        SourceLocation firstLoc = locate();
 
         if (check(TokenKind::METADATA)) {
-            hasMetadata = true;
-
             auto result = parseMetadata();
-            metadataTerms = std::move(result.metadata);
+            metadataItems = std::move(result.metadataItems);
         }
 
         if (match(TokenKind::PRIVATE)) {
@@ -330,548 +834,671 @@ namespace vnlc {
 
         if (check(TokenKind::LET)) {
             VariableDeclarationParsingContext context{
-                .position = VariableDeclarationParsingContext::Position::TOP_LEVEL,
-                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
-                .hasMetadata = hasMetadata,
-                .metadataTerms = std::move(metadataTerms),
+                .context = Context::MODULE,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
             };
             auto result = parseVariableDeclaration(std::move(context));
 
-            Token lastToken = peek();
-            result.declaration->resetPosition(firstToken, lastToken);
+            SourceLocation lastLoc = locate();
+            result.declaration->resetLocation(firstLoc, lastLoc);
 
-            if (!tokenStream.endsWithNewlineOrEOF()) {
-                throw SyntaxError("Expected newline after variable declaration", peek().getLine(), peek().getColumn());
+            if (!endsWithNewlineOrEof()) {
+                throw SyntaxError("Expected newline", locate());
             }
 
-            return TopIdentifierDeclarationParsingResult{
-                .declaration = std::move(result.declaration),
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::CONST_KEYWORD)) {
+            ConstantDeclarationParsingContext context{
+                .context = Context::MODULE,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
             };
-        } else if (check(TokenKind::FUNC) || check(TokenKind::NATIVE)) {
-            DeclarationInfo::FunctionImplementation implementation = DeclarationInfo::FunctionImplementation::REGULAR;
-            if (match(TokenKind::NATIVE)) {
-                implementation = DeclarationInfo::FunctionImplementation::NATIVE;
+            auto result = parseConstantDeclaration(std::move(context));
+
+            SourceLocation lastLoc = locate();
+            result.declaration->resetLocation(firstLoc, lastLoc);
+
+            if (!endsWithNewlineOrEof()) {
+                throw SyntaxError("Expected newline", locate());
             }
 
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC)) {
             FunctionDeclarationParsingContext context{
-                .implementation = implementation,
-                .context = DeclarationInfo::Context::TOP_LEVEL,
-                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
-                .binding = DeclarationInfo::FunctionReceiverKind::STATIC,
-                .hasMetadata = hasMetadata,
-                .metadataTerms = std::move(metadataTerms),
+                .kind = FunctionKind::FUNCTION,
+                .context = Context::MODULE,
+                .accessModifier = accessModifier,
+                .receiverKind = FunctionReceiverKind::STATIC,
+                .includeOverrideKeyword = false,
+                .metadataItems = std::move(metadataItems),
             };
             auto result = parseFunctionDeclaration(std::move(context));
 
-            Token lastToken = peek();
-            result.declaration->resetPosition(firstToken, lastToken);
+            SourceLocation lastLoc = locate();
+            result.declaration->resetLocation(firstLoc, lastLoc);
 
-            if (!tokenStream.endsWithNewlineOrEOF()) {
-                throw SyntaxError("Expected newline after function declaration", peek().getLine(), peek().getColumn());
+            if (!endsWithNewlineOrEof()) {
+                throw SyntaxError("Expected newline", locate());
             }
 
-            return TopIdentifierDeclarationParsingResult{
-                .declaration = std::move(result.declaration),
-            };
-        } else if (check(TokenKind::CLASS) || check(TokenKind::INTERFACE) || check(TokenKind::ENUM) || check(TokenKind::TYPE) || check(TokenKind::FINAL)) {
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (checkAny(typeDeclStarters)) {
             TypeDeclarationParsingContext context{
-                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
-                .hasMetadata = hasMetadata,
-                .metadataTerms = std::move(metadataTerms),
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
             };
             auto result = parseTypeDeclaration(std::move(context));
 
-            Token lastToken = peek();
-            result.declaration->resetPosition(firstToken, lastToken);
+            SourceLocation lastLoc = locate();
+            result.declaration->resetLocation(firstLoc, lastLoc);
 
-            if (!tokenStream.endsWithNewlineOrEOF()) {
-                throw SyntaxError("Expected newline after type declaration", peek().getLine(), peek().getColumn());
+            if (!endsWithNewlineOrEof()) {
+                throw SyntaxError("Expected newline", locate());
             }
 
-            return TopIdentifierDeclarationParsingResult{
-                .declaration = std::move(result.declaration),
-            };
-        } else {
-            throw SyntaxError("Expected variable, function or type declaration", peek().getLine(), peek().getColumn());
-        }
-    }
-
-    ImportDeclarationParsingResult Parser::parseImportDeclaration() {
-        Token firstToken = peek();
-
-        if (!match(TokenKind::IMPORT)) {
-            throw SyntaxError("Expected 'import' keyword", peek().getLine(), peek().getColumn());
+            return { .declaration = std::move(result.declaration) };
         }
 
-        auto result = parseImportPath();
-
-        Token lastToken = peek();
-
-        std::unique_ptr<ImportDeclarationNode> node = std::make_unique<ImportDeclarationNode>(std::move(result.paths), firstToken, lastToken);
-
-        if (!tokenStream.endsWithNewlineOrEOF()) {
-            throw SyntaxError("Expected newline after import declaration", peek().getLine(), peek().getColumn());
-        }
-
-        return ImportDeclarationParsingResult{
-            .declaration = std::move(node),
-        };
+        throw SyntaxError("Expected declaration", locate());
     }
 
     VariableDeclarationParsingResult Parser::parseVariableDeclaration(VariableDeclarationParsingContext context) {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
-        auto pos = context.position == VariableDeclarationParsingContext::Position::TOP_LEVEL ? DeclarationInfo::Context::TOP_LEVEL : DeclarationInfo::Context::BLOCK;
+        auto primaryResult = parseLetPrimary();
 
-        LetPrimaryParsingContext primaryContext{
-            .kind = DeclarationInfo::ValueKind::LET,
-        };
-        auto primaryResult = parseLetPrimary(primaryContext);
+        if (!consumeEqual()) {
+            throw SyntaxError("Expected '='", locate());
+        }
+        auto initializerResult = parseExpression();
 
-        if (!match(TokenKind::EQUAL)) {
-            throw SyntaxError("Expected '=' after variable declaration", peek().getLine(), peek().getColumn());
+        SourceLocation lastLoc = locate();
+
+        std::unique_ptr<ValueDeclarationNode> node = std::make_unique<ValueDeclarationNode>(
+            ValueKind::VARIABLE,
+            context.context,
+            context.accessModifier,
+            std::move(primaryResult.name),
+            std::move(primaryResult.type),
+            std::move(initializerResult.expression),
+            false,
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    ConstantDeclarationParsingResult Parser::parseConstantDeclaration(ConstantDeclarationParsingContext context) {
+        SourceLocation firstLoc = locate();
+
+        auto primaryResult = parseConstPrimary();
+
+        if (!consumeEqual()) {
+            throw SyntaxError("Expected '='", locate());
         }
 
         auto initializerResult = parseExpression();
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        std::unique_ptr<ValueDeclarationNode> node = nullptr;
-        if (context.hasMetadata) {
-            node = std::make_unique<ValueDeclarationNode>(
-                primaryResult.kind,
-                pos,
-                context.accessModifier,
-                std::move(primaryResult.name),
-                std::move(primaryResult.type),
-                std::move(initializerResult.expression),
-                firstToken,
-                lastToken,
-                std::move(context.metadataTerms)
-            );
-        } else {
-            node = std::make_unique<ValueDeclarationNode>(
-                primaryResult.kind,
-                pos,
-                context.accessModifier,
-                std::move(primaryResult.name),
-                std::move(primaryResult.type),
-                std::move(initializerResult.expression),
-                firstToken,
-                lastToken
-            );
-        };
+        std::unique_ptr<ValueDeclarationNode> node = std::make_unique<ValueDeclarationNode>(
+            ValueKind::CONSTANT,
+            context.context,
+            context.accessModifier,
+            std::move(primaryResult.name),
+            std::move(primaryResult.type),
+            std::move(initializerResult.expression),
+            false,
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
 
-        return VariableDeclarationParsingResult{
-            .declaration = std::move(node),
-        };
+        return { .declaration = std::move(node) };
     }
 
     FunctionDeclarationParsingResult Parser::parseFunctionDeclaration(FunctionDeclarationParsingContext context) {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
-        auto signatureResult = parseFunctionHeader();
+        auto headerResult = parseFunctionHeader();
+        auto bodyResult = parseFunctionBody();
 
-        std::unique_ptr<BlockStatementNode> body; // nullptr if native or declared in an interface
-        if (context.context != DeclarationInfo::Context::INTERFACE && context.implementation == DeclarationInfo::FunctionImplementation::REGULAR) {
-            auto bodyResult = parseFunctionBody();
-            body = std::move(bodyResult.body);
-        }
+        SourceLocation lastLoc = locate();
 
-        Token lastToken = peek();
+        std::unique_ptr<FunctionDeclarationNode> node = std::make_unique<FunctionDeclarationNode>(
+            context.kind,
+            context.context,
+            context.accessModifier,
+            context.receiverKind,
+            context.includeOverrideKeyword,
+            std::move(headerResult.name),
+            std::move(headerResult.parameters),
+            std::move(headerResult.returnType),
+            std::move(bodyResult.body),
+            std::move(headerResult.genericParameters),
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
 
-        if (context.hasMetadata) {
-            return FunctionDeclarationParsingResult{
-                .declaration = std::make_unique<FunctionDeclarationNode>(
-                    context.implementation,
-                    context.context,
-                    context.accessModifier,
-                    context.binding,
-                    std::move(signatureResult.name),
-                    std::move(signatureResult.parameters),
-                    std::move(signatureResult.returnType),
-                    std::move(body),
-                    firstToken,
-                    lastToken,
-                    std::move(context.metadataTerms)
-                ),
-            };
-        } else {
-            return FunctionDeclarationParsingResult{
-                .declaration = std::make_unique<FunctionDeclarationNode>(
-                    context.implementation,
-                    context.context,
-                    context.accessModifier,
-                    context.binding,
-                    std::move(signatureResult.name),
-                    std::move(signatureResult.parameters),
-                    std::move(signatureResult.returnType),
-                    std::move(body),
-                    firstToken,
-                    lastToken
-                ),
-            };
-        }
+        return { .declaration = std::move(node) };
     }
 
     TypeDeclarationParsingResult Parser::parseTypeDeclaration(TypeDeclarationParsingContext context) {
-        Token firstToken = peek();
+        if (check(TokenKind::STRUCT)) {
+            StructDeclarationParsingContext structContext{
+                .accessModifier = context.accessModifier,
+                .metadataItems = std::move(context.metadataItems),
+            };
+
+            auto result = parseStructDeclaration(std::move(structContext));
+
+            return { .declaration = std::move(result.declaration) };
+        }
 
         if (check(TokenKind::CLASS) || check(TokenKind::FINAL)) {
             ClassDeclarationParsingContext classContext{
                 .accessModifier = context.accessModifier,
-                .hasMetadata = context.hasMetadata,
-                .metadataTerms = std::move(context.metadataTerms),
+                .metadataItems = std::move(context.metadataItems),
             };
 
             auto result = parseClassDeclaration(std::move(classContext));
 
-            Token lastToken = peek();
+            return { .declaration = std::move(result.declaration) };
+        }
 
-            return TypeDeclarationParsingResult{
-                .declaration = std::move(result.declaration),
-            };
-        } else if (check(TokenKind::INTERFACE)) {
+        if (check(TokenKind::INTERFACE)) {
             InterfaceDeclarationParsingContext interfaceContext{
                 .accessModifier = context.accessModifier,
-                .hasMetadata = context.hasMetadata,
-                .metadataTerms = std::move(context.metadataTerms),
+                .metadataItems = std::move(context.metadataItems),
             };
 
             auto result = parseInterfaceDeclaration(std::move(interfaceContext));
 
-            Token lastToken = peek();
+            return { .declaration = std::move(result.declaration) };
+        }
 
-            return TypeDeclarationParsingResult{
-                .declaration = std::move(result.declaration),
-            };
-        } else if (check(TokenKind::ENUM)) {
+        if (check(TokenKind::ENUM)) {
             EnumDeclarationParsingContext enumContext{
                 .accessModifier = context.accessModifier,
-                .hasMetadata = context.hasMetadata,
-                .metadataTerms = std::move(context.metadataTerms),
+                .metadataItems = std::move(context.metadataItems),
             };
 
             auto result = parseEnumDeclaration(std::move(enumContext));
 
-            Token lastToken = peek();
+            return { .declaration = std::move(result.declaration) };
+        }
 
-            return TypeDeclarationParsingResult{
-                .declaration = std::move(result.declaration),
+        if (check(TokenKind::OPAQUE)) {
+            OpaqueDeclarationParsingContext opaqueContext{
+                .accessModifier = context.accessModifier,
+                .metadataItems = std::move(context.metadataItems),
             };
-        } else if (check(TokenKind::TYPE)) {
+
+            auto result = parseOpaqueDeclaration(std::move(opaqueContext));
+
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::TYPE)) {
             TypeAliasDeclarationParsingContext typeAliasContext{
                 .accessModifier = context.accessModifier,
-                .hasMetadata = context.hasMetadata,
-                .metadataTerms = std::move(context.metadataTerms),
+                .metadataItems = std::move(context.metadataItems),
             };
 
             auto result = parseTypeAliasDeclaration(std::move(typeAliasContext));
 
-            Token lastToken = peek();
-
-            return TypeDeclarationParsingResult{
-                .declaration = std::move(result.declaration),
-            };
-        } else {
-            throw SyntaxError("Expected 'class', 'interface', 'enum' or 'type' keyword", peek().getLine(), peek().getColumn());
+            return { .declaration = std::move(result.declaration) };
         }
+
+        throw SyntaxError("Expected type declaration", locate());
     }
 
-    PropertyParsingResult Parser::parseProperty(PropertyParsingContext context) {
-        Token firstToken = peek();
-
+    StructDeclarationParsingResult Parser::parseStructDeclaration(StructDeclarationParsingContext context) {
         std::unique_ptr<IdentifierNode> name;
+        std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
+        std::vector<GenericParameterItem> genericParameters;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::STRUCT)) {
+            throw SyntaxError("Expected 'struct' keyword", locate());
+        }
+
         if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected property name", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
+            throw SyntaxError("Expected identifier", locate());
         }
+        name = constructCurrentIdentifierNode();
 
-        if (!match(TokenKind::COLON)) {
-            throw SyntaxError("Expected ':' after property name", peek().getLine(), peek().getColumn());
-        }
+        if (match(TokenKind::LEFT_ANGLE)) {
+            auto result = parseGenericParameterList();
+            genericParameters = std::move(result.parameters);
 
-        auto typeResult = parseType();
-
-        if (match(TokenKind::EQUAL)) {
-            auto initializerResult = parseExpression();
-
-            Token lastToken = peek();
-
-            std::unique_ptr<ValueDeclarationNode> node;
-
-            if (context.hasMetadata) {
-                node = std::make_unique<ValueDeclarationNode>(
-                    context.kind,
-                    DeclarationInfo::Context::CLASS,
-                    context.accessModifier,
-                    std::move(name),
-                    std::move(typeResult.type),
-                    std::move(initializerResult.expression),
-                    firstToken,
-                    lastToken,
-                    std::move(context.metadataTerms)
-                );
-            } else {
-                node = std::make_unique<ValueDeclarationNode>(
-                    context.kind,
-                    DeclarationInfo::Context::CLASS,
-                    context.accessModifier,
-                    std::move(name),
-                    std::move(typeResult.type),
-                    std::move(initializerResult.expression),
-                    firstToken,
-                    lastToken
-                );
+            if (!consumeRightAngle()) {
+                throw SyntaxError("Expected '>'", locate());
             }
-
-            return PropertyParsingResult{
-                .declaration = std::move(node),
-            };
-        } else {
-            Token lastToken = peek();
-
-            std::unique_ptr<ValueDeclarationNode> node;
-
-            if (context.hasMetadata) {
-                node = std::make_unique<ValueDeclarationNode>(
-                    context.kind,
-                    DeclarationInfo::Context::CLASS,
-                    context.accessModifier,
-                    std::move(name),
-                    std::move(typeResult.type),
-                    nullptr,
-                    firstToken,
-                    lastToken,
-                    std::move(context.metadataTerms)
-                );
-            } else {
-                node = std::make_unique<
-                    ValueDeclarationNode>(context.kind, DeclarationInfo::Context::CLASS, context.accessModifier, std::move(name), std::move(typeResult.type), nullptr, firstToken, lastToken);
-            }
-
-            return PropertyParsingResult{
-                .declaration = std::move(node),
-            };
         }
+
+        if (match(TokenKind::IMPLEMENTS)) {
+            auto result = parseTypeList();
+            implementedInterfaces = std::move(result.types);
+        }
+
+        auto result = parseStructBody();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<StructDeclarationNode>(
+            context.accessModifier,
+            std::move(name),
+            std::move(implementedInterfaces),
+            std::move(result.instanceProperties),
+            std::move(result.instanceMethods),
+            std::move(result.constructors),
+            std::move(result.operators),
+            std::move(result.staticProperties),
+            std::move(result.staticMethods),
+            std::move(genericParameters),
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
     }
 
-    InterfaceMemberParsingResult Parser::parseInterfaceMember() {
-        Token firstToken = peek();
-
-        bool hasMetadata = false;
-        DeclarationInfo::MetadataTerms metadataTerms;
-        if (check(TokenKind::METADATA)) {
-            hasMetadata = true;
-            auto metadataResult = parseMetadata();
-            metadataTerms = std::move(metadataResult.metadata);
-        }
-
-        std::unique_ptr<DeclarationNode> node;
-        if (check(TokenKind::OP)) {
-            OperatorDeclarationParsingContext context{
-                .implementation = OperatorDeclarationKind::Implementation::REGULAR,
-                .context = OperatorDeclarationKind::Context::INTERFACE,
-                .accessModifier = OperatorDeclarationKind::AccessModifier::PUBLIC,
-                .hasMetadata = hasMetadata,
-                .metadataTerms = std::move(metadataTerms),
-            };
-
-            auto result = parseOperatorDeclaration(std::move(context));
-
-            node = std::move(result.declaration);
-        } else {
-            FunctionDeclarationParsingContext context{
-                .implementation = DeclarationInfo::FunctionImplementation::REGULAR,
-                .context = DeclarationInfo::Context::INTERFACE,
-                .accessModifier = DeclarationInfo::AccessModifier::PUBLIC,
-                .binding = DeclarationInfo::FunctionReceiverKind::INSTANCE,
-                .hasMetadata = hasMetadata,
-                .metadataTerms = std::move(metadataTerms),
-            };
-
-            auto result = parseFunctionDeclaration(std::move(context));
-
-            node = std::move(result.declaration);
-        }
-
-        Token lastToken = peek();
-        node->resetPosition(firstToken, lastToken);
-
-        if (!tokenStream.endsWithNewlineOrEOF()) {
-            throw SyntaxError("Expected newline after interface method declaration", peek().getLine(), peek().getColumn());
-        }
-
-        return InterfaceMemberParsingResult{
-            .declaration = std::move(node),
-        };
-    }
-
-    MetadataParsingResult Parser::parseMetadata() {
-        if (!match(TokenKind::METADATA)) {
-            throw SyntaxError("Expected 'metadata' keyword", peek().getLine(), peek().getColumn());
-        }
-
-        if (!match(TokenKind::LEFT_PARENTHESIS)) {
-            throw SyntaxError("Expected '(' after 'metadata' keyword", peek().getLine(), peek().getColumn());
-        }
-
-        DeclarationInfo::MetadataTerms metadataTerms;
-
-        do {
-            auto result = parseMetadataTerm();
-            metadataTerms.push_back(std::move(result.term));
-
-        } while (match(TokenKind::COMMA));
-
-        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-            throw SyntaxError("Expected ')' after metadata terms", peek().getLine(), peek().getColumn());
-        }
-
-        return MetadataParsingResult{
-            .metadata = std::move(metadataTerms),
-        };
-    }
-
-    LetPrimaryParsingResult Parser::parseLetPrimary(LetPrimaryParsingContext context) {
+    ClassDeclarationParsingResult Parser::parseClassDeclaration(ClassDeclarationParsingContext context) {
+        bool final = false;
         std::unique_ptr<IdentifierNode> name;
-        std::unique_ptr<TypeAnnotationNode> type; // nullptr if no type annotation
+        std::unique_ptr<TypeAnnotationNode> baseClass;
+        std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
+        std::vector<GenericParameterItem> genericParameters;
+
+        SourceLocation firstLoc = locate();
+
+        if (match(TokenKind::FINAL)) {
+            final = true;
+        }
+
+        if (!match(TokenKind::CLASS)) {
+            throw SyntaxError("Expected 'class' keyword", locate());
+        }
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        name = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::LEFT_ANGLE)) {
+            auto result = parseGenericParameterList();
+            genericParameters = std::move(result.parameters);
+
+            if (!consumeRightAngle()) {
+                throw SyntaxError("Expected '>'", locate());
+            }
+        }
+
+        if (match(TokenKind::EXTENDS)) {
+            auto result = parseType();
+            baseClass = std::move(result.type);
+        }
+
+        if (match(TokenKind::IMPLEMENTS)) {
+            auto result = parseTypeList();
+            implementedInterfaces = std::move(result.types);
+        }
+
+        auto result = parseClassBody();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<ClassDeclarationNode>(
+            context.accessModifier,
+            final,
+            std::move(name),
+            std::move(baseClass),
+            std::move(implementedInterfaces),
+            std::move(result.instanceProperties),
+            std::move(result.instanceMethods),
+            std::move(result.constructors),
+            std::move(result.operators),
+            std::move(result.staticProperties),
+            std::move(result.staticMethods),
+            std::move(genericParameters),
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    InterfaceDeclarationParsingResult Parser::parseInterfaceDeclaration(InterfaceDeclarationParsingContext context) {
+        std::unique_ptr<IdentifierNode> name;
+        std::vector<GenericParameterItem> genericParameters;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::INTERFACE)) {
+            throw SyntaxError("Expected 'interface' keyword", locate());
+        }
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        name = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::LEFT_ANGLE)) {
+            auto result = parseGenericParameterList();
+            genericParameters = std::move(result.parameters);
+
+            if (!consumeRightAngle()) {
+                throw SyntaxError("Expected '>'", locate());
+            }
+        }
+
+        auto result = parseInterfaceBody();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<InterfaceDeclarationNode>(
+            context.accessModifier,
+            std::move(name),
+            std::move(result.methods),
+            std::move(result.operators),
+            std::move(genericParameters),
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    EnumDeclarationParsingResult Parser::parseEnumDeclaration(EnumDeclarationParsingContext context) {
+        std::unique_ptr<IdentifierNode> name;
+        std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
+        std::vector<GenericParameterItem> genericParameters;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::ENUM)) {
+            throw SyntaxError("Expected 'enum' keyword", locate());
+        }
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        name = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::LEFT_ANGLE)) {
+            auto result = parseGenericParameterList();
+            genericParameters = std::move(result.parameters);
+
+            if (!consumeRightAngle()) {
+                throw SyntaxError("Expected '>'", locate());
+            }
+        }
+
+        if (match(TokenKind::IMPLEMENTS)) {
+            auto result = parseTypeList();
+            implementedInterfaces = std::move(result.types);
+        }
+
+        auto result = parseEnumBody();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<EnumDeclarationNode>(
+            context.accessModifier,
+            std::move(name),
+            std::move(result.members),
+            std::move(implementedInterfaces),
+            std::move(result.instanceMethods),
+            std::move(result.operators),
+            std::move(result.staticProperties),
+            std::move(result.staticMethods),
+            std::move(genericParameters),
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    OpaqueDeclarationParsingResult Parser::parseOpaqueDeclaration(OpaqueDeclarationParsingContext context) {
+        std::unique_ptr<IdentifierNode> name;
+        std::unique_ptr<TypeAnnotationNode> baseOpaqueType;
+        std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
+        std::vector<GenericParameterItem> genericParameters;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::OPAQUE)) {
+            throw SyntaxError("Expected 'opaque' keyword", locate());
+        }
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        name = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::LEFT_ANGLE)) {
+            auto result = parseGenericParameterList();
+            genericParameters = std::move(result.parameters);
+
+            if (!consumeRightAngle()) {
+                throw SyntaxError("Expected '>'", locate());
+            }
+        }
+
+        if (match(TokenKind::EXTENDS)) {
+            auto result = parseType();
+            baseOpaqueType = std::move(result.type);
+        }
+
+        if (match(TokenKind::IMPLEMENTS)) {
+            auto result = parseTypeList();
+            implementedInterfaces = std::move(result.types);
+        }
+
+        auto result = parseOpaqueBody();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<OpaqueDeclarationNode>(
+            context.accessModifier,
+            std::move(name),
+            std::move(baseOpaqueType),
+            std::move(implementedInterfaces),
+            std::move(result.instanceMethods),
+            std::move(result.operators),
+            std::move(result.staticMethods),
+            std::move(genericParameters),
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    TypeAliasDeclarationParsingResult Parser::parseTypeAliasDeclaration(TypeAliasDeclarationParsingContext context) {
+        std::unique_ptr<IdentifierNode> typeAliasDeclName;
+        std::vector<GenericParameterItem> genericParameters;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::TYPE)) {
+            throw SyntaxError("Expected 'type' keyword", locate());
+        }
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        typeAliasDeclName = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::LEFT_ANGLE)) {
+            auto result = parseGenericParameterList();
+            genericParameters = std::move(result.parameters);
+
+            if (!consumeRightAngle()) {
+                throw SyntaxError("Expected '>'", locate());
+            }
+        }
+
+        if (!consumeEqual()) {
+            throw SyntaxError("Expected '='", locate());
+        }
+
+        auto result = parseType();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<TypeAliasDeclarationNode>(
+            context.accessModifier,
+            std::move(typeAliasDeclName),
+            std::move(result.type),
+            std::move(genericParameters),
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    LetPrimaryParsingResult Parser::parseLetPrimary() {
+        std::unique_ptr<IdentifierNode> name;
+        std::unique_ptr<TypeAnnotationNode> type;
 
         if (!match(TokenKind::LET)) {
-            throw SyntaxError("Expected 'var', 'let' or 'const' keyword", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected 'let' keyword", locate());
         }
 
         if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected variable name", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
+            throw SyntaxError("Expected identifier", locate());
         }
+        name = constructCurrentIdentifierNode();
 
         if (match(TokenKind::COLON)) {
             auto typeResult = parseType();
             type = std::move(typeResult.type);
         }
 
-        return LetPrimaryParsingResult{
-            .kind = context.kind,
-            .name = std::move(name),
-            .type = std::move(type),
-        };
+        return { .name = std::move(name), .type = std::move(type) };
     }
 
-    OperatorDeclarationParsingResult Parser::parseOperatorDeclaration(OperatorDeclarationParsingContext context) {
-        Token firstToken = peek();
+    ConstPrimaryParsingResult Parser::parseConstPrimary() {
+        std::unique_ptr<IdentifierNode> name;
+        std::unique_ptr<TypeAnnotationNode> type;
 
-        if (!match(TokenKind::OP)) {
-            throw SyntaxError("Expected 'op' keyword", peek().getLine(), peek().getColumn());
+        if (!match(TokenKind::CONST_KEYWORD)) {
+            throw SyntaxError("Expected 'const' keyword", locate());
         }
 
-        OperatorDeclarationKind::Kind operatorKind;
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        name = constructCurrentIdentifierNode();
 
-        if (match(TokenKind::LEFT_PARENTHESIS)) {
-            if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-                throw SyntaxError("Expected ')' in function call operator", peek().getLine(), peek().getColumn());
-            }
-            operatorKind = OperatorDeclarationKind::Kind::CALL;
-        } else if (match(TokenKind::LEFT_BRACKET)) {
-            if (!match(TokenKind::RIGHT_BRACKET)) {
-                throw SyntaxError("Expected ']' in subscript operator", peek().getLine(), peek().getColumn());
-            }
-            operatorKind = OperatorDeclarationKind::Kind::SUBSCRIPT;
-        } else {
-            static const std::unordered_map<TokenKind, OperatorDeclarationKind::Kind> operatorKinds = {
-                { TokenKind::PLUS, OperatorDeclarationKind::Kind::ADDITION },
-                { TokenKind::MINUS, OperatorDeclarationKind::Kind::SUBTRACTION },
-                { TokenKind::ASTERISK, OperatorDeclarationKind::Kind::MULTIPLICATION },
-                { TokenKind::SLASH, OperatorDeclarationKind::Kind::DIVISION },
-                { TokenKind::DOUBLE_SLASH, OperatorDeclarationKind::Kind::INTEGER_DIVISION },
-                { TokenKind::PERCENT, OperatorDeclarationKind::Kind::MODULO },
-                { TokenKind::DOUBLE_ASTERISK, OperatorDeclarationKind::Kind::EXPONENT },
-                { TokenKind::DOUBLE_EQUAL, OperatorDeclarationKind::Kind::EQUAL },
-                { TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE, OperatorDeclarationKind::Kind::COMPARISON },
-                { TokenKind::AMPERSAND, OperatorDeclarationKind::Kind::BITWISE_AND },
-                { TokenKind::PIPE, OperatorDeclarationKind::Kind::BITWISE_OR },
-                { TokenKind::CARET, OperatorDeclarationKind::Kind::BITWISE_XOR },
-                { TokenKind::TILDE, OperatorDeclarationKind::Kind::BITWISE_NOT },
-                { TokenKind::DOUBLE_LEFT_ANGLE, OperatorDeclarationKind::Kind::SHIFT_LEFT },
-                { TokenKind::DOUBLE_RIGHT_ANGLE, OperatorDeclarationKind::Kind::SHIFT_RIGHT },
-                { TokenKind::TRIPLE_RIGHT_ANGLE, OperatorDeclarationKind::Kind::SHIFT_RIGHT_UNSIGNED },
-                { TokenKind::DOUBLE_DOT, OperatorDeclarationKind::Kind::RANGE },
-            };
+        if (match(TokenKind::COLON)) {
+            auto typeResult = parseType();
+            type = std::move(typeResult.type);
+        }
 
-            auto kind = operatorKinds.find(peek().getKind());
-            if (kind == operatorKinds.end()) {
-                throw SyntaxError("Expected overloadable operator", peek().getLine(), peek().getColumn());
+        return { .name = std::move(name), .type = std::move(type) };
+    }
+
+    FunctionHeaderParsingResult Parser::parseFunctionHeader() {
+        std::unique_ptr<IdentifierNode> name;
+        std::vector<GenericParameterItem> genericParameters;
+        std::vector<std::unique_ptr<ValueDeclarationNode>> parameters;
+        std::unique_ptr<TypeAnnotationNode> returnType;
+
+        if (!match(TokenKind::FUNC)) {
+            throw SyntaxError("Expected 'func' keyword", locate());
+        }
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        name = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::LEFT_ANGLE)) {
+            auto result = parseGenericParameterList();
+            genericParameters = std::move(result.parameters);
+
+            if (!consumeRightAngle()) {
+                throw SyntaxError("Expected '>'", locate());
             }
-            operatorKind = kind->second;
-            advance();
         }
 
         if (!match(TokenKind::LEFT_PARENTHESIS)) {
-            throw SyntaxError("Expected '(' after operator", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '('", locate());
         }
 
-        std::vector<std::unique_ptr<ValueDeclarationNode>> parameters;
         if (!check(TokenKind::RIGHT_PARENTHESIS)) {
             auto parameterListResult = parseParameterList();
             parameters = std::move(parameterListResult.parameters);
         }
 
         if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-            throw SyntaxError("Expected ')' after parameter list", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected ')'", locate());
         }
 
-        std::unique_ptr<TypeAnnotationNode> returnType; // nullptr if the return type is omitted
         if (match(TokenKind::ARROW)) {
             if (check(TokenKind::VOID_KEYWORD)) {
-                Token voidToken = peek();
+                SourceLocation voidLoc = locate();
                 advance();
-                returnType = std::make_unique<VoidTypeAnnotationNode>(voidToken, peek());
+                returnType = std::make_unique<VoidTypeAnnotationNode>(voidLoc, locate());
             } else {
                 auto typeResult = parseType();
                 returnType = std::move(typeResult.type);
             }
         }
 
-        std::unique_ptr<BlockStatementNode> body; // nullptr if native or declared in an interface
-        if (context.context == OperatorDeclarationKind::Context::CLASS && context.implementation == OperatorDeclarationKind::Implementation::REGULAR) {
-            auto bodyResult = parseFunctionBody();
-            body = std::move(bodyResult.body);
+        return {
+            .name = std::move(name),
+            .genericParameters = std::move(genericParameters),
+            .parameters = std::move(parameters),
+            .returnType = std::move(returnType),
+        };
+    }
+
+    FunctionBodyParsingResult Parser::parseFunctionBody() {
+        std::vector<std::unique_ptr<StatementNode>> stmts;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::LEFT_BRACE)) {
+            throw SyntaxError("Expected '{'", locate());
         }
 
-        Token lastToken = peek();
-
-        if (context.hasMetadata) {
-            return OperatorDeclarationParsingResult{
-                .declaration = std::make_unique<OperatorDeclarationNode>(
-                    operatorKind,
-                    context.implementation,
-                    context.context,
-                    context.accessModifier,
-                    std::move(parameters),
-                    std::move(returnType),
-                    std::move(body),
-                    firstToken,
-                    lastToken,
-                    std::move(context.metadataTerms)
-                ),
-            };
-        } else {
-            return OperatorDeclarationParsingResult{
-                .declaration = std::make_unique<OperatorDeclarationNode>(
-                    operatorKind,
-                    context.implementation,
-                    context.context,
-                    context.accessModifier,
-                    std::move(parameters),
-                    std::move(returnType),
-                    std::move(body),
-                    firstToken,
-                    lastToken
-                ),
-            };
+        while (!check(TokenKind::RIGHT_BRACE)) {
+            auto result = parseStatement();
+            stmts.emplace_back(std::move(result.statement));
         }
+
+        if (!match(TokenKind::RIGHT_BRACE)) {
+            throw SyntaxError("Expected '}'", locate());
+        }
+
+        SourceLocation lastLoc = locate();
+
+        auto body = std::make_unique<BlockStatementNode>(std::move(stmts), firstLoc, lastLoc, std::vector<MetadataItem>{});
+
+        return { .body = std::move(body) };
     }
 
     ParameterListParsingResult Parser::parseParameterList() {
@@ -882,983 +1509,959 @@ namespace vnlc {
             parameters.emplace_back(std::move(result.declaration));
         } while (match(TokenKind::COMMA));
 
-        return ParameterListParsingResult{
-            .parameters = std::move(parameters),
-        };
+        return { .parameters = std::move(parameters) };
     }
 
-    ClassDeclarationParsingResult Parser::parseClassDeclaration(ClassDeclarationParsingContext context) {
-        bool final = false;
+    ParameterParsingResult Parser::parseParameter() {
         std::unique_ptr<IdentifierNode> name;
-        std::unique_ptr<TypeAnnotationNode> baseClass; // nullptr if no base class
-        std::vector<std::unique_ptr<TypeAnnotationNode>> implementedInterfaces;
-        std::vector<std::unique_ptr<IdentifierNode>> genericParameters;
-        std::vector<std::unique_ptr<ValueDeclarationNode>> properties;
-        std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
-        std::vector<std::unique_ptr<ConstructorDeclarationNode>> constructors;
-        std::vector<std::unique_ptr<OperatorDeclarationNode>> operators;
+        std::unique_ptr<TypeAnnotationNode> type;
+        std::unique_ptr<ExpressionNode> initializer;
 
-        Token firstToken = peek();
-
-        if (match(TokenKind::FINAL)) {
-            final = true;
-        }
-
-        if (!match(TokenKind::CLASS)) {
-            throw SyntaxError("Expected 'class' keyword", peek().getLine(), peek().getColumn());
-        }
+        SourceLocation firstLoc = locate();
 
         if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected class name", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
+            throw SyntaxError("Expected identifier", locate());
         }
+        name = constructCurrentIdentifierNode();
 
-        if (match(TokenKind::LEFT_ANGLE)) {
-
-            auto genericParameterListResult = parseGenericParameterList();
-            genericParameters = std::move(genericParameterListResult.parameters);
-
-            if (!match(TokenKind::RIGHT_ANGLE)) {
-                throw SyntaxError("Expected '>' after generic parameter list", peek().getLine(), peek().getColumn());
-            }
-        }
-
-        if (match(TokenKind::EXTENDS)) {
-
-            auto typeResult = parseType();
-            baseClass = std::move(typeResult.type);
-        }
-
-        if (match(TokenKind::IMPLEMENTS)) {
-            do {
-                auto typeResult = parseType();
-                implementedInterfaces.push_back(std::move(typeResult.type));
-            } while (match(TokenKind::COMMA));
-        }
-
-        auto bodyResult = parseClassBody();
-
-        for (auto& declaration : bodyResult.declarations) {
-            if (dynamic_cast<ValueDeclarationNode*>(declaration.get())) {
-                properties.emplace_back(static_cast<ValueDeclarationNode*>(declaration.release()));
-            } else if (dynamic_cast<FunctionDeclarationNode*>(declaration.get())) {
-                methods.emplace_back(static_cast<FunctionDeclarationNode*>(declaration.release()));
-            } else if (dynamic_cast<ConstructorDeclarationNode*>(declaration.get())) {
-                constructors.emplace_back(static_cast<ConstructorDeclarationNode*>(declaration.release()));
-            } else if (dynamic_cast<OperatorDeclarationNode*>(declaration.get())) {
-                operators.emplace_back(static_cast<OperatorDeclarationNode*>(declaration.release()));
-            }
-        }
-
-        Token lastToken = peek();
-
-        if (context.hasMetadata) {
-            return ClassDeclarationParsingResult{
-                .declaration = std::make_unique<ClassDeclarationNode>(
-                    context.accessModifier,
-                    final,
-                    std::move(name),
-                    std::move(baseClass),
-                    std::move(implementedInterfaces),
-                    std::move(genericParameters),
-                    std::move(properties),
-                    std::move(methods),
-                    std::move(constructors),
-                    std::move(operators),
-                    firstToken,
-                    lastToken,
-                    std::move(context.metadataTerms)
-                ),
-            };
-        } else {
-            return ClassDeclarationParsingResult{
-                .declaration = std::make_unique<ClassDeclarationNode>(
-                    context.accessModifier,
-                    final,
-                    std::move(name),
-                    std::move(baseClass),
-                    std::move(implementedInterfaces),
-                    std::move(genericParameters),
-                    std::move(properties),
-                    std::move(methods),
-                    std::move(constructors),
-                    std::move(operators),
-                    firstToken,
-                    lastToken
-                ),
-            };
-        }
-    }
-
-    InterfaceDeclarationParsingResult Parser::parseInterfaceDeclaration(InterfaceDeclarationParsingContext context) {
-        std::unique_ptr<IdentifierNode> name;
-        std::vector<std::unique_ptr<IdentifierNode>> genericParameters;
-        std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
-        std::vector<std::unique_ptr<OperatorDeclarationNode>> operators;
-
-        Token firstToken = peek();
-
-        if (!match(TokenKind::INTERFACE)) {
-            throw SyntaxError("Expected 'interface' keyword", peek().getLine(), peek().getColumn());
-        }
-
-        if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected interface name", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
-        }
-
-        if (match(TokenKind::LEFT_ANGLE)) {
-            auto genericParameterListResult = parseGenericParameterList();
-            genericParameters = std::move(genericParameterListResult.parameters);
-
-            if (!match(TokenKind::RIGHT_ANGLE)) {
-                throw SyntaxError("Expected '>' after generic parameter list", peek().getLine(), peek().getColumn());
-            }
-        }
-
-        auto bodyResult = parseInterfaceBody();
-
-        for (auto& declaration : bodyResult.declarations) {
-            if (dynamic_cast<FunctionDeclarationNode*>(declaration.get())) {
-                methods.emplace_back(static_cast<FunctionDeclarationNode*>(declaration.release()));
-            } else if (dynamic_cast<OperatorDeclarationNode*>(declaration.get())) {
-                operators.emplace_back(static_cast<OperatorDeclarationNode*>(declaration.release()));
-            }
-        }
-
-        Token lastToken = peek();
-
-        if (context.hasMetadata) {
-            return InterfaceDeclarationParsingResult{
-                .declaration = std::make_unique<InterfaceDeclarationNode>(
-                    context.accessModifier,
-                    std::move(name),
-                    std::move(genericParameters),
-                    std::move(methods),
-                    std::move(operators),
-                    firstToken,
-                    lastToken,
-                    std::move(context.metadataTerms)
-                ),
-            };
-        } else {
-            return InterfaceDeclarationParsingResult{
-                .declaration = std::make_unique<
-                    InterfaceDeclarationNode>(context.accessModifier, std::move(name), std::move(genericParameters), std::move(methods), std::move(operators), firstToken, lastToken),
-            };
-        }
-    }
-
-    EnumDeclarationParsingResult Parser::parseEnumDeclaration(EnumDeclarationParsingContext context) {
-        std::unique_ptr<IdentifierNode> name;
-        std::vector<std::unique_ptr<IdentifierNode>> genericParameters;
-        std::vector<std::unique_ptr<EnumMemberNode>> members;
-
-        Token firstToken = peek();
-
-        if (!match(TokenKind::ENUM)) {
-            throw SyntaxError("Expected 'enum' keyword", peek().getLine(), peek().getColumn());
-        }
-
-        if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected enum name", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
-        }
-
-        if (match(TokenKind::LEFT_ANGLE)) {
-            auto genericParameterListResult = parseGenericParameterList();
-            genericParameters = std::move(genericParameterListResult.parameters);
-
-            if (!match(TokenKind::RIGHT_ANGLE)) {
-                throw SyntaxError("Expected '>' after generic parameter list", peek().getLine(), peek().getColumn());
-            }
-        }
-
-        auto bodyResult = parseEnumBody();
-
-        Token lastToken = peek();
-
-        if (context.hasMetadata) {
-            return EnumDeclarationParsingResult{
-                .declaration = std::make_unique<EnumDeclarationNode>(
-                    context.accessModifier,
-                    std::move(name),
-                    std::move(genericParameters),
-                    std::move(bodyResult.declarations),
-                    firstToken,
-                    lastToken,
-                    std::move(context.metadataTerms)
-                ),
-            };
-        } else {
-            return EnumDeclarationParsingResult{
-                .declaration =
-                    std::make_unique<EnumDeclarationNode>(context.accessModifier, std::move(name), std::move(genericParameters), std::move(bodyResult.declarations), firstToken, lastToken),
-            };
-        }
-    }
-
-    TypeAliasDeclarationParsingResult Parser::parseTypeAliasDeclaration(TypeAliasDeclarationParsingContext context) {
-        std::unique_ptr<IdentifierNode> name;
-        std::vector<std::unique_ptr<IdentifierNode>> genericParameters;
-        std::unique_ptr<TypeAnnotationNode> originalType;
-
-        Token firstToken = peek();
-
-        if (!match(TokenKind::TYPE)) {
-            throw SyntaxError("Expected 'type' keyword", peek().getLine(), peek().getColumn());
-        }
-
-        if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected type alias name", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
-        }
-
-        if (match(TokenKind::LEFT_ANGLE)) {
-            auto genericParameterListResult = parseGenericParameterList();
-            genericParameters = std::move(genericParameterListResult.parameters);
-
-            if (!match(TokenKind::RIGHT_ANGLE)) {
-                throw SyntaxError("Expected '>' after generic parameter list", peek().getLine(), peek().getColumn());
-            }
-        }
-
-        if (!match(TokenKind::EQUAL)) {
-            throw SyntaxError("Expected '=' after type alias name", peek().getLine(), peek().getColumn());
+        if (!match(TokenKind::COLON)) {
+            throw SyntaxError("Expected ':'", locate());
         }
 
         auto typeResult = parseType();
+        type = std::move(typeResult.type);
 
-        Token lastToken = peek();
-
-        if (context.hasMetadata) {
-            return TypeAliasDeclarationParsingResult{
-                .declaration = std::make_unique<TypeAliasDeclarationNode>(
-                    context.accessModifier,
-                    std::move(name),
-                    std::move(genericParameters),
-                    std::move(typeResult.type),
-                    firstToken,
-                    lastToken,
-                    std::move(context.metadataTerms)
-                ),
-            };
-        } else {
-            return TypeAliasDeclarationParsingResult{
-                .declaration =
-                    std::make_unique<TypeAliasDeclarationNode>(context.accessModifier, std::move(name), std::move(genericParameters), std::move(typeResult.type), firstToken, lastToken),
-            };
+        if (consumeEqual()) {
+            auto result = parseExpression();
+            initializer = std::move(result.expression);
         }
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<ValueDeclarationNode>(
+            ValueKind::PARAMETER,
+            Context::FUNCTION,
+            AccessModifier::PUBLIC,
+            std::move(name),
+            std::move(type),
+            std::move(initializer),
+            false,
+            firstLoc,
+            lastLoc,
+            std::vector<MetadataItem>{}
+        );
+
+        return { .declaration = std::move(node) };
     }
 
-    MetadataTermParsingResult Parser::parseMetadataTerm() {
-        std::unique_ptr<IdentifierNode> key;
-        std::optional<std::string> value = std::nullopt;
+    StructBodyParsingResult Parser::parseStructBody() {
+        std::vector<std::unique_ptr<ValueDeclarationNode>> instanceProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> instanceMethods;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> constructors;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
+        std::vector<std::unique_ptr<ValueDeclarationNode>> staticProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
-        if (!checkGeneralizedIdentifier()) {
-            throw SyntaxError("Expected metadata term key", peek().getLine(), peek().getColumn());
-        } else {
-            key = constructCurrentIdentifierNode();
+        if (!match(TokenKind::LEFT_BRACE)) {
+            throw SyntaxError("Expected '{'", locate());
         }
 
-        if (check(TokenKind::STRING)) {
-            std::string literal(peek().getValue());
+        while (!check(TokenKind::RIGHT_BRACE)) {
+            auto result = parseStructMember();
 
-            if (!literal.starts_with('"') || !literal.ends_with('"')) {
-                throw SyntaxError("Metadata term value must be a simple string literal", peek().getLine(), peek().getColumn());
+            if (auto decl = uniqueCast<ValueDeclarationNode>(std::move(result.declaration))) {
+                auto kind = decl->getKind();
+
+                if (kind == ValueKind::STATIC_PROPERTY || kind == ValueKind::STATIC_CONST_PROPERTY) {
+                    staticProperties.emplace_back(std::move(decl));
+                } else {
+                    instanceProperties.emplace_back(std::move(decl));
+                }
+            } else if (auto decl = uniqueCast<FunctionDeclarationNode>(std::move(result.declaration))) {
+                auto kind = decl->getKind();
+                auto receiverKind = decl->getReceiverKind();
+
+                if (receiverKind == FunctionReceiverKind::STATIC) {
+                    staticMethods.emplace_back(std::move(decl));
+                } else if (kind == FunctionKind::FUNCTION) {
+                    instanceMethods.emplace_back(std::move(decl));
+                } else if (kind == FunctionKind::CONSTRUCTOR) {
+                    constructors.emplace_back(std::move(decl));
+                } else {
+                    operators.emplace_back(std::move(decl));
+                }
             }
-
-            value = std::make_optional<std::string>(literal.substr(1, literal.size() - 2));
-            advance();
         }
 
-        return MetadataTermParsingResult{
-            .term =
-                DeclarationInfo::MetadataTerm{
-                    .key = std::move(key),
-                    .value = std::move(value),
-                },
+        if (!match(TokenKind::RIGHT_BRACE)) {
+            throw SyntaxError("Expected '}'", locate());
+        }
+
+        return {
+            .instanceProperties = std::move(instanceProperties),
+            .instanceMethods = std::move(instanceMethods),
+            .constructors = std::move(constructors),
+            .operators = std::move(operators),
+            .staticProperties = std::move(staticProperties),
+            .staticMethods = std::move(staticMethods),
         };
     }
 
-    FunctionHeaderParsingResult Parser::parseFunctionHeader() {
-        std::unique_ptr<IdentifierNode> name;
-        std::vector<std::unique_ptr<ValueDeclarationNode>> parameters;
-        std::unique_ptr<TypeAnnotationNode> returnType; // nullptr if the return type is omitted
+    StructMemberParsingResult Parser::parseStructMember() {
+        std::vector<MetadataItem> metadataItems;
+        auto accessModifier = AccessModifier::PUBLIC;
 
-        if (!match(TokenKind::FUNC)) {
-            throw SyntaxError("Expected 'func' keyword", peek().getLine(), peek().getColumn());
+        SourceLocation firstLoc = locate();
+
+        if (check(TokenKind::METADATA)) {
+            auto result = parseMetadata();
+            metadataItems = std::move(result.metadataItems);
         }
 
-        if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected function name", peek().getLine(), peek().getColumn());
+        if (match(TokenKind::PRIVATE)) {
+            accessModifier = AccessModifier::PRIVATE;
         } else {
-            name = constructCurrentIdentifierNode();
+            match(TokenKind::PUBLIC);
         }
 
-        if (!match(TokenKind::LEFT_PARENTHESIS)) {
-            throw SyntaxError("Expected '(' after function name", peek().getLine(), peek().getColumn());
+        if (check(TokenKind::STATIC)) {
+            if (peek(1).getKind() == TokenKind::FUNC) {
+                MethodParsingContext context{
+                    .context = Context::STRUCT,
+                    .accessModifier = accessModifier,
+                    .metadataItems = std::move(metadataItems),
+                };
+                auto result = parseMethod(std::move(context));
+
+                SourceLocation lastLoc = locate();
+
+                result.declaration->resetLocation(firstLoc, lastLoc);
+                return { .declaration = std::move(result.declaration) };
+            }
+
+            StructPropertyParsingContext context{
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseStructProperty(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
         }
 
-        if (!check(TokenKind::RIGHT_PARENTHESIS)) {
-            auto parameterListResult = parseParameterList();
+        if (check(TokenKind::OVERRIDE)) {
+            if (peek(1).getKind() == TokenKind::FUNC && peek(2).getKind() == TokenKind::OP) {
+                OperatorParsingContext context{
+                    .context = Context::STRUCT,
+                    .accessModifier = accessModifier,
+                    .metadataItems = std::move(metadataItems),
+                };
+                auto result = parseOperator(std::move(context));
 
-            for (auto& parameter : parameterListResult.parameters) {
-                parameters.emplace_back(std::move(parameter));
+                SourceLocation lastLoc = locate();
+
+                result.declaration->resetLocation(firstLoc, lastLoc);
+                return { .declaration = std::move(result.declaration) };
+            }
+
+            MethodParsingContext context{
+                .context = Context::STRUCT,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseMethod(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::IDENTIFIER)) {
+            StructPropertyParsingContext context{
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseStructProperty(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC) && peek(1).getKind() == TokenKind::INIT) {
+            ConstructorParsingContext context{
+                .context = Context::STRUCT,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseConstructor(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC) && peek(1).getKind() == TokenKind::OP) {
+            OperatorParsingContext context{
+                .context = Context::STRUCT,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseOperator(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC)) {
+            MethodParsingContext context{
+                .context = Context::STRUCT,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseMethod(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        throw SyntaxError("Expected struct member", locate());
+    }
+
+    ClassBodyParsingResult Parser::parseClassBody() {
+        std::vector<std::unique_ptr<ValueDeclarationNode>> instanceProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> instanceMethods;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> constructors;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
+        std::vector<std::unique_ptr<ValueDeclarationNode>> staticProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
+
+        if (!match(TokenKind::LEFT_BRACE)) {
+            throw SyntaxError("Expected '{'", locate());
+        }
+
+        while (!check(TokenKind::RIGHT_BRACE)) {
+            auto result = parseClassMember();
+
+            if (auto decl = uniqueCast<ValueDeclarationNode>(std::move(result.declaration))) {
+                auto kind = decl->getKind();
+
+                if (kind == ValueKind::STATIC_PROPERTY || kind == ValueKind::STATIC_CONST_PROPERTY) {
+                    staticProperties.emplace_back(std::move(decl));
+                } else {
+                    instanceProperties.emplace_back(std::move(decl));
+                }
+            } else if (auto decl = uniqueCast<FunctionDeclarationNode>(std::move(result.declaration))) {
+                auto kind = decl->getKind();
+                auto receiverKind = decl->getReceiverKind();
+
+                if (receiverKind == FunctionReceiverKind::STATIC) {
+                    staticMethods.emplace_back(std::move(decl));
+                } else if (kind == FunctionKind::FUNCTION) {
+                    instanceMethods.emplace_back(std::move(decl));
+                } else if (kind == FunctionKind::CONSTRUCTOR) {
+                    constructors.emplace_back(std::move(decl));
+                } else {
+                    operators.emplace_back(std::move(decl));
+                }
             }
         }
 
+        if (!match(TokenKind::RIGHT_BRACE)) {
+            throw SyntaxError("Expected '}'", locate());
+        }
+
+        return {
+            .instanceProperties = std::move(instanceProperties),
+            .instanceMethods = std::move(instanceMethods),
+            .constructors = std::move(constructors),
+            .operators = std::move(operators),
+            .staticProperties = std::move(staticProperties),
+            .staticMethods = std::move(staticMethods),
+        };
+    }
+
+    ClassMemberParsingResult Parser::parseClassMember() {
+        std::vector<MetadataItem> metadataItems;
+        auto accessModifier = AccessModifier::PUBLIC;
+
+        SourceLocation firstLoc = locate();
+
+        if (check(TokenKind::METADATA)) {
+            auto result = parseMetadata();
+            metadataItems = std::move(result.metadataItems);
+        }
+
+        if (match(TokenKind::PRIVATE)) {
+            accessModifier = AccessModifier::PRIVATE;
+        } else if (match(TokenKind::PROTECTED)) {
+            accessModifier = AccessModifier::PROTECTED;
+        } else {
+            match(TokenKind::PUBLIC);
+        }
+
+        if (check(TokenKind::STATIC)) {
+            if (peek(1).getKind() == TokenKind::FUNC) {
+                MethodParsingContext context{
+                    .context = Context::CLASS,
+                    .accessModifier = accessModifier,
+                    .metadataItems = std::move(metadataItems),
+                };
+                auto result = parseMethod(std::move(context));
+
+                SourceLocation lastLoc = locate();
+
+                result.declaration->resetLocation(firstLoc, lastLoc);
+                return { .declaration = std::move(result.declaration) };
+            }
+
+            ClassPropertyParsingContext context{
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseClassProperty(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::OVERRIDE)) {
+            if (peek(1).getKind() == TokenKind::FUNC && peek(2).getKind() == TokenKind::OP) {
+                OperatorParsingContext context{
+                    .context = Context::CLASS,
+                    .accessModifier = accessModifier,
+                    .metadataItems = std::move(metadataItems),
+                };
+                auto result = parseOperator(std::move(context));
+
+                SourceLocation lastLoc = locate();
+
+                result.declaration->resetLocation(firstLoc, lastLoc);
+                return { .declaration = std::move(result.declaration) };
+            }
+
+            MethodParsingContext context{
+                .context = Context::CLASS,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseMethod(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::WEAK)) {
+            ClassPropertyParsingContext context{
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseClassProperty(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::IDENTIFIER)) {
+            ClassPropertyParsingContext context{
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseClassProperty(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC) && peek(1).getKind() == TokenKind::INIT) {
+            ConstructorParsingContext context{
+                .context = Context::CLASS,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseConstructor(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC) && peek(1).getKind() == TokenKind::OP) {
+            OperatorParsingContext context{
+                .context = Context::CLASS,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseOperator(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC)) {
+            MethodParsingContext context{
+                .context = Context::CLASS,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseMethod(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        throw SyntaxError("Expected class member", locate());
+    }
+
+    StructPropertyParsingResult Parser::parseStructProperty(StructPropertyParsingContext context) {
+        auto kind = ValueKind::INSTANCE_PROPERTY;
+        std::unique_ptr<TypeAnnotationNode> type;
+        std::unique_ptr<ExpressionNode> initializer;
+
+        SourceLocation firstLoc = locate();
+
+        if (match(TokenKind::STATIC)) {
+            if (match(TokenKind::CONST_KEYWORD)) {
+                kind = ValueKind::STATIC_CONST_PROPERTY;
+            } else {
+                kind = ValueKind::STATIC_PROPERTY;
+            }
+        }
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        auto name = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::COLON)) {
+            auto result = parseType();
+            type = std::move(result.type);
+        }
+
+        if (consumeEqual()) {
+            auto result = parseExpression();
+            initializer = std::move(result.expression);
+        }
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<ValueDeclarationNode>(
+            kind,
+            Context::STRUCT,
+            context.accessModifier,
+            std::move(name),
+            std::move(type),
+            std::move(initializer),
+            false,
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    ClassPropertyParsingResult Parser::parseClassProperty(ClassPropertyParsingContext context) {
+        auto kind = ValueKind::INSTANCE_PROPERTY;
+        std::unique_ptr<TypeAnnotationNode> type;
+        std::unique_ptr<ExpressionNode> initializer;
+
+        SourceLocation firstLoc = locate();
+
+        if (match(TokenKind::STATIC)) {
+            if (match(TokenKind::CONST_KEYWORD)) {
+                kind = ValueKind::STATIC_CONST_PROPERTY;
+            } else {
+                kind = ValueKind::STATIC_PROPERTY;
+            }
+        } else if (match(TokenKind::WEAK)) {
+            kind = ValueKind::WEAK_PROPERTY;
+        }
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        auto name = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::COLON)) {
+            auto result = parseType();
+            type = std::move(result.type);
+        }
+
+        if (consumeEqual()) {
+            auto result = parseExpression();
+            initializer = std::move(result.expression);
+        }
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<ValueDeclarationNode>(
+            kind,
+            Context::CLASS,
+            context.accessModifier,
+            std::move(name),
+            std::move(type),
+            std::move(initializer),
+            false,
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    MethodParsingResult Parser::parseMethod(MethodParsingContext context) {
+        auto receiverKind = FunctionReceiverKind::INSTANCE;
+        bool includeOverrideKeyword = false;
+
+        SourceLocation firstLoc = locate();
+
+        if (match(TokenKind::STATIC)) {
+            receiverKind = FunctionReceiverKind::STATIC;
+        } else if (match(TokenKind::OVERRIDE)) {
+            includeOverrideKeyword = true;
+        }
+
+        FunctionDeclarationParsingContext funcCtx{
+            .kind = FunctionKind::FUNCTION,
+            .context = context.context,
+            .accessModifier = context.accessModifier,
+            .receiverKind = receiverKind,
+            .includeOverrideKeyword = includeOverrideKeyword,
+            .metadataItems = std::move(context.metadataItems),
+        };
+        auto result = parseFunctionDeclaration(std::move(funcCtx));
+
+        SourceLocation lastLoc = locate();
+
+        result.declaration->resetLocation(firstLoc, lastLoc);
+        return { .declaration = std::move(result.declaration) };
+    }
+
+    ConstructorParsingResult Parser::parseConstructor(ConstructorParsingContext context) {
+        std::vector<std::unique_ptr<ValueDeclarationNode>> parameters;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::FUNC)) {
+            throw SyntaxError("Expected 'func' keyword", locate());
+        }
+
+        if (!check(TokenKind::INIT)) {
+            throw SyntaxError("Expected 'init' keyword", locate());
+        }
+        auto name = constructCurrentIdentifierNode();
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        if (!check(TokenKind::RIGHT_PARENTHESIS)) {
+            auto result = parseParameterList();
+            parameters = std::move(result.parameters);
+        }
+
         if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-            throw SyntaxError("Expected ')' after parameter list", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected ')'", locate());
+        }
+
+        auto result = parseFunctionBody();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<FunctionDeclarationNode>(
+            FunctionKind::CONSTRUCTOR,
+            context.context,
+            context.accessModifier,
+            FunctionReceiverKind::INSTANCE,
+            false,
+            std::move(name),
+            std::move(parameters),
+            nullptr,
+            std::move(result.body),
+            std::vector<GenericParameterItem>{},
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    OperatorParsingResult Parser::parseOperator(OperatorParsingContext context) {
+        bool includeOverrideKeyword = false;
+
+        SourceLocation firstLoc = locate();
+
+        if (match(TokenKind::OVERRIDE)) {
+            includeOverrideKeyword = true;
+        }
+
+        auto headerResult = parseOperatorHeader();
+        auto bodyResult = parseFunctionBody();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<FunctionDeclarationNode>(
+            FunctionKind::OPERATOR,
+            context.context,
+            context.accessModifier,
+            FunctionReceiverKind::INSTANCE,
+            includeOverrideKeyword,
+            std::move(headerResult.name),
+            std::move(headerResult.parameters),
+            std::move(headerResult.returnType),
+            std::move(bodyResult.body),
+            std::vector<GenericParameterItem>{},
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    OperatorHeaderParsingResult Parser::parseOperatorHeader() {
+        std::vector<std::unique_ptr<ValueDeclarationNode>> parameters;
+        std::unique_ptr<TypeAnnotationNode> returnType;
+
+        if (!match(TokenKind::FUNC)) {
+            throw SyntaxError("Expected 'func' keyword", locate());
+        }
+
+        if (!match(TokenKind::OP)) {
+            throw SyntaxError("Expected 'op' keyword", locate());
+        }
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        auto result = parseParameterExpression();
+        parameters = std::move(result.parameters);
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')'", locate());
         }
 
         if (match(TokenKind::ARROW)) {
             if (check(TokenKind::VOID_KEYWORD)) {
-                Token voidToken = peek();
+                SourceLocation voidLoc = locate();
                 advance();
-                returnType = std::make_unique<VoidTypeAnnotationNode>(voidToken, peek());
+                returnType = std::make_unique<VoidTypeAnnotationNode>(voidLoc, locate());
             } else {
                 auto typeResult = parseType();
                 returnType = std::move(typeResult.type);
             }
         }
 
-        return FunctionHeaderParsingResult{
-            .name = std::move(name),
-            .parameters = std::move(parameters),
-            .returnType = std::move(returnType),
-        };
-    }
-
-    ImportPathParsingResult Parser::parseImportPath() {
-        std::unique_ptr<ImportDeclarationInfo> paths;
-        std::vector<std::unique_ptr<IdentifierNode>> namePrefix;
-
-        while (true) {
-            if (!check(TokenKind::IDENTIFIER)) {
-                throw SyntaxError("Expected identifier in import path", peek().getLine(), peek().getColumn());
-            } else {
-                namePrefix.emplace_back(constructCurrentIdentifierNode());
-            }
-
-            if (!check(TokenKind::DOT)) {
-                break;
-            } else {
-                advance();
-
-                if (match(TokenKind::ASTERISK)) {
-                    paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
-                        .namePrefix = std::move(namePrefix),
-                        .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
-                        .alias = nullptr,
-                        .self = false,
-                        .wildcard = true,
-                    });
-
-                    return ImportPathParsingResult{
-                        .paths = std::move(paths),
-                    };
-                } else {
-                    if (check(TokenKind::IDENTIFIER)) {
-                        continue;
-                    } else if (check(TokenKind::LEFT_BRACE)) {
-                        break;
-                    } else {
-                        throw SyntaxError("Expected identifier, '*' or '{' after '.'", peek().getLine(), peek().getColumn());
-                    }
-                }
-            }
-        }
-
-        if (match(TokenKind::AS)) {
-            if (!check(TokenKind::IDENTIFIER)) {
-                throw SyntaxError("Expected identifier after 'as' keyword in import path", peek().getLine(), peek().getColumn());
-            } else {
-                std::unique_ptr<IdentifierNode> alias = constructCurrentIdentifierNode();
-
-                paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
-                    .namePrefix = std::move(namePrefix),
-                    .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
-                    .alias = std::move(alias),
-                    .self = false,
-                    .wildcard = false,
-                });
-            }
-        } else if (match(TokenKind::LEFT_BRACE)) {
-
-            auto listResult = parseImportPathList();
-
-            paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
-                .namePrefix = std::move(namePrefix),
-                .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>(std::move(listResult.paths)),
-                .alias = nullptr,
-                .self = false,
-                .wildcard = false,
-            });
-
-            if (!match(TokenKind::RIGHT_BRACE)) {
-                throw SyntaxError("Expected '}' after import path list", peek().getLine(), peek().getColumn());
-            }
-        } else {
-            paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
-                .namePrefix = std::move(namePrefix),
-                .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
-                .alias = nullptr,
-                .self = false,
-                .wildcard = false,
-            });
-        }
-
-        return ImportPathParsingResult{
-            .paths = std::move(paths),
-        };
-    }
-
-    TypeParsingResult Parser::parseType() {
-        Token firstToken = peek();
-
-        bool questionMarkSuffix = false;
-        auto primitiveKind = getPrimitiveKind<PrimitiveTypeAnnotationKind>(peek().getKind());
-        std::vector<std::unique_ptr<IdentifierNode>> nameParts;
-        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments;
-
-        if (primitiveKind.has_value()) {
-            advance();
-        } else {
-            do {
-                if (!check(TokenKind::IDENTIFIER)) {
-                    throw SyntaxError("Expected identifier in type", peek().getLine(), peek().getColumn());
-                } else {
-                    nameParts.emplace_back(constructCurrentIdentifierNode());
-                }
-            } while (match(TokenKind::DOT));
-
-            if (match(TokenKind::LEFT_ANGLE)) {
-                auto genericArgumentListResult = parseGenericArgumentList();
-                genericArguments = std::move(genericArgumentListResult.arguments);
-
-                if (!consumeRightAngleInType()) {
-                    throw SyntaxError("Expected '>' after generic argument list in type", peek().getLine(), peek().getColumn());
-                }
-            }
-        }
-
-        if (match(TokenKind::QUESTION)) {
-            questionMarkSuffix = true;
-        }
-
-        Token lastToken = peek();
-
-        std::unique_ptr<TypeAnnotationNode> type;
-        if (primitiveKind.has_value()) {
-            type = std::make_unique<PrimitiveTypeAnnotationNode>(primitiveKind.value(), questionMarkSuffix, firstToken, lastToken);
-        } else {
-            type = std::make_unique<CustomizedTypeAnnotationNode>(questionMarkSuffix, std::move(nameParts), std::move(genericArguments), firstToken, lastToken);
-        }
-
-        return TypeParsingResult{
-            .type = std::move(type),
-        };
-    }
-
-    ParameterParsingResult Parser::parseParameter() {
-        std::unique_ptr<IdentifierNode> name;
-        std::unique_ptr<TypeAnnotationNode> type;
-
-        Token firstToken = peek();
-
-        if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected parameter name", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
-        }
-
-        if (!match(TokenKind::COLON)) {
-            throw SyntaxError("Expected ':' after parameter name", peek().getLine(), peek().getColumn());
-        }
-
-        auto typeResult = parseType();
-        type = std::move(typeResult.type);
-
-        Token lastToken = peek();
-
-        return ParameterParsingResult{
-            .declaration = std::make_unique<ValueDeclarationNode>(
-                DeclarationInfo::ValueKind::PARAMETER,
-                DeclarationInfo::Context::FUNCTION,
-                DeclarationInfo::AccessModifier::PUBLIC,
-                std::move(name),
-                std::move(type),
-                nullptr,
-                firstToken,
-                lastToken
-            ),
-        };
-    }
-
-    GenericParameterListParsingResult Parser::parseGenericParameterList() {
-        std::vector<std::unique_ptr<IdentifierNode>> parameters;
-
-        do {
-            if (!check(TokenKind::IDENTIFIER)) {
-                throw SyntaxError("Expected identifier in generic parameter list", peek().getLine(), peek().getColumn());
-            } else {
-                parameters.emplace_back(constructCurrentIdentifierNode());
-            }
-        } while (match(TokenKind::COMMA));
-
-        return GenericParameterListParsingResult{
-            .parameters = std::move(parameters),
-        };
-    }
-
-    GenericArgumentListParsingResult Parser::parseGenericArgumentList() {
-        std::vector<std::unique_ptr<TypeAnnotationNode>> arguments;
-
-        do {
-            auto typeResult = parseType();
-            arguments.push_back(std::move(typeResult.type));
-        } while (match(TokenKind::COMMA));
-
-        return GenericArgumentListParsingResult{
-            .arguments = std::move(arguments),
-        };
-    }
-
-    ImportPathListParsingResult Parser::parseImportPathList() {
-        std::vector<std::unique_ptr<ImportDeclarationInfo>> paths;
-
-        do {
-            auto itemResult = parseImportPathItem();
-            paths.push_back(std::move(itemResult.paths));
-        } while (match(TokenKind::COMMA));
-
-        return ImportPathListParsingResult{
-            .paths = std::move(paths),
-        };
-    }
-
-    FunctionBodyParsingResult Parser::parseFunctionBody() {
-        auto result = parseBlockStatement();
-
-        return FunctionBodyParsingResult{
-            .body = std::move(result.statement),
-        };
-    }
-
-    ClassBodyParsingResult Parser::parseClassBody() {
-        std::vector<std::unique_ptr<DeclarationNode>> declarations;
-
-        if (!match(TokenKind::LEFT_BRACE)) {
-            throw SyntaxError("Expected '{' at the beginning of class body", peek().getLine(), peek().getColumn());
-        }
-
-        while (!check(TokenKind::RIGHT_BRACE)) {
-            auto result = parseClassMember();
-            declarations.push_back(std::move(result.declaration));
-        }
-
-        if (!match(TokenKind::RIGHT_BRACE)) {
-            throw SyntaxError("Expected '}' at the end of class body", peek().getLine(), peek().getColumn());
-        }
-
-        return ClassBodyParsingResult{
-            .declarations = std::move(declarations),
-        };
+        return { .name = std::move(result.name), .parameters = std::move(parameters), .returnType = std::move(returnType) };
     }
 
     InterfaceBodyParsingResult Parser::parseInterfaceBody() {
-        std::vector<std::unique_ptr<DeclarationNode>> declarations;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> methods;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
 
         if (!match(TokenKind::LEFT_BRACE)) {
-            throw SyntaxError("Expected '{' at the beginning of interface body", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '{'", locate());
         }
 
         while (!check(TokenKind::RIGHT_BRACE)) {
             auto result = parseInterfaceMember();
-            declarations.push_back(std::move(result.declaration));
-        }
 
-        if (!match(TokenKind::RIGHT_BRACE)) {
-            throw SyntaxError("Expected '}' at the end of interface body", peek().getLine(), peek().getColumn());
-        }
-
-        return InterfaceBodyParsingResult{
-            .declarations = std::move(declarations),
-        };
-    }
-
-    EnumBodyParsingResult Parser::parseEnumBody() {
-        std::vector<std::unique_ptr<EnumMemberNode>> declarations;
-
-        if (!match(TokenKind::LEFT_BRACE)) {
-            throw SyntaxError("Expected '{' at the beginning of enum body", peek().getLine(), peek().getColumn());
-        }
-
-        while (!check(TokenKind::RIGHT_BRACE)) {
-            auto result = parseEnumMember();
-            declarations.push_back(std::move(result.declaration));
-        }
-
-        if (!match(TokenKind::RIGHT_BRACE)) {
-            throw SyntaxError("Expected '}' at the end of enum body", peek().getLine(), peek().getColumn());
-        }
-
-        return EnumBodyParsingResult{
-            .declarations = std::move(declarations),
-        };
-    }
-
-    ImportPathItemParsingResult Parser::parseImportPathItem() {
-        std::vector<std::unique_ptr<IdentifierNode>> namePrefix;
-        std::unique_ptr<IdentifierNode> alias; // nullptr if no alias
-
-        if (check(TokenKind::SELF)) {
-            namePrefix.emplace_back(constructCurrentIdentifierNode());
-
-            if (match(TokenKind::AS)) {
-                if (!check(TokenKind::IDENTIFIER)) {
-                    throw SyntaxError("Expected identifier after 'as' keyword in import path", peek().getLine(), peek().getColumn());
-                } else {
-                    alias = constructCurrentIdentifierNode();
-                }
+            if (result.declaration->getKind() == FunctionKind::FUNCTION) {
+                methods.emplace_back(std::move(result.declaration));
+            } else {
+                operators.emplace_back(std::move(result.declaration));
             }
-
-            return ImportPathItemParsingResult{
-                .paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
-                    .namePrefix = std::move(namePrefix),
-                    .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
-                    .alias = std::move(alias),
-                    .self = true,
-                    .wildcard = false,
-                }),
-            };
-        } else if (check(TokenKind::ASTERISK)) {
-            namePrefix.emplace_back(constructCurrentIdentifierNode());
-
-            return ImportPathItemParsingResult{
-                .paths = std::make_unique<ImportDeclarationInfo>(ImportDeclarationInfo{
-                    .namePrefix = std::move(namePrefix),
-                    .nameSuffixes = std::vector<std::unique_ptr<ImportDeclarationInfo>>{},
-                    .alias = nullptr,
-                    .self = false,
-                    .wildcard = true,
-                }),
-            };
-        } else {
-            auto result = parseImportPath();
-
-            return ImportPathItemParsingResult{
-                .paths = std::move(result.paths),
-            };
         }
+
+        if (!match(TokenKind::RIGHT_BRACE)) {
+            throw SyntaxError("Expected '}'", locate());
+        }
+
+        return { .methods = std::move(methods), .operators = std::move(operators) };
     }
 
-    ClassMemberParsingResult Parser::parseClassMember() {
-        Token firstToken = peek();
+    InterfaceMemberParsingResult Parser::parseInterfaceMember() {
+        std::vector<MetadataItem> metadataItems;
 
-        bool hasMetadata = false;
-        DeclarationInfo::MetadataTerms metadataTerms;
-
-        enum class AccessModifier : std::uint8_t {
-            PUBLIC,
-            PROTECTED,
-            PRIVATE,
-        };
-
-        enum class Binding : std::uint8_t {
-            INSTANCE,
-            STATIC,
-        };
-
-        AccessModifier accessModifier = AccessModifier::PUBLIC;
-        Binding binding = Binding::INSTANCE;
+        SourceLocation firstLoc = locate();
 
         if (check(TokenKind::METADATA)) {
-            hasMetadata = true;
-            auto metadataResult = parseMetadata();
-            metadataTerms = std::move(metadataResult.metadata);
+            auto result = parseMetadata();
+            metadataItems = std::move(result.metadataItems);
         }
 
-        if (match(TokenKind::PUBLIC)) {
-            accessModifier = AccessModifier::PUBLIC;
-        } else if (match(TokenKind::PROTECTED)) {
-            accessModifier = AccessModifier::PROTECTED;
-        } else if (match(TokenKind::PRIVATE)) {
-            accessModifier = AccessModifier::PRIVATE;
-        }
+        if (check(TokenKind::FUNC) && peek(1).getKind() == TokenKind::OP) {
+            auto result = parseOperatorHeader();
 
-        if (check(TokenKind::INIT)) {
-            ConstructorParsingContext constructorContext{
-                .accessModifier = static_cast<ConstructorDeclarationKind::AccessModifier>(accessModifier),
-                .hasMetadata = hasMetadata,
-                .metadataTerms = std::move(metadataTerms),
-            };
+            SourceLocation lastLoc = locate();
 
-            auto constructorResult = parseConstructor(std::move(constructorContext));
+            auto node = std::make_unique<FunctionDeclarationNode>(
+                FunctionKind::OPERATOR,
+                Context::INTERFACE,
+                AccessModifier::PUBLIC,
+                FunctionReceiverKind::INSTANCE,
+                false,
+                std::move(result.name),
+                std::move(result.parameters),
+                std::move(result.returnType),
+                nullptr,
+                std::vector<GenericParameterItem>{},
+                firstLoc,
+                lastLoc,
+                std::move(metadataItems)
+            );
 
-            Token lastToken = peek();
-            constructorResult.constructor->resetPosition(firstToken, lastToken);
-
-            if (!tokenStream.endsWithNewlineOrEOF()) {
-                throw SyntaxError("Expected newline after constructor declaration", peek().getLine(), peek().getColumn());
-            }
-
-            return ClassMemberParsingResult{
-                .declaration = std::move(constructorResult.constructor),
-            };
-        }
-
-        if (check(TokenKind::OP)) {
-            OperatorDeclarationParsingContext operatorContext{
-                .implementation = OperatorDeclarationKind::Implementation::REGULAR,
-                .context = OperatorDeclarationKind::Context::CLASS,
-                .accessModifier = static_cast<OperatorDeclarationKind::AccessModifier>(accessModifier),
-                .hasMetadata = hasMetadata,
-                .metadataTerms = std::move(metadataTerms),
-            };
-            auto operatorResult = parseOperatorDeclaration(std::move(operatorContext));
-
-            Token lastToken = peek();
-            operatorResult.declaration->resetPosition(firstToken, lastToken);
-
-            if (!tokenStream.endsWithNewlineOrEOF()) {
-                throw SyntaxError("Expected newline after operator declaration", peek().getLine(), peek().getColumn());
-            }
-
-            return ClassMemberParsingResult{
-                .declaration = std::move(operatorResult.declaration),
-            };
-        }
-
-        if (match(TokenKind::STATIC)) {
-            binding = Binding::STATIC;
-        } else if (match(TokenKind::OVERRIDE)) {
-            if (check(TokenKind::FUNC)) {
-                FunctionDeclarationParsingContext functionDeclarationContext{
-                    .implementation = DeclarationInfo::FunctionImplementation::REGULAR,
-                    .context = DeclarationInfo::Context::CLASS,
-                    .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
-                    .binding = static_cast<DeclarationInfo::FunctionReceiverKind>(binding),
-                    .hasMetadata = hasMetadata,
-                    .metadataTerms = std::move(metadataTerms),
-                };
-                auto functionDeclarationResult = parseFunctionDeclaration(std::move(functionDeclarationContext));
-
-                Token lastToken = peek();
-                functionDeclarationResult.declaration->resetPosition(firstToken, lastToken);
-
-                if (!tokenStream.endsWithNewlineOrEOF()) {
-                    throw SyntaxError("Expected newline after method declaration", peek().getLine(), peek().getColumn());
-                }
-
-                return ClassMemberParsingResult{
-                    .declaration = std::move(functionDeclarationResult.declaration),
-                };
-            } else if (check(TokenKind::OP)) {
-                OperatorDeclarationParsingContext operatorContext{
-                    .implementation = OperatorDeclarationKind::Implementation::REGULAR,
-                    .context = OperatorDeclarationKind::Context::CLASS,
-                    .accessModifier = static_cast<OperatorDeclarationKind::AccessModifier>(accessModifier),
-                    .hasMetadata = hasMetadata,
-                    .metadataTerms = std::move(metadataTerms),
-                };
-                auto operatorResult = parseOperatorDeclaration(std::move(operatorContext));
-
-                Token lastToken = peek();
-                operatorResult.declaration->resetPosition(firstToken, lastToken);
-
-                if (!tokenStream.endsWithNewlineOrEOF()) {
-                    throw SyntaxError("Expected newline after operator declaration", peek().getLine(), peek().getColumn());
-                }
-
-                return ClassMemberParsingResult{
-                    .declaration = std::move(operatorResult.declaration),
-                };
-            }
-        }
-
-        if (match(TokenKind::NATIVE)) {
-            if (binding == Binding::INSTANCE && check(TokenKind::OP)) {
-                OperatorDeclarationParsingContext operatorContext{
-                    .implementation = OperatorDeclarationKind::Implementation::NATIVE,
-                    .context = OperatorDeclarationKind::Context::CLASS,
-                    .accessModifier = static_cast<OperatorDeclarationKind::AccessModifier>(accessModifier),
-                    .hasMetadata = hasMetadata,
-                    .metadataTerms = std::move(metadataTerms),
-                };
-                auto operatorResult = parseOperatorDeclaration(std::move(operatorContext));
-
-                Token lastToken = peek();
-                operatorResult.declaration->resetPosition(firstToken, lastToken);
-
-                if (!tokenStream.endsWithNewlineOrEOF()) {
-                    throw SyntaxError("Expected newline after operator declaration", peek().getLine(), peek().getColumn());
-                }
-
-                return ClassMemberParsingResult{
-                    .declaration = std::move(operatorResult.declaration),
-                };
-            } else {
-                FunctionDeclarationParsingContext functionDeclarationContext{
-                    .implementation = DeclarationInfo::FunctionImplementation::NATIVE,
-                    .context = DeclarationInfo::Context::CLASS,
-                    .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
-                    .binding = static_cast<DeclarationInfo::FunctionReceiverKind>(binding),
-                    .hasMetadata = hasMetadata,
-                    .metadataTerms = std::move(metadataTerms),
-                };
-                auto functionDeclarationResult = parseFunctionDeclaration(std::move(functionDeclarationContext));
-
-                Token lastToken = peek();
-                functionDeclarationResult.declaration->resetPosition(firstToken, lastToken);
-
-                if (!tokenStream.endsWithNewlineOrEOF()) {
-                    throw SyntaxError("Expected newline after method declaration", peek().getLine(), peek().getColumn());
-                }
-
-                return ClassMemberParsingResult{
-                    .declaration = std::move(functionDeclarationResult.declaration),
-                };
-            }
+            return { .declaration = std::move(node) };
         }
 
         if (check(TokenKind::FUNC)) {
-            FunctionDeclarationParsingContext functionDeclarationContext{
-                .implementation = DeclarationInfo::FunctionImplementation::REGULAR,
-                .context = DeclarationInfo::Context::CLASS,
-                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
-                .binding = static_cast<DeclarationInfo::FunctionReceiverKind>(binding),
-                .hasMetadata = hasMetadata,
-                .metadataTerms = std::move(metadataTerms),
-            };
-            auto functionDeclarationResult = parseFunctionDeclaration(std::move(functionDeclarationContext));
+            auto result = parseFunctionHeader();
 
-            Token lastToken = peek();
-            functionDeclarationResult.declaration->resetPosition(firstToken, lastToken);
+            SourceLocation lastLoc = locate();
 
-            if (!tokenStream.endsWithNewlineOrEOF()) {
-                throw SyntaxError("Expected newline after method declaration", peek().getLine(), peek().getColumn());
-            }
+            auto node = std::make_unique<FunctionDeclarationNode>(
+                FunctionKind::FUNCTION,
+                Context::INTERFACE,
+                AccessModifier::PUBLIC,
+                FunctionReceiverKind::INSTANCE,
+                false,
+                std::move(result.name),
+                std::move(result.parameters),
+                std::move(result.returnType),
+                nullptr,
+                std::move(result.genericParameters),
+                firstLoc,
+                lastLoc,
+                std::move(metadataItems)
+            );
 
-            return ClassMemberParsingResult{
-                .declaration = std::move(functionDeclarationResult.declaration),
-            };
-        } else {
-            PropertyParsingContext propertyContext{
-                .kind = binding == Binding::STATIC ? DeclarationInfo::ValueKind::STATIC_PROPERTY : DeclarationInfo::ValueKind::INSTANCE_PROPERTY,
-                .accessModifier = static_cast<DeclarationInfo::AccessModifier>(accessModifier),
-                .hasMetadata = hasMetadata,
-                .metadataTerms = std::move(metadataTerms),
-            };
-            auto propertyResult = parseProperty(std::move(propertyContext));
-
-            Token lastToken = peek();
-            propertyResult.declaration->resetPosition(firstToken, lastToken);
-
-            if (!tokenStream.endsWithNewlineOrEOF()) {
-                throw SyntaxError("Expected newline after property declaration", peek().getLine(), peek().getColumn());
-            }
-
-            return ClassMemberParsingResult{
-                .declaration = std::move(propertyResult.declaration),
-            };
+            return { .declaration = std::move(node) };
         }
+
+        throw SyntaxError("Expected interface member", locate());
     }
 
-    ConstructorParsingResult Parser::parseConstructor(ConstructorParsingContext context) {
-        Token firstToken = peek();
+    EnumBodyParsingResult Parser::parseEnumBody() {
+        std::vector<std::unique_ptr<EnumMemberDeclarationNode>> members;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> instanceMethods;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
+        std::vector<std::unique_ptr<ValueDeclarationNode>> staticProperties;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
 
-        std::vector<std::unique_ptr<ValueDeclarationNode>> parameters;
-
-        if (!match(TokenKind::INIT)) {
-            throw SyntaxError("Expected 'init' keyword", peek().getLine(), peek().getColumn());
+        if (!match(TokenKind::LEFT_BRACE)) {
+            throw SyntaxError("Expected '{'", locate());
         }
 
-        if (!match(TokenKind::LEFT_PARENTHESIS)) {
-            throw SyntaxError("Expected '('", peek().getLine(), peek().getColumn());
-        }
+        while (!check(TokenKind::RIGHT_BRACE)) {
+            auto result = parseEnumItem();
 
-        if (!check(TokenKind::RIGHT_PARENTHESIS)) {
-            auto parameterListResult = parseParameterList();
+            if (auto decl = uniqueCast<EnumMemberDeclarationNode>(std::move(result.declaration))) {
+                members.emplace_back(std::move(decl));
+            } else if (auto decl = uniqueCast<ValueDeclarationNode>(std::move(result.declaration))) {
+                staticProperties.emplace_back(std::move(decl));
+            } else if (auto decl = uniqueCast<FunctionDeclarationNode>(std::move(result.declaration))) {
+                auto kind = decl->getKind();
+                auto receiverKind = decl->getReceiverKind();
 
-            for (auto& parameter : parameterListResult.parameters) {
-                parameters.emplace_back(std::move(parameter));
-            }
-        }
-
-        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-            throw SyntaxError("Expected ')'", peek().getLine(), peek().getColumn());
-        }
-
-        auto bodyResult = parseFunctionBody();
-
-        Token lastToken = peek();
-
-        if (context.hasMetadata) {
-            return ConstructorParsingResult{
-                .constructor = std::make_unique<
-                    ConstructorDeclarationNode>(context.accessModifier, std::move(parameters), std::move(bodyResult.body), firstToken, lastToken, std::move(context.metadataTerms)),
-            };
-        } else {
-            return ConstructorParsingResult{
-                .constructor = std::make_unique<ConstructorDeclarationNode>(context.accessModifier, std::move(parameters), std::move(bodyResult.body), firstToken, lastToken),
-            };
-        }
-    }
-
-    EnumMemberParsingResult Parser::parseEnumMember() {
-        Token firstToken = peek();
-
-        bool hasMetadata = false;
-        DeclarationInfo::MetadataTerms metadataTerms;
-        std::unique_ptr<IdentifierNode> name;
-        std::vector<std::unique_ptr<ValueDeclarationNode>> associatedValues;
-
-        if (check(TokenKind::METADATA)) {
-            hasMetadata = true;
-            auto metadataResult = parseMetadata();
-            metadataTerms = std::move(metadataResult.metadata);
-        }
-
-        if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected enum member name", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
-        }
-
-        if (match(TokenKind::LEFT_PARENTHESIS)) {
-            if (!check(TokenKind::RIGHT_PARENTHESIS)) {
-                auto enumAssoicatedValueListResult = parseEnumAssociatedValueList();
-                for (auto& associatedValue : enumAssoicatedValueListResult.associatedValues) {
-                    associatedValues.emplace_back(std::move(associatedValue));
+                if (receiverKind == FunctionReceiverKind::STATIC) {
+                    staticMethods.emplace_back(std::move(decl));
+                } else if (kind == FunctionKind::OPERATOR) {
+                    operators.emplace_back(std::move(decl));
+                } else {
+                    instanceMethods.emplace_back(std::move(decl));
                 }
             }
+        }
+
+        if (!match(TokenKind::RIGHT_BRACE)) {
+            throw SyntaxError("Expected '}'", locate());
+        }
+
+        return {
+            .members = std::move(members),
+            .instanceMethods = std::move(instanceMethods),
+            .operators = std::move(operators),
+            .staticProperties = std::move(staticProperties),
+            .staticMethods = std::move(staticMethods),
+        };
+    }
+
+    EnumItemParsingResult Parser::parseEnumItem() {
+        std::vector<MetadataItem> metadateItems;
+
+        SourceLocation firstLoc = locate();
+
+        if (check(TokenKind::METADATA)) {
+            auto result = parseMetadata();
+            metadateItems = std::move(result.metadataItems);
+        }
+
+        if (check(TokenKind::IDENTIFIER)) {
+            EnumMemberParsingContext context{ .metadataItems = std::move(metadateItems) };
+            auto result = parseEnumMember(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        NonEnumMemberItemParsingContext context{ .metadataItems = std::move(metadateItems) };
+        auto result = parseNonEnumMemberItem(std::move(context));
+
+        SourceLocation lastLoc = locate();
+
+        result.declaration->resetLocation(firstLoc, lastLoc);
+        return { .declaration = std::move(result.declaration) };
+    }
+
+    EnumMemberParsingResult Parser::parseEnumMember(EnumMemberParsingContext context) {
+        std::vector<std::unique_ptr<ValueDeclarationNode>> associatedValues;
+
+        SourceLocation firstLoc = locate();
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        auto name = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::LEFT_PARENTHESIS)) {
+            auto result = parseEnumAssociatedValueList();
+            associatedValues = std::move(result.associatedValues);
 
             if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-                throw SyntaxError("Expected ')' after enum member associated value list", peek().getLine(), peek().getColumn());
+                throw SyntaxError("Expected ')'", locate());
             }
         }
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        if (!tokenStream.endsWithNewlineOrEOF()) {
-            throw SyntaxError("Expected newline after enum member declaration", peek().getLine(), peek().getColumn());
-        }
+        auto node = std::make_unique<EnumMemberDeclarationNode>(std::move(name), std::move(associatedValues), firstLoc, lastLoc, std::move(context.metadataItems));
 
-        if (hasMetadata) {
-            return EnumMemberParsingResult{
-                .declaration = std::make_unique<EnumMemberNode>(std::move(name), std::move(associatedValues), firstToken, lastToken, std::move(metadataTerms)),
-            };
+        return { .declaration = std::move(node) };
+    }
+
+    NonEnumMemberItemParsingResult Parser::parseNonEnumMemberItem(NonEnumMemberItemParsingContext context) {
+        auto accessModifier = AccessModifier::PUBLIC;
+
+        SourceLocation firstLoc = locate();
+
+        if (match(TokenKind::PRIVATE)) {
+            accessModifier = AccessModifier::PRIVATE;
         } else {
-            return EnumMemberParsingResult{
-                .declaration = std::make_unique<EnumMemberNode>(std::move(name), std::move(associatedValues), firstToken, lastToken),
-            };
+            match(TokenKind::PUBLIC);
         }
+
+        if (check(TokenKind::STATIC)) {
+            if (peek(1).getKind() == TokenKind::FUNC) {
+                MethodParsingContext methodCtx{
+                    .context = Context::ENUM,
+                    .accessModifier = accessModifier,
+                    .metadataItems = std::move(context.metadataItems),
+                };
+                auto result = parseMethod(std::move(methodCtx));
+
+                SourceLocation lastLoc = locate();
+
+                result.declaration->resetLocation(firstLoc, lastLoc);
+                return { .declaration = std::move(result.declaration) };
+            }
+
+            EnumPropertyParsingContext propertyCtx{
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(context.metadataItems),
+            };
+            auto result = parseEnumProperty(std::move(propertyCtx));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::OVERRIDE)) {
+            if (peek(1).getKind() == TokenKind::FUNC && peek(2).getKind() == TokenKind::OP) {
+                OperatorParsingContext opCtx{
+                    .context = Context::ENUM,
+                    .accessModifier = accessModifier,
+                    .metadataItems = std::move(context.metadataItems),
+                };
+                auto result = parseOperator(std::move(opCtx));
+
+                SourceLocation lastLoc = locate();
+
+                result.declaration->resetLocation(firstLoc, lastLoc);
+                return { .declaration = std::move(result.declaration) };
+            }
+
+            MethodParsingContext methodCtx{
+                .context = Context::ENUM,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(context.metadataItems),
+            };
+            auto result = parseMethod(std::move(methodCtx));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC) && peek(1).getKind() == TokenKind::OP) {
+            OperatorParsingContext opCtx{
+                .context = Context::ENUM,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(context.metadataItems),
+            };
+            auto result = parseOperator(std::move(opCtx));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC)) {
+            MethodParsingContext methodCtx{
+                .context = Context::ENUM,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(context.metadataItems),
+            };
+            auto result = parseMethod(std::move(methodCtx));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        throw SyntaxError("Expected enum member, property, method or operator", locate());
     }
 
     EnumAssociatedValueListParsingResult Parser::parseEnumAssociatedValueList() {
@@ -1869,968 +2472,1104 @@ namespace vnlc {
             items.emplace_back(std::move(result.declaration));
         } while (match(TokenKind::COMMA));
 
-        return EnumAssociatedValueListParsingResult{
-            .associatedValues = std::move(items),
-        };
+        return { .associatedValues = std::move(items) };
     }
 
     EnumAssociatedValueParsingResult Parser::parseEnumAssociatedValue() {
         std::unique_ptr<IdentifierNode> name;
         std::unique_ptr<TypeAnnotationNode> type;
 
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected parameter name", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
+            throw SyntaxError("Expected parameter name", locate());
         }
+        name = constructCurrentIdentifierNode();
 
         if (!match(TokenKind::COLON)) {
-            throw SyntaxError("Expected ':' after parameter name", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected ':'", locate());
         }
 
         auto typeResult = parseType();
         type = std::move(typeResult.type);
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        return EnumAssociatedValueParsingResult{
-            .declaration = std::make_unique<ValueDeclarationNode>(
-                DeclarationInfo::ValueKind::ENUM_ASSOCIATED_VALUE,
-                DeclarationInfo::Context::ENUM_MEMBER,
-                DeclarationInfo::AccessModifier::PUBLIC,
-                std::move(name),
-                std::move(type),
-                nullptr,
-                firstToken,
-                lastToken
-            ),
-        };
+        auto node = std::make_unique<ValueDeclarationNode>(
+            ValueKind::ENUM_ASSOCIATED_VALUE,
+            Context::ENUM_MEMBER,
+            AccessModifier::PUBLIC,
+            std::move(name),
+            std::move(type),
+            nullptr,
+            false,
+            firstLoc,
+            lastLoc,
+            std::vector<MetadataItem>{}
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    EnumPropertyParsingResult Parser::parseEnumProperty(EnumPropertyParsingContext context) {
+        std::unique_ptr<TypeAnnotationNode> type;
+        auto valueKind = ValueKind::STATIC_PROPERTY;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::STATIC)) {
+            throw SyntaxError("Expected 'static' keyword", locate());
+        }
+
+        if (match(TokenKind::CONST_KEYWORD)) {
+            valueKind = ValueKind::STATIC_CONST_PROPERTY;
+        }
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        auto name = constructCurrentIdentifierNode();
+
+        if (match(TokenKind::COLON)) {
+            auto result = parseType();
+            type = std::move(result.type);
+        }
+
+        if (!consumeEqual()) {
+            throw SyntaxError("Expected '='", locate());
+        }
+
+        auto result = parseExpression();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<ValueDeclarationNode>(
+            valueKind,
+            Context::ENUM,
+            context.accessModifier,
+            std::move(name),
+            std::move(type),
+            std::move(result.expression),
+            false,
+            firstLoc,
+            lastLoc,
+            std::move(context.metadataItems)
+        );
+
+        return { .declaration = std::move(node) };
+    }
+
+    OpaqueBodyParsingResult Parser::parseOpaqueBody() {
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> instanceMethods;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> operators;
+        std::vector<std::unique_ptr<FunctionDeclarationNode>> staticMethods;
+
+        if (!match(TokenKind::LEFT_BRACE)) {
+            throw SyntaxError("Expected '{'", locate());
+        }
+
+        while (!check(TokenKind::RIGHT_BRACE)) {
+            auto result = parseOpaqueMember();
+
+            if (result.declaration->getKind() == FunctionKind::OPERATOR) {
+                operators.emplace_back(std::move(result.declaration));
+            } else if (result.declaration->getReceiverKind() == FunctionReceiverKind::STATIC) {
+                staticMethods.emplace_back(std::move(result.declaration));
+            } else {
+                instanceMethods.emplace_back(std::move(result.declaration));
+            }
+        }
+
+        if (!match(TokenKind::RIGHT_BRACE)) {
+            throw SyntaxError("Expected '}'", locate());
+        }
+
+        return { .instanceMethods = std::move(instanceMethods), .operators = std::move(operators), .staticMethods = std::move(staticMethods) };
+    }
+
+    OpaqueMemberParsingResult Parser::parseOpaqueMember() {
+        std::vector<MetadataItem> metadataItems;
+        auto accessModifier = AccessModifier::PUBLIC;
+
+        SourceLocation firstLoc = locate();
+
+        if (check(TokenKind::METADATA)) {
+            auto result = parseMetadata();
+            metadataItems = std::move(result.metadataItems);
+        }
+
+        if (match(TokenKind::PRIVATE)) {
+            accessModifier = AccessModifier::PRIVATE;
+        } else if (match(TokenKind::PROTECTED)) {
+            accessModifier = AccessModifier::PROTECTED;
+        } else {
+            match(TokenKind::PUBLIC);
+        }
+
+        if (check(TokenKind::STATIC)) {
+            MethodParsingContext context{
+                .context = Context::OPAQUE,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseMethod(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::OVERRIDE)) {
+            if (peek(1).getKind() == TokenKind::FUNC && peek(2).getKind() == TokenKind::OP) {
+                OperatorParsingContext context{
+                    .context = Context::OPAQUE,
+                    .accessModifier = accessModifier,
+                    .metadataItems = std::move(metadataItems),
+                };
+                auto result = parseOperator(std::move(context));
+
+                SourceLocation lastLoc = locate();
+
+                result.declaration->resetLocation(firstLoc, lastLoc);
+                return { .declaration = std::move(result.declaration) };
+            }
+
+            if (peek(1).getKind() == TokenKind::FUNC) {
+                MethodParsingContext context{
+                    .context = Context::OPAQUE,
+                    .accessModifier = accessModifier,
+                    .metadataItems = std::move(metadataItems),
+                };
+                auto result = parseMethod(std::move(context));
+
+                SourceLocation lastLoc = locate();
+
+                result.declaration->resetLocation(firstLoc, lastLoc);
+                return { .declaration = std::move(result.declaration) };
+            }
+
+            throw SyntaxError("Expected method or operator", peek(1).locate());
+        }
+
+        if (check(TokenKind::FUNC) && peek(1).getKind() == TokenKind::OP) {
+            OperatorParsingContext context{
+                .context = Context::OPAQUE,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseOperator(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        if (check(TokenKind::FUNC)) {
+            MethodParsingContext context{
+                .context = Context::OPAQUE,
+                .accessModifier = accessModifier,
+                .metadataItems = std::move(metadataItems),
+            };
+            auto result = parseMethod(std::move(context));
+
+            SourceLocation lastLoc = locate();
+
+            result.declaration->resetLocation(firstLoc, lastLoc);
+            return { .declaration = std::move(result.declaration) };
+        }
+
+        throw SyntaxError("Expected opaque member", locate());
+    }
+
+    ParameterExpressionParsingResult Parser::parseParameterExpression() {
+        std::vector<std::unique_ptr<ValueDeclarationNode>> parameters;
+
+        if (checkAny(unaryParameterExpressionOperators)) {
+            auto result = parseUnaryParameterExpression();
+            return { .name = std::move(result.name), .parameters = std::move(parameters) };
+        }
+
+        if (check(TokenKind::THIS) && peek(1).getKind() == TokenKind::LEFT_PARENTHESIS) {
+            auto result = parseFunctionCallParameterExpression();
+            return { .name = std::move(result.name), .parameters = std::move(result.parameters) };
+        }
+
+        if (check(TokenKind::THIS) && peek(1).getKind() == TokenKind::LEFT_BRACKET) {
+            auto result = parseSubscriptParameterExpression();
+            parameters.emplace_back(std::move(result.indexParameter));
+
+            if (result.valueParameter) {
+                parameters.emplace_back(std::move(result.valueParameter));
+            }
+
+            return { .name = std::move(result.name), .parameters = std::move(parameters) };
+        }
+
+        if (check(TokenKind::THIS) || check(TokenKind::IDENTIFIER)) {
+            auto result = parseBinaryParameterExpression();
+            parameters.emplace_back(std::move(result.parameter));
+
+            return { .name = std::move(result.name), .parameters = std::move(parameters) };
+        }
+
+        throw SyntaxError("Expected parameter expression", locate());
+    }
+
+    UnaryParameterExpressionParsingResult Parser::parseUnaryParameterExpression() {
+        if (!checkAny(unaryParameterExpressionOperators)) {
+            throw SyntaxError("Expected '+', '-' or '~'", locate());
+        }
+
+        SourceLocation firstLoc = locate();
+        std::string nameValue = std::string(unaryOverloadNames.at(peek().getKind()));
+        advance();
+        SourceLocation lastLoc = locate();
+
+        auto name = std::make_unique<IdentifierNode>(std::move(nameValue), firstLoc, lastLoc);
+
+        if (!match(TokenKind::THIS)) {
+            throw SyntaxError("Expected 'this' keyword", locate());
+        }
+
+        return { .name = std::move(name) };
+    }
+
+    BinaryParameterExpressionParsingResult Parser::parseBinaryParameterExpression() {
+        if (match(TokenKind::THIS)) {
+            if (!checkAny(reversibleBinaryOperators) && !checkAny(nonReversibleBinaryOperators)) {
+                throw SyntaxError("Expected binary overloadable operator", locate());
+            }
+
+            SourceLocation firstLoc = locate();
+            std::string nameValue = std::string(binaryOverloadNames.at(peek().getKind()));
+            advance();
+            SourceLocation lastLoc = locate();
+
+            auto name = std::make_unique<IdentifierNode>(std::move(nameValue), firstLoc, lastLoc);
+            auto result = parseOperatorParameter();
+
+            return { .name = std::move(name), .parameter = std::move(result.declaration) };
+        }
+
+        auto result = parseOperatorParameter();
+
+        if (!checkAny(reversibleBinaryOperators)) {
+            throw SyntaxError("Expected reversible binary operator", locate());
+        }
+
+        SourceLocation firstLoc = locate();
+        std::string nameValue = std::string(reversedBinaryOverloadNames.at(peek().getKind()));
+        advance();
+        SourceLocation lastLoc = locate();
+
+        auto name = std::make_unique<IdentifierNode>(std::move(nameValue), firstLoc, lastLoc);
+
+        if (!match(TokenKind::THIS)) {
+            throw SyntaxError("Expected 'this' keyword", locate());
+        }
+
+        return { .name = std::move(name), .parameter = std::move(result.declaration) };
+    }
+
+    FunctionCallParameterExpressionParsingResult Parser::parseFunctionCallParameterExpression() {
+        std::vector<std::unique_ptr<ValueDeclarationNode>> parameters;
+
+        if (!match(TokenKind::THIS)) {
+            throw SyntaxError("Expected 'this' keyword", locate());
+        }
+
+        if (!check(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        SourceLocation firstLoc = locate();
+        advance();
+        SourceLocation lastLoc = locate();
+
+        auto name = std::make_unique<IdentifierNode>("call", firstLoc, lastLoc);
+
+        if (!check(TokenKind::RIGHT_PARENTHESIS)) {
+            auto result = parseParameterList();
+            parameters = std::move(result.parameters);
+        }
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')'", locate());
+        }
+
+        return { .name = std::move(name), .parameters = std::move(parameters) };
+    }
+
+    SubscriptParameterExpressionParsingResult Parser::parseSubscriptParameterExpression() {
+        std::unique_ptr<ValueDeclarationNode> valueParameter;
+
+        if (!match(TokenKind::THIS)) {
+            throw SyntaxError("Expected 'this' keyword", locate());
+        }
+
+        if (!check(TokenKind::LEFT_BRACKET)) {
+            throw SyntaxError("Expected '['", locate());
+        }
+
+        SourceLocation firstLoc = locate();
+        advance();
+        SourceLocation lastLoc = locate();
+
+        auto name = std::make_unique<IdentifierNode>("idx", firstLoc, lastLoc);
+        auto indexResult = parseOperatorParameter();
+
+        if (!match(TokenKind::RIGHT_BRACKET)) {
+            throw SyntaxError("Expected ']'", locate());
+        }
+
+        if (match(TokenKind::EQUAL)) {
+            auto valueResult = parseOperatorParameter();
+            valueParameter = std::move(valueResult.declaration);
+        }
+
+        return { .name = std::move(name), .indexParameter = std::move(indexResult.declaration), .valueParameter = std::move(valueParameter) };
+    }
+
+    OperatorParameterParsingResult Parser::parseOperatorParameter() {
+        std::unique_ptr<IdentifierNode> name;
+        std::unique_ptr<TypeAnnotationNode> type;
+
+        SourceLocation firstLoc = locate();
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        name = constructCurrentIdentifierNode();
+
+        if (!match(TokenKind::COLON)) {
+            throw SyntaxError("Expected ':'", locate());
+        }
+
+        auto typeResult = parseType();
+        type = std::move(typeResult.type);
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<ValueDeclarationNode>(
+            ValueKind::PARAMETER,
+            Context::FUNCTION,
+            AccessModifier::PUBLIC,
+            std::move(name),
+            std::move(type),
+            nullptr,
+            false,
+            firstLoc,
+            lastLoc,
+            std::vector<MetadataItem>{}
+        );
+
+        return { .declaration = std::move(node) };
     }
 
     ExpressionParsingResult Parser::parseExpression() {
-        auto result = parseAssignmentExpression();
+        auto result = parseConditionalExpression();
 
-        return ExpressionParsingResult{
-            .expression = std::move(result.expression),
-        };
-    }
-
-    AssignmentExpressionParsingResult Parser::parseAssignmentExpression() {
-        static const std::unordered_set<TokenKind> assignmentOperators = {
-            TokenKind::EQUAL,
-            TokenKind::DOUBLE_QUESTION_EQUAL,
-            TokenKind::PLUS_EQUAL,
-            TokenKind::MINUS_EQUAL,
-            TokenKind::ASTERISK_EQUAL,
-            TokenKind::SLASH_EQUAL,
-            TokenKind::DOUBLE_SLASH_EQUAL,
-            TokenKind::PERCENT_EQUAL,
-            TokenKind::DOUBLE_ASTERISK_EQUAL,
-            TokenKind::AMPERSAND_EQUAL,
-            TokenKind::CARET_EQUAL,
-            TokenKind::PIPE_EQUAL,
-            TokenKind::DOUBLE_LEFT_ANGLE,
-            TokenKind::DOUBLE_RIGHT_ANGLE,
-            TokenKind::TRIPLE_RIGHT_ANGLE,
-        };
-
-        static const std::unordered_map<TokenKind, BinaryExpressionKind> assignmentExpressionKinds = {
-            { TokenKind::EQUAL, BinaryExpressionKind::ASSIGNMENT },
-            { TokenKind::DOUBLE_QUESTION_EQUAL, BinaryExpressionKind::NULLISH_COALESCING_ASSIGNMENT },
-            { TokenKind::PLUS_EQUAL, BinaryExpressionKind::ADDITION_ASSIGNMENT },
-            { TokenKind::MINUS_EQUAL, BinaryExpressionKind::SUBTRACTION_ASSIGNMENT },
-            { TokenKind::ASTERISK_EQUAL, BinaryExpressionKind::MULTIPLICATION_ASSIGNMENT },
-            { TokenKind::SLASH_EQUAL, BinaryExpressionKind::DIVISION_ASSIGNMENT },
-            { TokenKind::DOUBLE_SLASH_EQUAL, BinaryExpressionKind::INTEGER_DIVISION_ASSIGNMENT },
-            { TokenKind::PERCENT_EQUAL, BinaryExpressionKind::MODULO_ASSIGNMENT },
-            { TokenKind::DOUBLE_ASTERISK_EQUAL, BinaryExpressionKind::EXPONENT_ASSIGNMENT },
-            { TokenKind::AMPERSAND_EQUAL, BinaryExpressionKind::BITWISE_AND_ASSIGNMENT },
-            { TokenKind::CARET_EQUAL, BinaryExpressionKind::BITWISE_XOR_ASSIGNMENT },
-            { TokenKind::PIPE_EQUAL, BinaryExpressionKind::BITWISE_OR_ASSIGNMENT },
-            { TokenKind::DOUBLE_LEFT_ANGLE, BinaryExpressionKind::SHIFT_LEFT_ASSIGNMENT },
-            { TokenKind::DOUBLE_RIGHT_ANGLE, BinaryExpressionKind::SHIFT_RIGHT_ASSIGNMENT },
-            { TokenKind::TRIPLE_RIGHT_ANGLE, BinaryExpressionKind::SHIFT_RIGHT_UNSIGNED_ASSIGNMENT },
-        };
-
-        Token firstToken = peek();
-
-        auto leftResult = parseConditionalExpression();
-
-        if (checkAny(assignmentOperators)) {
-            BinaryExpressionKind operatorKind = assignmentExpressionKinds.at(peek().getKind());
-            advance();
-            auto rightResult = parseAssignmentExpression();
-
-            Token lastToken = peek();
-
-            return AssignmentExpressionParsingResult{
-                .expression = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftResult.expression), std::move(rightResult.expression), firstToken, lastToken),
-            };
-        } else {
-            return AssignmentExpressionParsingResult{
-                .expression = std::move(leftResult.expression),
-            };
-        }
+        return { .expression = std::move(result.expression) };
     }
 
     ConditionalExpressionParsingResult Parser::parseConditionalExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseNullishCoalescingExpression();
+        auto leftExpr = std::move(leftResult.expression);
 
         if (match(TokenKind::QUESTION)) {
-            auto middleResult = parseAssignmentExpression();
+            auto middleResult = parseExpression();
+            auto middleExpr = std::move(middleResult.expression);
 
             if (!match(TokenKind::COLON)) {
-                throw SyntaxError("Expected ':' in conditional expression", peek().getLine(), peek().getColumn());
+                throw SyntaxError("Expected ':'", locate());
             }
 
-            auto rightResult = parseConditionalExpression();
+            auto rightResult = parseExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            return ConditionalExpressionParsingResult{
-                .expression =
-                    std::make_unique<ConditionalExpressionNode>(std::move(leftResult.expression), std::move(middleResult.expression), std::move(rightResult.expression), firstToken, lastToken),
-            };
-        } else {
-            return ConditionalExpressionParsingResult{
-                .expression = std::move(leftResult.expression),
-            };
+            auto node = std::make_unique<ConditionalExpressionNode>(std::move(leftExpr), std::move(middleExpr), std::move(rightExpr), firstLoc, lastLoc);
+
+            return { .expression = std::move(node) };
         }
+
+        return { .expression = std::move(leftExpr) };
     }
 
     NullishCoalescingExpressionParsingResult Parser::parseNullishCoalescingExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseLogicalOrExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
-        while (match(TokenKind::DOUBLE_QUESTION)) {
-            auto rightResult = parseLogicalOrExpression();
+        if (match(TokenKind::DOUBLE_QUESTION)) {
+            auto rightResult = parseNullishCoalescingExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::NULLISH_COALESCING, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            auto node = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::NULLISH_COALESCING, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
+
+            return { .expression = std::move(node) };
         }
 
-        return NullishCoalescingExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     LogicalOrExpressionParsingResult Parser::parseLogicalOrExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseLogicalAndExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::DOUBLE_PIPE)) {
             auto rightResult = parseLogicalAndExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::LOGICAL_OR, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::LOGICAL_OR, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return LogicalOrExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     LogicalAndExpressionParsingResult Parser::parseLogicalAndExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseEqualityExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::DOUBLE_AMPERSAND)) {
             auto rightResult = parseEqualityExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::LOGICAL_AND, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::LOGICAL_AND, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return LogicalAndExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     EqualityExpressionParsingResult Parser::parseEqualityExpression() {
-        static const std::unordered_set<TokenKind> equalityOperators = {
-            TokenKind::DOUBLE_EQUAL,
-            TokenKind::TRIPLE_EQUAL,
-            TokenKind::EXCLAMATION_EQUAL,
-            TokenKind::EXCLAMATION_DOUBLE_EQUAL,
-        };
+        SourceLocation firstLoc = locate();
 
-        static const std::unordered_map<TokenKind, BinaryExpressionKind> equalityExpressionKinds = {
-            { TokenKind::DOUBLE_EQUAL, BinaryExpressionKind::EQUAL },
-            { TokenKind::TRIPLE_EQUAL, BinaryExpressionKind::REFERENCE_EQUAL },
-            { TokenKind::EXCLAMATION_EQUAL, BinaryExpressionKind::NOT_EQUAL },
-            { TokenKind::EXCLAMATION_DOUBLE_EQUAL, BinaryExpressionKind::REFERENCE_NOT_EQUAL },
-        };
-
-        Token firstToken = peek();
-
-        auto leftResult = parseRelationalExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftResult = parseInstanceofExpression();
+        auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(equalityOperators)) {
             BinaryExpressionKind operatorKind = equalityExpressionKinds.at(peek().getKind());
             advance();
-            auto rightResult = parseRelationalExpression();
+            auto rightResult = parseInstanceofExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return EqualityExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
+    }
+
+    InstanceofExpressionParsingResult Parser::parseInstanceofExpression() {
+        SourceLocation firstLoc = locate();
+
+        auto operandResult = parseRelationalExpression();
+        auto operand = std::move(operandResult.expression);
+
+        if (match(TokenKind::INSTANCEOF)) {
+            auto typeResult = parseType();
+            auto type = std::move(typeResult.type);
+
+            SourceLocation lastLoc = locate();
+
+            auto node = std::make_unique<InstanceofExpressionNode>(std::move(operand), std::move(type), firstLoc, lastLoc);
+
+            return { .expression = std::move(node) };
+        }
+
+        return { .expression = std::move(operand) };
     }
 
     RelationalExpressionParsingResult Parser::parseRelationalExpression() {
-        static const std::unordered_set<TokenKind> relationalOperators = {
-            TokenKind::LEFT_ANGLE,
-            TokenKind::LEFT_ANGLE_EQUAL,
-            TokenKind::RIGHT_ANGLE,
-            TokenKind::RIGHT_ANGLE_EQUAL,
-        };
-
-        static const std::unordered_map<TokenKind, BinaryExpressionKind> relationalExpressionKinds = {
-            { TokenKind::LEFT_ANGLE, BinaryExpressionKind::LESS_THAN },
-            { TokenKind::LEFT_ANGLE_EQUAL, BinaryExpressionKind::LESS_THAN_OR_EQUAL },
-            { TokenKind::RIGHT_ANGLE, BinaryExpressionKind::GREATER_THAN },
-            { TokenKind::RIGHT_ANGLE_EQUAL, BinaryExpressionKind::GREATER_THAN_OR_EQUAL },
-        };
-
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseRangeExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(relationalOperators)) {
             BinaryExpressionKind operatorKind = relationalExpressionKinds.at(peek().getKind());
             advance();
             auto rightResult = parseRangeExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return RelationalExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     RangeExpressionParsingResult Parser::parseRangeExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         if (match(TokenKind::DOUBLE_DOT)) {
             auto endResult = parseBitwiseOrExpression();
-            Token lastToken = peek();
+            auto endExpr = std::move(endResult);
 
-            return RangeExpressionParsingResult{
-                .expression = std::make_unique<RangeExpressionNode>(nullptr, std::move(endResult.expression), firstToken, lastToken),
-            };
-        } else {
-            auto startResult = parseBitwiseOrExpression();
+            SourceLocation lastLoc = locate();
 
-            if (match(TokenKind::DOUBLE_DOT)) {
-                static const std::unordered_set<TokenKind> rangeEndExpressionStarters = {
-                    TokenKind::IDENTIFIER, TokenKind::NUMBER,      TokenKind::STRING,           TokenKind::CHAR,         TokenKind::TRUE_LITERAL, TokenKind::FALSE_LITERAL, TokenKind::THIS,
-                    TokenKind::SUPER,      TokenKind::NONE,        TokenKind::LEFT_PARENTHESIS, TokenKind::LEFT_BRACKET, TokenKind::LEFT_BRACE,   TokenKind::PLUS,          TokenKind::MINUS,
-                    TokenKind::TILDE,      TokenKind::EXCLAMATION, TokenKind::SELECTOR_PREFIX,
-                };
+            auto node = std::make_unique<RangeExpressionNode>(nullptr, std::move(endResult.expression), firstLoc, lastLoc);
 
-                if (checkAny(rangeEndExpressionStarters)) {
-                    auto endResult = parseBitwiseOrExpression();
-                    Token lastToken = peek();
-
-                    return RangeExpressionParsingResult{
-                        .expression = std::make_unique<RangeExpressionNode>(std::move(startResult.expression), std::move(endResult.expression), firstToken, lastToken),
-                    };
-                } else {
-                    Token lastToken = peek();
-
-                    return RangeExpressionParsingResult{
-                        .expression = std::make_unique<RangeExpressionNode>(std::move(startResult.expression), nullptr, firstToken, lastToken),
-                    };
-                }
-            } else {
-                return RangeExpressionParsingResult{
-                    .expression = std::move(startResult.expression),
-                };
-            }
+            return { .expression = std::move(node) };
         }
+
+        auto startResult = parseBitwiseOrExpression();
+        auto startExpr = std::move(startResult.expression);
+
+        if (match(TokenKind::DOUBLE_DOT)) {
+            if (checkAny(expressionStarters)) {
+                auto endResult = parseBitwiseOrExpression();
+                auto endExpr = std::move(endResult.expression);
+
+                SourceLocation lastLoc = locate();
+
+                auto node = std::make_unique<RangeExpressionNode>(std::move(startExpr), std::move(endExpr), firstLoc, lastLoc);
+
+                return { .expression = std::move(node) };
+            }
+
+            SourceLocation lastLoc = locate();
+
+            auto node = std::make_unique<RangeExpressionNode>(std::move(startExpr), nullptr, firstLoc, lastLoc);
+
+            return { .expression = std::move(node) };
+        }
+
+        return { .expression = std::move(startExpr) };
     }
 
     BitwiseOrExpressionParsingResult Parser::parseBitwiseOrExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseBitwiseXorExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::PIPE)) {
             auto rightResult = parseBitwiseXorExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_OR, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_OR, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return BitwiseOrExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     BitwiseXorExpressionParsingResult Parser::parseBitwiseXorExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseBitwiseAndExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::CARET)) {
             auto rightResult = parseBitwiseAndExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_XOR, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_XOR, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return BitwiseXorExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     BitwiseAndExpressionParsingResult Parser::parseBitwiseAndExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseShiftExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::AMPERSAND)) {
             auto rightResult = parseShiftExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_AND, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_AND, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return BitwiseAndExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     ShiftExpressionParsingResult Parser::parseShiftExpression() {
-        static const std::unordered_set<TokenKind> shiftOperators = {
-            TokenKind::DOUBLE_LEFT_ANGLE,
-            TokenKind::DOUBLE_RIGHT_ANGLE,
-            TokenKind::TRIPLE_RIGHT_ANGLE,
-        };
-
-        static const std::unordered_map<TokenKind, BinaryExpressionKind> shiftExpressionKinds = {
-            { TokenKind::DOUBLE_LEFT_ANGLE, BinaryExpressionKind::SHIFT_LEFT },
-            { TokenKind::DOUBLE_RIGHT_ANGLE, BinaryExpressionKind::SHIFT_RIGHT },
-            { TokenKind::TRIPLE_RIGHT_ANGLE, BinaryExpressionKind::SHIFT_RIGHT_UNSIGNED },
-        };
-
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseAdditiveExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(shiftOperators)) {
             BinaryExpressionKind operatorKind = shiftExpressionKinds.at(peek().getKind());
             advance();
             auto rightResult = parseAdditiveExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return ShiftExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     AdditiveExpressionParsingResult Parser::parseAdditiveExpression() {
-        static const std::unordered_set<TokenKind> additiveOperators = {
-            TokenKind::PLUS,
-            TokenKind::MINUS,
-        };
-
-        static const std::unordered_map<TokenKind, BinaryExpressionKind> additiveExpressionKinds = {
-            { TokenKind::PLUS, BinaryExpressionKind::ADDITION },
-            { TokenKind::MINUS, BinaryExpressionKind::SUBTRACTION },
-        };
-
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseMultiplicativeExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(additiveOperators)) {
             BinaryExpressionKind operatorKind = additiveExpressionKinds.at(peek().getKind());
             advance();
             auto rightResult = parseMultiplicativeExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return AdditiveExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     MultiplicativeExpressionParsingResult Parser::parseMultiplicativeExpression() {
-        static const std::unordered_set<TokenKind> multiplicativeOperators = {
-            TokenKind::ASTERISK,
-            TokenKind::SLASH,
-            TokenKind::DOUBLE_SLASH,
-            TokenKind::PERCENT,
-        };
-
-        static const std::unordered_map<TokenKind, BinaryExpressionKind> multiplicativeExpressionKinds = {
-            { TokenKind::ASTERISK, BinaryExpressionKind::MULTIPLICATION },
-            { TokenKind::SLASH, BinaryExpressionKind::DIVISION },
-            { TokenKind::DOUBLE_SLASH, BinaryExpressionKind::INTEGER_DIVISION },
-            { TokenKind::PERCENT, BinaryExpressionKind::MODULO },
-        };
-
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parseUnaryExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(leftResult.expression);
+        auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(multiplicativeOperators)) {
             BinaryExpressionKind operatorKind = multiplicativeExpressionKinds.at(peek().getKind());
             advance();
             auto rightResult = parseUnaryExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            currentNode = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(currentNode), std::move(rightResult.expression), firstToken, lastToken);
+            leftExpr = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
-        return MultiplicativeExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
+        return { .expression = std::move(leftExpr) };
     }
 
     UnaryExpressionParsingResult Parser::parseUnaryExpression() {
-        static const std::unordered_set<TokenKind> unaryOperators = {
-            TokenKind::PLUS,
-            TokenKind::MINUS,
-            TokenKind::TILDE,
-            TokenKind::EXCLAMATION,
-        };
-
-        static const std::unordered_map<TokenKind, UnaryExpressionKind> unaryExpressionKinds = {
-            { TokenKind::PLUS, UnaryExpressionKind::UNARY_PLUS },
-            { TokenKind::MINUS, UnaryExpressionKind::UNARY_MINUS },
-            { TokenKind::TILDE, UnaryExpressionKind::BITWISE_NOT },
-            { TokenKind::EXCLAMATION, UnaryExpressionKind::LOGICAL_NOT },
-        };
-
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         if (checkAny(unaryOperators)) {
             UnaryExpressionKind operatorKind = unaryExpressionKinds.at(peek().getKind());
             advance();
             auto operandResult = parseExponentialExpression();
+            auto operand = std::move(operandResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            return UnaryExpressionParsingResult{
-                .expression = std::make_unique<UnaryExpressionNode>(operatorKind, std::move(operandResult.expression), firstToken, lastToken),
-            };
-        } else {
-            auto result = parseExponentialExpression();
+            auto node = std::make_unique<UnaryExpressionNode>(operatorKind, std::move(operand), firstLoc, lastLoc);
 
-            return UnaryExpressionParsingResult{
-                .expression = std::move(result.expression),
-            };
+            return { .expression = std::move(node) };
         }
+
+        auto result = parseExponentialExpression();
+        auto expr = std::move(result.expression);
+
+        return { .expression = std::move(expr) };
     }
 
     ExponentialExpressionParsingResult Parser::parseExponentialExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         auto leftResult = parsePostfixExpression();
+        auto leftExpr = std::move(leftResult.expression);
 
         if (match(TokenKind::DOUBLE_ASTERISK)) {
             auto rightResult = parseUnaryExpression();
+            auto rightExpr = std::move(rightResult.expression);
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            return ExponentialExpressionParsingResult{
-                .expression =
-                    std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::EXPONENT, std::move(leftResult.expression), std::move(rightResult.expression), firstToken, lastToken),
-            };
-        } else {
-            return ExponentialExpressionParsingResult{
-                .expression = std::move(leftResult.expression),
-            };
+            auto node = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::EXPONENT, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
+
+            return { .expression = std::move(node) };
         }
+
+        return { .expression = std::move(leftExpr) };
     }
 
     PostfixExpressionParsingResult Parser::parsePostfixExpression() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
-        auto primaryResult = parsePrimaryExpression();
-        std::unique_ptr<ExpressionNode> currentNode = std::move(primaryResult.expression);
-        std::vector<std::string> identifierPrefix; // empty if currentNode is not an identifier path
-        if (const auto* identifierLike = dynamic_cast<const IdentifierLikeExpressionNode*>(currentNode.get())) {
-            identifierPrefix.emplace_back(identifierLike->getName().getIdentifierString());
-        }
-
-        static const std::unordered_set<TokenKind> postfixOperators = {
-            TokenKind::DOT,
-            TokenKind::QUESTION_DOT,
-            TokenKind::LEFT_PARENTHESIS,
-            TokenKind::LEFT_BRACKET,
-        };
+        auto firstResult = parsePrimaryExpression();
+        auto firstExpr = std::move(firstResult.expression);
 
         while (checkAny(postfixOperators)) {
-            if (match(TokenKind::DOT)) {
-                Token identifierFirstToken = peek();
+            if (check(TokenKind::DOT)) {
+                auto followResult = parseMemberAccessPostfix();
+                auto followExpr = std::move(followResult.expression);
 
-                std::unique_ptr<IdentifierLikeExpressionNode> nameNode;
-                if (!checkGeneralizedIdentifier()) {
-                    throw SyntaxError("Expected generalized identifier after '.'", peek().getLine(), peek().getColumn());
-                } else if (!identifierPrefix.empty() && check(TokenKind::IDENTIFIER)) {
-                    IdentifierLikeParsingContext context{
-                        .prefix = identifierPrefix,
-                    };
-                    auto identifierLikeResult = parseIdentifierLike(std::move(context));
-                    nameNode = std::move(identifierLikeResult.expression);
-                    identifierPrefix.emplace_back(nameNode->getName().getIdentifierString());
-                } else {
-                    nameNode = std::make_unique<IdentifierLikeExpressionNode>(constructCurrentIdentifierNode(), identifierFirstToken, peek());
-                    identifierPrefix.clear();
-                }
+                SourceLocation lastLoc = locate();
+                firstExpr = std::make_unique<MemberAccessExpressionNode>(MemberAccessKind::MEMBER_ACCESS, std::move(firstExpr), std::move(followExpr), firstLoc, lastLoc);
+            } else if (check(TokenKind::QUESTION_DOT)) {
+                auto followResult = parseOptionalChainPostfix();
+                auto followExpr = std::move(followResult.expression);
 
-                Token lastToken = peek();
-
-                currentNode = std::make_unique<MemberAccessExpressionNode>(MemberAccessExpressionKind::DOT, std::move(currentNode), std::move(nameNode), firstToken, lastToken);
-            } else if (match(TokenKind::QUESTION_DOT)) {
-                Token identifierFirstToken = peek();
-
-                std::unique_ptr<IdentifierNode> name;
-                if (!checkGeneralizedIdentifier()) {
-                    throw SyntaxError("Expected generalized identifier after '?.'", peek().getLine(), peek().getColumn());
-                } else {
-                    name = constructCurrentIdentifierNode();
-                }
-
-                Token lastToken = peek();
-
-                std::unique_ptr<IdentifierLikeExpressionNode> nameNode = std::make_unique<IdentifierLikeExpressionNode>(std::move(name), identifierFirstToken, lastToken);
-                identifierPrefix.clear();
-
-                currentNode = std::make_unique<MemberAccessExpressionNode>(MemberAccessExpressionKind::OPTIONAL_CHAINING, std::move(currentNode), std::move(nameNode), firstToken, lastToken);
-            } else if (tokenStream.endsWithNewlineOrEOF()) {
+                SourceLocation lastLoc = locate();
+                firstExpr = std::make_unique<MemberAccessExpressionNode>(MemberAccessKind::OPTIONAL_MEMBER_ACCESS, std::move(firstExpr), std::move(followExpr), firstLoc, lastLoc);
+            } else if (endsWithNewlineOrEof()) { // '(' and '[' can't cross lines
                 break;
-            } else if (match(TokenKind::LEFT_PARENTHESIS)) {
-                std::vector<std::unique_ptr<ExpressionNode>> arguments;
-                std::unique_ptr<ExpressionNode> context; // nullptr if no context argument
+            } else if (check(TokenKind::LEFT_PARENTHESIS)) {
+                auto followResult = parseFunctionCallPostfix();
+                auto args = std::move(followResult.arguments);
 
-                if (!check(TokenKind::RIGHT_PARENTHESIS)) {
-                    auto argumentListResult = parseArgumentList();
-                    arguments = std::move(argumentListResult.arguments);
-                    context = std::move(argumentListResult.context);
-                }
+                SourceLocation lastLoc = locate();
+                firstExpr = std::make_unique<FunctionCallExpressionNode>(std::move(firstExpr), std::move(args), firstLoc, lastLoc);
+            } else if (check(TokenKind::LEFT_BRACKET)) {
+                auto followResult = parseSubscriptPostfix();
+                auto index = std::move(followResult.expression);
 
-                if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-                    throw SyntaxError("Expected ')' after argument list", peek().getLine(), peek().getColumn());
-                }
-
-                Token lastToken = peek();
-
-                if (context != nullptr) {
-                    currentNode = std::make_unique<FunctionCallExpressionNode>(std::move(currentNode), std::move(arguments), std::move(context), firstToken, lastToken);
-                } else {
-                    currentNode = std::make_unique<FunctionCallExpressionNode>(std::move(currentNode), std::move(arguments), firstToken, lastToken);
-                }
-                identifierPrefix.clear();
-            } else if (match(TokenKind::LEFT_BRACKET)) {
-                auto indexResult = parseExpression();
-
-                if (!match(TokenKind::RIGHT_BRACKET)) {
-                    throw SyntaxError("Expected ']' after index expression", peek().getLine(), peek().getColumn());
-                }
-
-                Token lastToken = peek();
-
-                currentNode = std::make_unique<SubscriptExpressionNode>(std::move(currentNode), std::move(indexResult.expression), firstToken, lastToken);
-                identifierPrefix.clear();
+                SourceLocation lastLoc = locate();
+                firstExpr = std::make_unique<SubscriptExpressionNode>(std::move(firstExpr), std::move(index), firstLoc, lastLoc);
             }
         }
 
-        return PostfixExpressionParsingResult{
-            .expression = std::move(currentNode),
-        };
-    }
-
-    IdentifierLikeParsingResult Parser::parseIdentifierLike(IdentifierLikeParsingContext context) {
-        Token firstToken = peek();
-
-        std::unique_ptr<IdentifierNode> name;
-        if (!check(TokenKind::IDENTIFIER)) {
-            throw SyntaxError("Expected identifier", peek().getLine(), peek().getColumn());
-        } else {
-            name = constructCurrentIdentifierNode();
-        }
-
-        context.prefix.emplace_back(name->getIdentifierString());
-
-        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments;
-        if (check(TokenKind::LEFT_ANGLE)) {
-            std::string_view identifierName = name->getIdentifierString();
-
-            bool isTypeDeclaration = false;
-            if (context.prefix.size() == 1) {
-                for (const auto& declaration : collectionResult.getModuleOutline().getTypeDeclarations()) {
-                    if (const auto* classDeclaration = dynamic_cast<const ClassDeclarationOutline*>(declaration.get())) {
-                        isTypeDeclaration = classDeclaration->getName() == identifierName;
-                    } else if (const auto* interfaceDeclaration = dynamic_cast<const InterfaceDeclarationOutline*>(declaration.get())) {
-                        isTypeDeclaration = interfaceDeclaration->getName() == identifierName;
-                    } else if (const auto* enumDeclaration = dynamic_cast<const EnumDeclarationOutline*>(declaration.get())) {
-                        isTypeDeclaration = enumDeclaration->getName() == identifierName;
-                    } else if (const auto* typeAliasDeclaration = dynamic_cast<const TypeAliasDeclarationOutline*>(declaration.get())) {
-                        isTypeDeclaration = typeAliasDeclaration->getName() == identifierName;
-                    }
-
-                    if (isTypeDeclaration) {
-                        break;
-                    }
-                }
-            }
-
-            if (!isTypeDeclaration) {
-                const ImportedItem* importedItem = nullptr;
-                const auto binding = importBindings.find(context.prefix.front());
-                if (binding != importBindings.end()) {
-                    std::vector<std::string> importedPath = context.prefix;
-                    importedPath.erase(importedPath.begin());
-                    importedPath.insert(importedPath.begin(), binding->second.begin(), binding->second.end());
-                    importedItem = collectionResult.getImports().getImportedItemByFullPath(importedPath);
-                }
-
-                isTypeDeclaration =
-                    importedItem != nullptr && (dynamic_cast<const ImportedClass*>(importedItem) != nullptr || dynamic_cast<const ImportedInterface*>(importedItem) != nullptr ||
-                                                dynamic_cast<const ImportedEnum*>(importedItem) != nullptr || dynamic_cast<const ImportedTypeAlias*>(importedItem) != nullptr);
-            }
-
-            if (isTypeDeclaration) {
-                advance();
-                auto genericArgumentListResult = parseGenericArgumentList();
-                genericArguments = std::move(genericArgumentListResult.arguments);
-
-                if (!consumeRightAngleInType()) {
-                    throw SyntaxError("Expected '>' after generic argument list in identifier-like expression", peek().getLine(), peek().getColumn());
-                }
-            }
-        }
-
-        Token lastToken = peek();
-
-        std::unique_ptr<IdentifierLikeExpressionNode> node;
-        if (genericArguments.empty()) {
-            node = std::make_unique<IdentifierLikeExpressionNode>(std::move(name), firstToken, lastToken);
-        } else {
-            node = std::make_unique<IdentifierLikeExpressionNode>(std::move(name), std::move(genericArguments), firstToken, lastToken);
-        }
-
-        return IdentifierLikeParsingResult{
-            .expression = std::move(node),
-        };
+        return { .expression = std::move(firstExpr) };
     }
 
     PrimaryExpressionParsingResult Parser::parsePrimaryExpression() {
-        static const std::unordered_set<TokenKind> literalStarters = {
-            TokenKind::NUMBER,        TokenKind::STRING,       TokenKind::CHAR,       TokenKind::TRUE_LITERAL,
-            TokenKind::FALSE_LITERAL, TokenKind::LEFT_BRACKET, TokenKind::LEFT_BRACE, TokenKind::SELECTOR_PREFIX,
-        };
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         if (match(TokenKind::LEFT_PARENTHESIS)) {
-            auto expressionResult = parseExpression();
+            auto result = parseExpression();
 
             if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-                throw SyntaxError("Expected ')' after expression", peek().getLine(), peek().getColumn());
+                throw SyntaxError("Expected ')'", locate());
             }
 
-            Token lastToken = peek();
-            expressionResult.expression->resetPosition(firstToken, lastToken);
+            SourceLocation lastLoc = locate();
+            result.expression->resetLocation(firstLoc, lastLoc);
 
-            return PrimaryExpressionParsingResult{
-                .expression = std::move(expressionResult.expression),
-            };
-        } else if (match(TokenKind::THIS)) {
-            Token lastToken = peek();
+            return { .expression = std::move(result.expression) };
+        }
 
-            return PrimaryExpressionParsingResult{
-                .expression = std::make_unique<ThisExpressionNode>(firstToken, lastToken),
-            };
-        } else if (match(TokenKind::SUPER)) {
-            Token lastToken = peek();
+        if (checkAny(literalStarters)) {
+            auto result = parseLiteral();
 
-            return PrimaryExpressionParsingResult{
-                .expression = std::make_unique<SuperExpressionNode>(firstToken, lastToken),
-            };
-        } else if (match(TokenKind::NONE)) {
-            Token lastToken = peek();
+            return { .expression = std::move(result.expression) };
+        }
 
-            return PrimaryExpressionParsingResult{
-                .expression = std::make_unique<NoneExpressionNode>(firstToken, lastToken),
-            };
-        } else if (auto primitiveKind = getPrimitiveKind<PrimitiveTypeExpressionKind>(peek().getKind())) {
+        if (checkAny(primitiveTypes)) {
+            auto result = parsePrimitiveType();
+
+            SourceLocation lastLoc = locate();
+
+            auto node = std::make_unique<KeywordExpressionNode>(static_cast<ExpressionKeyword>(result.typeKind), firstLoc, lastLoc);
+
+            return { .expression = std::move(node) };
+        }
+
+        if (checkAny(keywordExpressionStarters)) {
+            auto keyword = expressionKeywordMap.at(peek().getKind());
             advance();
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            return PrimaryExpressionParsingResult{
-                .expression = std::make_unique<PrimitiveTypeExpressionNode>(primitiveKind.value(), firstToken, lastToken),
-            };
-        } else if (check(TokenKind::IDENTIFIER)) {
-            auto identifierLikeResult = parseIdentifierLike(IdentifierLikeParsingContext{});
+            auto node = std::make_unique<KeywordExpressionNode>(keyword, firstLoc, lastLoc);
 
-            return PrimaryExpressionParsingResult{
-                .expression = std::move(identifierLikeResult.expression),
-            };
-        } else if (checkAny(literalStarters)) {
-            auto literalResult = parseLiteral();
-
-            return PrimaryExpressionParsingResult{
-                .expression = std::move(literalResult.expression),
-            };
-        } else {
-            throw SyntaxError("Expected primary expression", peek().getLine(), peek().getColumn());
+            return { .expression = std::move(node) };
         }
+
+        auto result = parseGenericExpression();
+
+        return { .expression = std::move(result.expression) };
+    }
+
+    GenericExpressionParsingResult Parser::parseGenericExpression() {
+        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments;
+        SourceLocation firstLoc = locate();
+
+        auto result = parseIdentifierExpression();
+        std::size_t checkpoint = offset;
+
+        if (!match(TokenKind::LEFT_ANGLE)) {
+            return { .expression = std::move(result.expression) };
+        }
+
+        try {
+            auto result = parseTypeList();
+            genericArguments = std::move(result.types);
+
+            if (!consumeRightAngle()) {
+                throw SyntaxError("Expected '>'", locate());
+            }
+        } catch (const SyntaxError& error) {
+            restore(checkpoint);
+            return { .expression = std::move(result.expression) };
+        }
+
+        if (consumedRightAngles != 0) {
+            restore(checkpoint);
+            return { .expression = std::move(result.expression) };
+        }
+
+        if (endsWithNewlineOrEof() || check(TokenKind::LEFT_PARENTHESIS) || check(TokenKind::LEFT_BRACKET) || check(TokenKind::LEFT_BRACE) || !checkAny(expressionStarters)) {
+            SourceLocation lastLoc = locate();
+
+            auto node = std::make_unique<GenericExpressionNode>(std::move(result.expression), std::move(genericArguments), firstLoc, lastLoc);
+            return { .expression = std::move(node) };
+        }
+
+        restore(checkpoint);
+        return { .expression = std::move(result.expression) };
+    }
+
+    IdentifierExpressionParsingResult Parser::parseIdentifierExpression() {
+        SourceLocation firstLoc = locate();
+
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
+        }
+        auto name = constructCurrentIdentifierNode();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<IdentifierExpressionNode>(std::move(name), firstLoc, lastLoc);
+        return { .expression = std::move(node) };
+    }
+
+    MemberAccessPostfixParsingResult Parser::parseMemberAccessPostfix() {
+        if (!match(TokenKind::DOT)) {
+            throw SyntaxError("Expected '.'", locate());
+        }
+
+        auto result = parseGenericExpression();
+        return { .expression = std::move(result.expression) };
+    }
+
+    OptionalChainPostfixParsingResult Parser::parseOptionalChainPostfix() {
+        if (!match(TokenKind::QUESTION_DOT)) {
+            throw SyntaxError("Expected '?.'", locate());
+        }
+
+        auto result = parseGenericExpression();
+        return { .expression = std::move(result.expression) };
+    }
+
+    FunctionCallPostfixParsingResult Parser::parseFunctionCallPostfix() {
+        std::vector<std::unique_ptr<ExpressionNode>> args;
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        if (!check(TokenKind::RIGHT_PARENTHESIS)) {
+            auto result = parseArgumentList();
+            args = std::move(result.arguments);
+        }
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')'", locate());
+        }
+
+        return { .arguments = std::move(args) };
+    }
+
+    SubscriptPostfixParsingResult Parser::parseSubscriptPostfix() {
+        if (!match(TokenKind::LEFT_BRACKET)) {
+            throw SyntaxError("Expected '['", locate());
+        }
+
+        auto result = parseExpression();
+
+        if (!match(TokenKind::RIGHT_BRACKET)) {
+            throw SyntaxError("Expected ']'", locate());
+        }
+
+        return { .expression = std::move(result.expression) };
+    }
+
+    ArgumentListParsingResult Parser::parseArgumentList() {
+        std::vector<std::unique_ptr<ExpressionNode>> args;
+
+        do {
+            auto result = parseExpression();
+            args.emplace_back(std::move(result.expression));
+        } while (match(TokenKind::COMMA));
+
+        return { .arguments = std::move(args) };
     }
 
     LiteralParsingResult Parser::parseLiteral() {
-        auto getNumberLiteralTypeKind = [](std::string_view literal) {
-            std::string lowercaseLiteral(literal);
-            std::ranges::transform(lowercaseLiteral, lowercaseLiteral.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        SourceLocation firstLoc = locate();
 
-            const bool hexadecimal = lowercaseLiteral.starts_with("0x");
-            const bool nonDecimal = hexadecimal || lowercaseLiteral.starts_with("0o") || (lowercaseLiteral.starts_with("0b") && lowercaseLiteral.length() > 2);
+        if (check(TokenKind::NUMBER)) {
+            std::string literal = std::string(peek().getValue());
+            advance();
 
-            if (!nonDecimal && lowercaseLiteral.find_first_of(".e") != std::string::npos) {
-                return lowercaseLiteral.ends_with('d') ? PrimitiveTypeKind::DOUBLE : PrimitiveTypeKind::FLOAT;
-            }
+            SourceLocation lastLoc = locate();
 
-            const std::string_view digitsAndSuffix = std::string_view(lowercaseLiteral).substr(nonDecimal ? 2 : 0);
-            const std::size_t suffixStart = digitsAndSuffix.find_first_not_of(hexadecimal ? "0123456789abcdef" : "0123456789");
-            const std::string_view suffix = suffixStart == std::string_view::npos ? "si" : digitsAndSuffix.substr(suffixStart);
-            const bool isUnsigned = suffix.length() == 2 ? suffix.front() == 'u' : nonDecimal;
-
-            switch (suffix.back()) {
-                case 'b':
-                    return isUnsigned ? PrimitiveTypeKind::UNSIGNED_BYTE : PrimitiveTypeKind::BYTE;
-                case 's':
-                    return isUnsigned ? PrimitiveTypeKind::UNSIGNED_SHORT : PrimitiveTypeKind::SHORT;
-                case 'l':
-                    return isUnsigned ? PrimitiveTypeKind::UNSIGNED_LONG : PrimitiveTypeKind::LONG;
-                default:
-                    return isUnsigned ? PrimitiveTypeKind::UNSIGNED_INT : PrimitiveTypeKind::INT;
-            }
-        };
-
-        Token firstToken = peek();
-
-        if (match(TokenKind::NUMBER)) {
-            Token lastToken = peek();
-
-            return LiteralParsingResult{
-                .expression = std::make_unique<SimpleLiteralExpressionNode>(getNumberLiteralKind(firstToken.getValue()), firstToken.getValue(), firstToken, lastToken),
-            };
-        } else if (check(TokenKind::STRING)) {
-            auto result = parseString();
-
-            return LiteralParsingResult{
-                .expression = std::move(result.expression),
-            };
-        } else if (check(TokenKind::TRUE_LITERAL) || check(TokenKind::FALSE_LITERAL)) {
-            auto result = parseBoolean();
-
-            return LiteralParsingResult{
-                .expression = std::move(result.expression),
-            };
-        } else if (check(TokenKind::LEFT_BRACKET)) {
-            auto result = parseListLikeLiteral();
-
-            return LiteralParsingResult{
-                .expression = std::move(result.expression),
-            };
-        } else if (check(TokenKind::LEFT_BRACE)) {
-            auto result = parseDictLiteral();
-
-            return LiteralParsingResult{
-                .expression = std::move(result.expression),
-            };
-        } else if (check(TokenKind::SELECTOR_PREFIX)) {
-            auto result = parseSelector();
-
-            return LiteralParsingResult{
-                .expression = std::move(result.expression),
-            };
-        } else {
-            throw SyntaxError("Expected literal", peek().getLine(), peek().getColumn());
+            auto node = std::make_unique<NumberLiteralExpressionNode>(std::move(literal), firstLoc, lastLoc);
+            return { .expression = std::move(node) };
         }
+
+        if (check(TokenKind::STRING)) {
+            auto result = parseString();
+            return { .expression = std::move(result.expression) };
+        }
+
+        if (check(TokenKind::TRUE_LITERAL) || check(TokenKind::FALSE_LITERAL)) {
+            bool value = check(TokenKind::TRUE_LITERAL);
+            advance();
+
+            SourceLocation lastLoc = locate();
+
+            auto node = std::make_unique<BooleanLiteralExpressionNode>(value, firstLoc, lastLoc);
+            return { .expression = std::move(node) };
+        }
+
+        if (check(TokenKind::LEFT_BRACKET)) {
+            auto result = parseListLiteral();
+            return { .expression = std::move(result.expression) };
+        }
+
+        if (check(TokenKind::LEFT_BRACE)) {
+            auto result = parseDictLiteral();
+            return { .expression = std::move(result.expression) };
+        }
+
+        if (check(TokenKind::SELECTOR_PREFIX)) {
+            auto result = parseSelector();
+            return { .expression = std::move(result.expression) };
+        }
+
+        throw SyntaxError("Expected literal", locate());
     }
 
     StringParsingResult Parser::parseString() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
         std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>> parts;
 
         if (!check(TokenKind::STRING)) {
-            throw SyntaxError("Expected string literal", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected string literal", locate());
+        }
+        auto view = peek().getValue();
+
+        if (view.starts_with('"') || view.starts_with('\'')) {
+            std::string value(view.substr(1, view.length() - 2)); // remove quotes
+            parts.emplace_back(std::move(value));
+            advance();
+
+            SourceLocation lastLoc = locate();
+
+            auto node = std::make_unique<StringLiteralExpressionNode>(StringLiteralKind::STRING, std::move(parts), firstLoc, lastLoc);
+            return { .expression = std::move(node) };
         }
 
-        if (peek().getValue().starts_with("\"")) {
-            std::string value(peek().getValue().substr(1, peek().getValue().length() - 2));
+        if (view.starts_with('r') || view.starts_with('R')) {
+            std::string value(view.substr(2, view.length() - 3)); // remove prefix and quotes
             parts.emplace_back(std::move(value));
             advance();
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            return StringParsingResult{
-                .expression = std::make_unique<StringLiteralExpressionNode>(StringLiteralExpressionKind::STRING, std::move(parts), firstToken, lastToken),
+            auto node = std::make_unique<StringLiteralExpressionNode>(StringLiteralKind::RAW_STRING, std::move(parts), firstLoc, lastLoc);
+            return { .expression = std::move(node) };
+        }
+
+        if (view.starts_with('f') || view.starts_with('F')) {
+            bool firstPart = true;
+            bool singleQuote = view.at(1) == '\'';
+            const auto shouldEnd = [singleQuote](std::string_view view) {
+                bool flagSingleQuote = singleQuote && view.ends_with('\'') && !view.ends_with("\\'");
+                bool flagDoubleQuote = !singleQuote && view.ends_with('"') && !view.ends_with("\\\"");
+                return flagSingleQuote || flagDoubleQuote;
             };
-        } else if (peek().getValue().starts_with("f\"") || peek().getValue().starts_with("F\"")) {
-            std::string value(peek().getValue().substr(2));
-            if (value.ends_with('\"') && !value.ends_with("\\\"")) {
-                value.pop_back();
-            }
-            parts.emplace_back(std::move(value));
-            advance();
 
             while (check(TokenKind::INTERPOLATION_START) || check(TokenKind::STRING)) {
                 if (check(TokenKind::STRING)) {
-                    std::string value(peek().getValue());
-                    if (value.ends_with('\"') && !value.ends_with("\\\"")) {
-                        value.pop_back();
-                    }
-                    parts.emplace_back(std::move(value));
+                    auto view = peek().getValue();
                     advance();
-                } else if (check(TokenKind::INTERPOLATION_START)) {
-                    auto interpolationResult = parseInterpolation();
-                    parts.emplace_back(std::move(interpolationResult.expression));
-                } else {
-                    throw SyntaxError("Expected string literal or interpolation in formatted string", peek().getLine(), peek().getColumn());
+
+                    if (firstPart) {
+                        view = view.substr(2);
+                        firstPart = false;
+                    }
+                    std::string value(view);
+
+                    bool end = shouldEnd(view);
+                    if (end) value.pop_back();
+                    parts.emplace_back(std::move(value));
+                    if (end) break;
+                    continue;
                 }
+
+                if (check(TokenKind::INTERPOLATION_START)) {
+                    auto result = parseInterpolation();
+                    parts.emplace_back(std::move(result.expression));
+                    continue;
+                }
+
+                throw SyntaxError("Expected string literal or interpolation", locate());
             }
 
-            Token lastToken = peek();
+            SourceLocation lastLoc = locate();
 
-            return StringParsingResult{
-                .expression = std::make_unique<StringLiteralExpressionNode>(StringLiteralExpressionKind::FORMAT_STRING, std::move(parts), firstToken, lastToken),
-            };
-
-        } else if (peek().getValue().starts_with("r\"") || peek().getValue().starts_with("R\"")) {
-            std::string value(peek().getValue().substr(2, peek().getValue().length() - 3)); // Remove the r" prefix and the surrounding quotes
-            parts.emplace_back(std::move(value));
-            advance();
-
-            Token lastToken = peek();
-
-            return StringParsingResult{
-                .expression = std::make_unique<StringLiteralExpressionNode>(StringLiteralExpressionKind::RAW_STRING, std::move(parts), firstToken, lastToken),
-            };
-        } else {
-            throw SyntaxError("Invalid string literal", peek().getLine(), peek().getColumn());
+            auto node = std::make_unique<StringLiteralExpressionNode>(StringLiteralKind::FORMAT_STRING, std::move(parts), firstLoc, lastLoc);
+            return { .expression = std::move(node) };
         }
+
+        throw SyntaxError("Expected string literal", locate());
     }
 
-    BooleanParsingResult Parser::parseBoolean() {
-        Token firstToken = peek();
+    ListLiteralParsingResult Parser::parseListLiteral() {
+        std::vector<std::unique_ptr<ExpressionNode>> elements;
 
-        if (match(TokenKind::TRUE_LITERAL) || match(TokenKind::FALSE_LITERAL)) {
-            bool value = firstToken.getKind() == TokenKind::TRUE_LITERAL;
-
-            Token lastToken = peek();
-
-            return BooleanParsingResult{
-                .expression = std::make_unique<SimpleLiteralExpressionNode>(PrimitiveTypeKind::BOOLEAN, value ? "true" : "false", firstToken, lastToken),
-            };
-        } else {
-            throw SyntaxError("Expected boolean literal", peek().getLine(), peek().getColumn());
-        }
-    }
-
-    ListLikeLiteralParsingResult Parser::parseListLikeLiteral() {
-        Token firstToken = peek();
-
-        ListLikeLiteralExpressionKind literalKind = ListLikeLiteralExpressionKind::LIST;
+        SourceLocation firstLoc = locate();
 
         if (!match(TokenKind::LEFT_BRACKET)) {
-            throw SyntaxError("Expected '[' to start list literal", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '['", locate());
         }
 
-        std::vector<std::unique_ptr<ExpressionNode>> elements;
-        bool comma = false;
-
-        if (check(TokenKind::IDENTIFIER)) {
-            auto name = constructCurrentIdentifierNode();
-
-            if ((name->getIdentifierString() == "B" || name->getIdentifierString() == "I" || name->getIdentifierString() == "L")) {
-                if (!match(TokenKind::SEMICOLON)) {
-                    elements.push_back(std::make_unique<IdentifierLikeExpressionNode>(std::move(name), firstToken, peek()));
-                    comma = match(TokenKind::COMMA);
-                } else {
-                    if (name->getIdentifierString() == "B") {
-                        literalKind = ListLikeLiteralExpressionKind::BYTE_SNBT_ARRAY;
-                    } else if (name->getIdentifierString() == "I") {
-                        literalKind = ListLikeLiteralExpressionKind::INT_SNBT_ARRAY;
-                    } else if (name->getIdentifierString() == "L") {
-                        literalKind = ListLikeLiteralExpressionKind::LONG_SNBT_ARRAY;
-                    }
-                }
-            } else {
-                elements.push_back(std::make_unique<IdentifierLikeExpressionNode>(std::move(name), firstToken, peek()));
-                comma = match(TokenKind::COMMA);
-            }
-        }
-
-        if (comma || !check(TokenKind::RIGHT_BRACKET)) {
+        if (!check(TokenKind::RIGHT_BRACKET)) {
             do {
-                auto expressionResult = parseExpression();
-                elements.push_back(std::move(expressionResult.expression));
+                auto result = parseExpression();
+                elements.emplace_back(std::move(result.expression));
             } while (match(TokenKind::COMMA));
         }
 
         if (!match(TokenKind::RIGHT_BRACKET)) {
-            throw SyntaxError("Expected ']' to end list literal", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected ']'", locate());
         }
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        return ListLikeLiteralParsingResult{
-            .expression = std::make_unique<ListLikeLiteralExpressionNode>(literalKind, std::move(elements), firstToken, lastToken),
-        };
+        auto node = std::make_unique<ListLiteralExpressionNode>(std::move(elements), firstLoc, lastLoc);
+        return { .expression = std::move(node) };
     }
 
     DictLiteralParsingResult Parser::parseDictLiteral() {
-        Token firstToken = peek();
+        std::unordered_map<std::string, std::unique_ptr<ExpressionNode>> entries;
+
+        SourceLocation firstLoc = locate();
 
         if (!match(TokenKind::LEFT_BRACE)) {
-            throw SyntaxError("Expected '{' to start dict literal", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '{'", locate());
         }
-
-        std::unordered_map<std::string, std::unique_ptr<ExpressionNode>> entries;
 
         if (!check(TokenKind::RIGHT_BRACE)) {
             do {
@@ -2840,726 +3579,774 @@ namespace vnlc {
         }
 
         if (!match(TokenKind::RIGHT_BRACE)) {
-            throw SyntaxError("Expected '}' to end dict literal", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '}'", locate());
         }
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        return DictLiteralParsingResult{
-            .expression = std::make_unique<DictLiteralExpressionNode>(std::move(entries), firstToken, lastToken),
-        };
+        auto node = std::make_unique<DictLiteralExpressionNode>(std::move(entries), firstLoc, lastLoc);
+        return DictLiteralParsingResult{ .expression = std::move(node) };
     }
 
     SelectorParsingResult Parser::parseSelector() {
-        Token firstToken = peek();
+        std::vector<SelectorArgumentItem> arguments;
 
-        SelectorLiteralExpressionKind literalKind = SelectorLiteralExpressionKind::NEAREST_PLAYER;
-        std::vector<SelectorLiteralExpressionItem::Argument> arguments;
+        SourceLocation firstLoc = locate();
 
         if (!check(TokenKind::SELECTOR_PREFIX)) {
-            throw SyntaxError("Expected '@' to start selector", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected selector prefix", locate());
         }
-
-        if (peek().getValue() == "@p") {
-            literalKind = SelectorLiteralExpressionKind::NEAREST_PLAYER;
-        } else if (peek().getValue() == "@r") {
-            literalKind = SelectorLiteralExpressionKind::RANDOM_PLAYER;
-        } else if (peek().getValue() == "@a") {
-            literalKind = SelectorLiteralExpressionKind::ALL_PLAYERS;
-        } else if (peek().getValue() == "@e") {
-            literalKind = SelectorLiteralExpressionKind::ALL_ENTITIES;
-        } else if (peek().getValue() == "@s") {
-            literalKind = SelectorLiteralExpressionKind::CURRENT_EXECUTOR;
-        } else if (peek().getValue() == "@n") {
-            literalKind = SelectorLiteralExpressionKind::NEAREST_ENTITY;
-        } else {
-            throw SyntaxError("Invalid selector type", peek().getLine(), peek().getColumn());
-        }
-
+        auto kind = selectorKindMap.at(peek().getValue());
         advance();
 
         if (match(TokenKind::LEFT_BRACKET)) {
-            if (!check(TokenKind::RIGHT_BRACKET)) {
-                auto argumentListResult = parseSelectorArgumentList();
-                arguments = std::move(argumentListResult.arguments);
-            }
+            auto argumentListResult = parseSelectorArgumentList();
+            arguments = std::move(argumentListResult.arguments);
 
             if (!match(TokenKind::RIGHT_BRACKET)) {
-                throw SyntaxError("Expected ']' to end selector arguments", peek().getLine(), peek().getColumn());
+                throw SyntaxError("Expected ']'", locate());
             }
         }
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        return SelectorParsingResult{
-            .expression = std::make_unique<SelectorLiteralExpressionNode>(literalKind, std::move(arguments), firstToken, lastToken),
-        };
-    }
-
-    ArgumentListParsingResult Parser::parseArgumentList() {
-        std::vector<std::unique_ptr<ExpressionNode>> arguments;
-        std::unique_ptr<ExpressionNode> context; // nullptr if no context argument
-
-        do {
-            if (match(TokenKind::CONTEXT)) {
-                if (!match(TokenKind::EQUAL)) {
-                    throw SyntaxError("Expected '=' after 'context'", peek().getLine(), peek().getColumn());
-                }
-
-                if (!check(TokenKind::LEFT_BRACE)) {
-                    throw SyntaxError("Expected dict literal after 'context='", peek().getLine(), peek().getColumn());
-                }
-
-                auto contextResult = parseDictLiteral();
-                context = std::move(contextResult.expression);
-
-                return ArgumentListParsingResult{
-                    .arguments = std::move(arguments),
-                    .context = std::move(context),
-                };
-            }
-
-            auto expressionResult = parseExpression();
-            arguments.push_back(std::move(expressionResult.expression));
-        } while (match(TokenKind::COMMA));
-
-        return ArgumentListParsingResult{
-            .arguments = std::move(arguments),
-            .context = std::move(context),
-        };
+        auto node = std::make_unique<SelectorLiteralExpressionNode>(kind, std::move(arguments), firstLoc, lastLoc);
+        return SelectorParsingResult{ .expression = std::move(node) };
     }
 
     InterpolationParsingResult Parser::parseInterpolation() {
         if (!match(TokenKind::INTERPOLATION_START)) {
-            throw SyntaxError("Expected '$(' to start interpolation", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '$('", locate());
         }
 
         auto expressionResult = parseExpression();
 
         if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-            throw SyntaxError("Expected ')' to end interpolation", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected ')'", locate());
         }
 
-        return InterpolationParsingResult{
-            .expression = std::move(expressionResult.expression),
-        };
+        return { .expression = std::move(expressionResult.expression) };
     }
 
     DictEntryParsingResult Parser::parseDictEntry() {
         std::string key;
+
         if (check(TokenKind::STRING)) {
-            if (!peek().getValue().starts_with("\"")) {
-                throw SyntaxError("Expected simple string literal for dict key", peek().getLine(), peek().getColumn());
+            auto view = peek().getValue();
+            if (!view.starts_with('"') && !view.starts_with('\'')) {
+                throw SyntaxError("Expected simple string literal", locate());
             }
 
-            key = peek().getValue().substr(1, peek().getValue().length() - 2); // Remove the surrounding quotes
+            key = std::string(view.substr(1, peek().getValue().length() - 2)); // remove the surrounding quotes
             advance();
         } else if (checkGeneralizedIdentifier()) {
-            key = peek().getValue();
+            key = std::string(peek().getValue());
             advance();
         } else {
-            throw SyntaxError("Expected string literal or identifier for dict key", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected string literal or generalized identifier", locate());
         }
 
         if (!match(TokenKind::COLON)) {
-            throw SyntaxError("Expected ':' after dict key", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected ':'", locate());
         }
 
         auto valueResult = parseExpression();
 
-        return DictEntryParsingResult{
-            .key = std::move(key),
-            .value = std::move(valueResult.expression),
-        };
+        return { .key = std::move(key), .value = std::move(valueResult.expression) };
     }
 
     SelectorArgumentListParsingResult Parser::parseSelectorArgumentList() {
-        std::vector<SelectorLiteralExpressionItem::Argument> arguments;
+        std::vector<SelectorArgumentItem> arguments;
 
         do {
-            auto argumentResult = parseSelectorArgument();
-            arguments.push_back(
-                {
-                    .key = std::move(argumentResult.key),
-                    .negated = argumentResult.negated,
-                    .value = std::move(argumentResult.value),
-                }
-            );
+            auto result = parseSelectorArgument();
+            arguments.emplace_back(std::move(result.argument));
         } while (match(TokenKind::COMMA));
 
-        return SelectorArgumentListParsingResult{
-            .arguments = std::move(arguments),
-        };
+        return { .arguments = std::move(arguments) };
     }
 
     SelectorArgumentParsingResult Parser::parseSelectorArgument() {
         std::string key;
+        bool negated = false;
 
         if (!checkGeneralizedIdentifier()) {
-            throw SyntaxError("Expected identifier for selector argument key", peek().getLine(), peek().getColumn());
-        } else {
-            key = peek().getValue();
-            advance();
+            throw SyntaxError("Expected generalized identifier", locate());
+        }
+        key = peek().getValue();
+        advance();
+
+        if (!match(TokenKind::EQUAL)) {
+            throw SyntaxError("Expected '='", locate());
         }
 
-        bool negated = false;
-        if (match(TokenKind::EXCLAMATION_EQUAL)) {
+        if (match(TokenKind::EXCLAMATION)) {
             negated = true;
-        } else if (!match(TokenKind::EQUAL)) {
-            throw SyntaxError("Expected '=' or '!=' after selector argument key", peek().getLine(), peek().getColumn());
         }
-
-        auto valueResult = parseExpression();
-
-        return SelectorArgumentParsingResult{
-            .key = std::move(key),
-            .negated = negated,
-            .value = std::move(valueResult.expression),
-        };
-    }
-
-    StatementParsingResult Parser::parseStatement() {
-        static const std::unordered_set<TokenKind> expressionStarters = {
-            TokenKind::IDENTIFIER,      TokenKind::NUMBER, TokenKind::STRING, TokenKind::CHAR,  TokenKind::TRUE_LITERAL,
-            TokenKind::FALSE_LITERAL,   TokenKind::THIS,   TokenKind::SUPER,  TokenKind::NONE,  TokenKind::LEFT_PARENTHESIS,
-            TokenKind::LEFT_BRACKET,    TokenKind::PLUS,   TokenKind::MINUS,  TokenKind::TILDE, TokenKind::EXCLAMATION,
-            TokenKind::SELECTOR_PREFIX,
-        };
-
-        static const std::unordered_set<TokenKind> controlFlowStarters = {
-            TokenKind::IF, TokenKind::SWITCH, TokenKind::LABEL, TokenKind::WHILE, TokenKind::FOR, TokenKind::RETURN, TokenKind::BREAK, TokenKind::CONTINUE, TokenKind::RELOAD,
-        };
-
-        std::unique_ptr<StatementNode> statement;
-
-        if (checkAny(expressionStarters)) {
-            auto result = parseExpressionStatement();
-
-            statement = std::move(result.statement);
-        } else if (check(TokenKind::LET)) {
-            auto result = parseVariableDeclarationStatement();
-
-            statement = std::move(result.statement);
-        } else if (check(TokenKind::LEFT_BRACE)) {
-            auto result = parseBlockStatement();
-
-            statement = std::move(result.statement);
-        } else if (checkAny(controlFlowStarters)) {
-            auto result = parseControlFlowStatement();
-
-            statement = std::move(result.statement);
-        } else {
-            throw SyntaxError("Expected statement", peek().getLine(), peek().getColumn());
-        }
-
-        if (!(tokenStream.endsWithNewlineOrEOF() || peek().getKind() == TokenKind::RIGHT_BRACE || peek().getKind() == TokenKind::ELSE)) {
-            throw SyntaxError("Expected newline after statement", peek().getLine(), peek().getColumn());
-        }
-
-        return StatementParsingResult{
-            .statement = std::move(statement),
-        };
-    }
-
-    ExpressionStatementParsingResult Parser::parseExpressionStatement() {
-        Token firstToken = peek();
 
         auto result = parseExpression();
 
-        Token lastToken = peek();
+        SelectorArgumentItem item{ .key = std::move(key), .negated = negated, .value = std::move(result.expression) };
+        return { .argument = std::move(item) };
+    }
 
-        return ExpressionStatementParsingResult{
-            .statement = std::make_unique<ExpressionStatementNode>(std::move(result.expression), firstToken, lastToken),
-        };
+    StatementParsingResult Parser::parseStatement() {
+        std::unique_ptr<StatementNode> node;
+
+        SourceLocation firstLoc = locate();
+
+        if (check(TokenKind::LEFT_BRACE) || check(TokenKind::METADATA)) {
+            auto result = parseBlockStatement();
+            node = std::move(result.statement);
+        } else if (match(TokenKind::TRY)) {
+            auto result = parseExpression();
+
+            SourceLocation lastLoc = locate();
+            node = std::make_unique<ExpressionStatementNode>(std::move(result.expression), true, firstLoc, lastLoc);
+        } else if (checkAny(expressionStarters)) {
+            auto result = parseExpression();
+
+            if (checkAny(assignmentOperators)) {
+                auto kind = assignmentOperatorMap.at(peek().getKind());
+                if (checkAny(rightAnglesWithEqual) && consumedRightAngles == peek().getValue().size() - 1) kind = AssignmentKind::ASSIGNMENT;
+                advance();
+
+                bool includeTryKeyword = match(TokenKind::TRY);
+                auto rightResult = parseExpression();
+
+                SourceLocation lastLoc = locate();
+                node = std::make_unique<AssignmentStatementNode>(kind, std::move(result.expression), std::move(rightResult.expression), includeTryKeyword, firstLoc, lastLoc);
+            } else {
+                SourceLocation lastLoc = locate();
+                node = std::make_unique<ExpressionStatementNode>(std::move(result.expression), false, firstLoc, lastLoc);
+            }
+        } else if (check(TokenKind::LET)) {
+            auto result = parseVariableDeclarationStatement();
+            node = std::move(result.statement);
+        } else if (check(TokenKind::CONST_KEYWORD)) {
+            auto result = parseConstantDeclarationStatement();
+            node = std::move(result.statement);
+        } else if (checkAny(controlFlowStarters)) {
+            auto result = parseControlFlowStatement();
+            node = std::move(result.statement);
+        } else if (check(TokenKind::COMMAND)) {
+            auto result = parseCommandStatement();
+            node = std::move(result.statement);
+        } else {
+            throw SyntaxError("Expected statement", locate());
+        }
+
+        if (!stmtEnd()) {
+            throw SyntaxError("Expected newline", locate());
+        }
+
+        return { .statement = std::move(node) };
     }
 
     VariableDeclarationStatementParsingResult Parser::parseVariableDeclarationStatement() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
-        VariableDeclarationParsingContext context{
-            .position = VariableDeclarationParsingContext::Position::STATEMENT,
-            .accessModifier = DeclarationInfo::AccessModifier::PUBLIC,
-            .hasMetadata = false,
-            .metadataTerms = {},
+        auto primaryResult = parseLetPrimary();
+
+        if (!consumeEqual()) {
+            throw SyntaxError("Expected '='", locate());
+        }
+
+        bool includeTryKeyword = match(TokenKind::TRY);
+        auto initializerResult = parseExpression();
+
+        SourceLocation lastLoc = locate();
+
+        auto decl = std::make_unique<ValueDeclarationNode>(
+            ValueKind::VARIABLE,
+            Context::BLOCK,
+            AccessModifier::PRIVATE,
+            std::move(primaryResult.name),
+            std::move(primaryResult.type),
+            std::move(initializerResult.expression),
+            includeTryKeyword,
+            firstLoc,
+            lastLoc,
+            std::vector<MetadataItem>{}
+        );
+
+        auto stmt = std::make_unique<ValueDeclarationStatementNode>(std::move(decl), firstLoc, lastLoc);
+        return { .statement = std::move(stmt) };
+    }
+
+    ConstantDeclarationStatementParsingResult Parser::parseConstantDeclarationStatement() {
+        SourceLocation firstLoc = locate();
+
+        ConstantDeclarationParsingContext context{
+            .context = Context::BLOCK,
+            .accessModifier = AccessModifier::PRIVATE,
+            .metadataItems = std::vector<MetadataItem>{},
         };
+        auto result = parseConstantDeclaration(std::move(context));
 
-        auto result = parseVariableDeclaration(std::move(context));
+        SourceLocation lastLoc = locate();
 
-        Token lastToken = peek();
-
-        return VariableDeclarationStatementParsingResult{
-            .statement = std::make_unique<VariableDeclarationStatementNode>(std::move(result.declaration), firstToken, lastToken),
-        };
+        auto node = std::make_unique<ValueDeclarationStatementNode>(std::move(result.declaration), firstLoc, lastLoc);
+        return { .statement = std::move(node) };
     }
 
     BlockStatementParsingResult Parser::parseBlockStatement() {
-        Token firstToken = peek();
+        std::vector<std::unique_ptr<StatementNode>> statements;
+        std::vector<MetadataItem> metadataItems;
 
-        if (!match(TokenKind::LEFT_BRACE)) {
-            throw SyntaxError("Expected '{' to start block statement", peek().getLine(), peek().getColumn());
+        SourceLocation firstLoc = locate();
+
+        if (check(TokenKind::METADATA)) {
+            auto result = parseMetadata();
+            metadataItems = std::move(result.metadataItems);
         }
 
-        std::vector<std::unique_ptr<StatementNode>> statements;
+        if (!match(TokenKind::LEFT_BRACE)) {
+            throw SyntaxError("Expected '{'", locate());
+        }
 
         while (!check(TokenKind::RIGHT_BRACE)) {
             auto statementResult = parseStatement();
-            statements.push_back(std::move(statementResult.statement));
+            statements.emplace_back(std::move(statementResult.statement));
         }
 
         if (!match(TokenKind::RIGHT_BRACE)) {
-            throw SyntaxError("Expected '}' to end block statement", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '}'", locate());
         }
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        return BlockStatementParsingResult{
-            .statement = std::make_unique<BlockStatementNode>(std::move(statements), firstToken, lastToken),
-        };
+        auto node = std::make_unique<BlockStatementNode>(std::move(statements), firstLoc, lastLoc, std::move(metadataItems));
+        return BlockStatementParsingResult{ .statement = std::move(node) };
     }
 
     ControlFlowStatementParsingResult Parser::parseControlFlowStatement() {
         if (check(TokenKind::IF)) {
             auto result = parseIfStatement();
+            return { .statement = std::move(result.statement) };
+        }
 
-            return ControlFlowStatementParsingResult{
-                .statement = std::move(result.statement),
-            };
-        } else if (check(TokenKind::SWITCH)) {
+        if (check(TokenKind::SWITCH)) {
             auto result = parseSwitchStatement();
+            return { .statement = std::move(result.statement) };
+        }
 
-            return ControlFlowStatementParsingResult{
-                .statement = std::move(result.statement),
-            };
-        } else if (match(TokenKind::LABEL)) {
+        if (match(TokenKind::LABEL)) {
             if (!check(TokenKind::IDENTIFIER)) {
-                throw SyntaxError("Expected identifier after 'label'", peek().getLine(), peek().getColumn());
+                throw SyntaxError("Expected identifier", locate());
             }
-
-            std::unique_ptr<IdentifierNode> label = constructCurrentIdentifierNode();
+            auto label = constructCurrentIdentifierNode();
 
             if (check(TokenKind::WHILE)) {
-                WhileStatementParsingContext context{
-                    .label = std::move(label),
-                };
-
+                WhileStatementParsingContext context{ .label = std::move(label) };
                 auto result = parseWhileStatement(std::move(context));
 
-                return ControlFlowStatementParsingResult{
-                    .statement = std::move(result.statement),
-                };
-            } else if (check(TokenKind::FOR)) {
-                ForStatementParsingContext context{
-                    .label = std::move(label),
-                };
+                return { .statement = std::move(result.statement) };
+            }
 
+            if (check(TokenKind::FOR)) {
+                ForStatementParsingContext context{ .label = std::move(label) };
                 auto result = parseForStatement(std::move(context));
 
-                return ControlFlowStatementParsingResult{
-                    .statement = std::move(result.statement),
-                };
-            } else {
-                throw SyntaxError("Expected 'while' or 'for' after label declaration", peek().getLine(), peek().getColumn());
+                return { .statement = std::move(result.statement) };
             }
-        } else if (check(TokenKind::WHILE)) {
+
+            throw SyntaxError("Expected 'while' or 'for' after label declaration", locate());
+        }
+
+        if (check(TokenKind::WHILE)) {
             auto result = parseWhileStatement({ nullptr });
+            return { .statement = std::move(result.statement) };
+        }
 
-            return ControlFlowStatementParsingResult{
-                .statement = std::move(result.statement),
-            };
-        } else if (check(TokenKind::FOR)) {
+        if (check(TokenKind::FOR)) {
             auto result = parseForStatement({ nullptr });
+            return { .statement = std::move(result.statement) };
+        }
 
-            return ControlFlowStatementParsingResult{
-                .statement = std::move(result.statement),
-            };
-        } else if (check(TokenKind::RETURN)) {
+        if (check(TokenKind::RETURN)) {
             auto result = parseReturnStatement();
+            return { .statement = std::move(result.statement) };
+        }
 
-            return ControlFlowStatementParsingResult{
-                .statement = std::move(result.statement),
-            };
-        } else if (check(TokenKind::BREAK)) {
+        if (check(TokenKind::BREAK)) {
             auto result = parseBreakStatement();
+            return { .statement = std::move(result.statement) };
+        }
 
-            return ControlFlowStatementParsingResult{
-                .statement = std::move(result.statement),
-            };
-        } else if (check(TokenKind::CONTINUE)) {
+        if (check(TokenKind::CONTINUE)) {
             auto result = parseContinueStatement();
+            return { .statement = std::move(result.statement) };
+        }
 
-            return ControlFlowStatementParsingResult{
-                .statement = std::move(result.statement),
-            };
-        } else if (check(TokenKind::RELOAD)) {
+        if (check(TokenKind::RELOAD)) {
             auto result = parseReloadStatement();
-
-            return ControlFlowStatementParsingResult{
-                .statement = std::move(result.statement),
-            };
-        } else {
-            throw SyntaxError("Expected control flow statement", peek().getLine(), peek().getColumn());
+            return { .statement = std::move(result.statement) };
         }
+
+        throw SyntaxError("Expected control flow statement", locate());
     }
 
-    IfStatementParsingResult Parser::parseIfStatement() {
-        Token firstToken = peek();
+    CommandStatementParsingResult Parser::parseCommandStatement() {
+        std::vector<std::string> commands;
+        std::unordered_set<std::string> macroArguments;
 
-        if (!match(TokenKind::IF)) {
-            throw SyntaxError("Expected 'if' to start if statement", peek().getLine(), peek().getColumn());
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::COMMAND)) {
+            throw SyntaxError("Expected 'command' keyword", locate());
         }
 
         if (!match(TokenKind::LEFT_PARENTHESIS)) {
-            throw SyntaxError("Expected '(' after 'if'", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '('", locate());
         }
 
-        std::unique_ptr<ExpressionNode> condition;                  // nullptr if the condition is a variable declaration
-        std::unique_ptr<ValueDeclarationNode> conditionDeclaration; // nullptr if the condition is an expression
-
-        if (check(TokenKind::LET)) {
-            VariableDeclarationParsingContext context{
-                .position = VariableDeclarationParsingContext::Position::STATEMENT,
-                .accessModifier = DeclarationInfo::AccessModifier::PUBLIC,
-                .hasMetadata = false,
-                .metadataTerms = {},
-            };
-
-            auto declarationResult = parseVariableDeclaration(std::move(context));
-            conditionDeclaration = std::move(declarationResult.declaration);
-        } else {
-            auto conditionResult = parseExpression();
-            condition = std::move(conditionResult.expression);
-        }
+        auto versionResult = parseString();
 
         if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-            throw SyntaxError("Expected ')' after if condition", peek().getLine(), peek().getColumn());
-        }
-
-        auto thenBranchResult = parseStatement();
-
-        std::unique_ptr<StatementNode> elseBranch; // nullptr if no else branch
-
-        if (match(TokenKind::ELSE)) {
-            auto elseBranchResult = parseStatement();
-            elseBranch = std::move(elseBranchResult.statement);
-        }
-
-        Token lastToken = peek();
-
-        if (conditionDeclaration != nullptr) {
-            return IfStatementParsingResult{
-                .statement = std::make_unique<IfStatementNode>(std::move(conditionDeclaration), std::move(thenBranchResult.statement), std::move(elseBranch), firstToken, lastToken),
-            };
-        }
-
-        return IfStatementParsingResult{
-            .statement = std::make_unique<IfStatementNode>(std::move(condition), std::move(thenBranchResult.statement), std::move(elseBranch), firstToken, lastToken),
-        };
-    }
-
-    SwitchStatementParsingResult Parser::parseSwitchStatement() {
-        Token firstToken = peek();
-
-        std::optional<SwitchStatementKind> switchKind;
-        std::vector<SwitchStatementItem::LiteralMatchItem> literalMatchItems;
-        std::vector<SwitchStatementItem::TypeMatchItem> typeMatchItems;
-        std::unique_ptr<StatementNode> defaultCase; // nullptr if no default case
-
-        if (!match(TokenKind::SWITCH)) {
-            throw SyntaxError("Expected 'switch' to start switch statement", peek().getLine(), peek().getColumn());
-        }
-
-        if (!match(TokenKind::LEFT_PARENTHESIS)) {
-            throw SyntaxError("Expected '(' after 'switch'", peek().getLine(), peek().getColumn());
-        }
-
-        auto expressionResult = parseExpression();
-
-        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-            throw SyntaxError("Expected ')' after switch expression", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected ')'", locate());
         }
 
         if (!match(TokenKind::LEFT_BRACE)) {
-            throw SyntaxError("Expected '{' to start switch body", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '{'", locate());
         }
 
-        while (check(TokenKind::CASE)) {
-            std::size_t caseBeginLine = peek().getLine();
-            std::size_t caseBeginColumn = peek().getColumn();
-            auto caseResult = parseSwitchCase();
+        while (check(TokenKind::VANILLA_COMMAND)) {
+            auto view = peek().getValue();
+            commands.emplace_back(std::string(view));
+            advance();
 
-            if (switchKind.has_value() && caseResult.kind != switchKind.value()) {
-                throw SyntaxError("Cannot mix different types of switch cases in the same switch statement", caseBeginLine, caseBeginColumn);
+            if (view.at(0) != '$') continue;
+
+            for (std::size_t i = 1; i < view.size() - 1; i++) {
+                if (view.at(i) == '$' && view.at(i + 1) == '(') {
+                    i += 2;
+                    std::string arg;
+
+                    while (i < view.size() && view.at(i) != ')') {
+                        arg.push_back(view.at(i));
+                        i++;
+                    }
+                    macroArguments.emplace(std::move(arg));
+                }
             }
-
-            if (!switchKind.has_value()) {
-                switchKind.emplace(caseResult.kind);
-            }
-
-            if (!match(TokenKind::ARROW)) {
-                throw SyntaxError("Expected '->' after case label", peek().getLine(), peek().getColumn());
-            }
-
-            auto caseBodyResult = parseStatement();
-
-            if (caseResult.kind == SwitchStatementKind::LITERAL_MATCH) {
-                literalMatchItems.push_back({ .literal = std::move(caseResult.literal), .body = std::move(caseBodyResult.statement) });
-            } else if (caseResult.kind == SwitchStatementKind::TYPE_MATCH) {
-                typeMatchItems.push_back({ .type = std::move(caseResult.type), .body = std::move(caseBodyResult.statement), .guardExpression = std::move(caseResult.guardExpression) });
-            }
-        }
-
-        if (match(TokenKind::DEFAULT)) {
-            if (!match(TokenKind::ARROW)) {
-                throw SyntaxError("Expected '->' after 'default'", peek().getLine(), peek().getColumn());
-            }
-
-            auto defaultBodyResult = parseStatement();
-
-            defaultCase = std::move(defaultBodyResult.statement);
         }
 
         if (!match(TokenKind::RIGHT_BRACE)) {
-            throw SyntaxError("Expected '}' to end switch body", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '}'", locate());
         }
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        if (switchKind == SwitchStatementKind::LITERAL_MATCH) {
-            return SwitchStatementParsingResult{
-                .statement = std::make_unique<SwitchStatementNode>(std::move(expressionResult.expression), std::move(literalMatchItems), std::move(defaultCase), firstToken, lastToken),
-            };
-        } else {
-            return SwitchStatementParsingResult{
-                .statement = std::make_unique<SwitchStatementNode>(std::move(expressionResult.expression), std::move(typeMatchItems), std::move(defaultCase), firstToken, lastToken),
-            };
-        }
+        auto node = std::make_unique<CommandStatementNode>(std::move(versionResult.expression), std::move(commands), std::move(macroArguments), firstLoc, lastLoc);
+        return { .statement = std::move(node) };
     }
 
-    WhileStatementParsingResult Parser::parseWhileStatement(WhileStatementParsingContext context) {
-        Token firstToken = peek();
+    IfStatementParsingResult Parser::parseIfStatement() {
+        std::unique_ptr<ExpressionNode> condition;                  // nullptr if the condition is a variable declaration
+        std::unique_ptr<ValueDeclarationNode> conditionDeclaration; // nullptr if the condition is an expression
+        std::unique_ptr<StatementNode> thenBranch;
+        std::unique_ptr<StatementNode> elseBranch; // nullptr if no else branch
 
-        if (!match(TokenKind::WHILE)) {
-            throw SyntaxError("Expected 'while' to start while statement", peek().getLine(), peek().getColumn());
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::IF)) {
+            throw SyntaxError("Expected 'if' keyword", locate());
         }
 
         if (!match(TokenKind::LEFT_PARENTHESIS)) {
-            throw SyntaxError("Expected '(' after 'while'", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '('", locate());
         }
 
-        auto conditionResult = parseExpression();
+        if (check(TokenKind::LET)) {
+            VariableDeclarationParsingContext context{
+                .context = Context::IF_STMT,
+                .accessModifier = AccessModifier::PRIVATE,
+                .metadataItems = std::vector<MetadataItem>{},
+            };
+            auto result = parseVariableDeclaration(std::move(context));
+            conditionDeclaration = std::move(result.declaration);
+        } else {
+            auto result = parseExpression();
+            condition = std::move(result.expression);
+        }
 
         if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-            throw SyntaxError("Expected ')' after while condition", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected ')'", locate());
         }
 
-        auto bodyResult = parseStatement();
+        auto result = parseStatement();
+        thenBranch = std::move(result.statement);
 
-        Token lastToken = peek();
+        if (match(TokenKind::ELSE)) {
+            auto result = parseStatement();
+            elseBranch = std::move(result.statement);
+        }
 
-        if (context.label != nullptr) {
-            return WhileStatementParsingResult{
-                .statement = std::make_unique<WhileStatementNode>(std::move(context.label), std::move(conditionResult.expression), std::move(bodyResult.statement), firstToken, lastToken),
-            };
+        SourceLocation lastLoc = locate();
+
+        std::unique_ptr<IfStatementNode> node;
+        if (conditionDeclaration) {
+            node = std::make_unique<IfStatementNode>(std::move(conditionDeclaration), std::move(thenBranch), std::move(elseBranch), firstLoc, lastLoc);
         } else {
-            return WhileStatementParsingResult{
-                .statement = std::make_unique<WhileStatementNode>(std::move(conditionResult.expression), std::move(bodyResult.statement), firstToken, lastToken),
-            };
+            node = std::make_unique<IfStatementNode>(std::move(condition), std::move(thenBranch), std::move(elseBranch), firstLoc, lastLoc);
         }
+
+        return { .statement = std::move(node) };
+    }
+
+    SwitchStatementParsingResult Parser::parseSwitchStatement() {
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::SWITCH)) {
+            throw SyntaxError("Expected 'switch' keyword", locate());
+        }
+
+        if (peek(1).getKind() == TokenKind::LET) {
+            auto result = parseTypeMatch();
+
+            SourceLocation lastLoc = locate();
+
+            auto node = std::make_unique<SwitchStatementNode>(std::move(result.conditionDeclaration), std::move(result.items), std::move(result.defaultCaseBody), firstLoc, lastLoc);
+            return { .statement = std::move(node) };
+        }
+
+        auto result = parseExpressionMatch();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<SwitchStatementNode>(std::move(result.conditionExpression), std::move(result.items), std::move(result.defaultCaseBody), firstLoc, lastLoc);
+        return { .statement = std::move(node) };
+    }
+
+    WhileStatementParsingResult Parser::parseWhileStatement(WhileStatementParsingContext context) {
+        auto label = std::move(context.label);
+        std::unique_ptr<ExpressionNode> condition;                  // nullptr if the condition is a variable declaration
+        std::unique_ptr<ValueDeclarationNode> conditionDeclaration; // nullptr if the condition is an expression
+        std::unique_ptr<StatementNode> body;
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::WHILE)) {
+            throw SyntaxError("Expected 'while'", locate());
+        }
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        if (check(TokenKind::LET)) {
+            VariableDeclarationParsingContext context{
+                .context = Context::WHILE_STMT,
+                .accessModifier = AccessModifier::PRIVATE,
+                .metadataItems = std::vector<MetadataItem>{},
+            };
+            auto result = parseVariableDeclaration(std::move(context));
+            conditionDeclaration = std::move(result.declaration);
+        } else {
+            auto result = parseExpression();
+            condition = std::move(result.expression);
+        }
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')' after while condition", locate());
+        }
+
+        auto result = parseStatement();
+        body = std::move(result.statement);
+
+        SourceLocation lastLoc = locate();
+
+        std::unique_ptr<WhileStatementNode> node;
+        if (conditionDeclaration) {
+            node = std::make_unique<WhileStatementNode>(std::move(label), std::move(conditionDeclaration), std::move(body), firstLoc, lastLoc);
+        } else {
+            node = std::make_unique<WhileStatementNode>(std::move(label), std::move(condition), std::move(body), firstLoc, lastLoc);
+        }
+
+        return { .statement = std::move(node) };
     }
 
     ForStatementParsingResult Parser::parseForStatement(ForStatementParsingContext context) {
-        Token firstToken = peek();
-
+        auto label = std::move(context.label);
         std::unique_ptr<ValueDeclarationNode> loopVariable;
         std::unique_ptr<ExpressionNode> iterableExpression;
         std::unique_ptr<StatementNode> body;
 
+        SourceLocation firstLoc = locate();
+
         if (!match(TokenKind::FOR)) {
-            throw SyntaxError("Expected 'for' to start for statement", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected 'for'", locate());
         }
 
         if (!match(TokenKind::LEFT_PARENTHESIS)) {
-            throw SyntaxError("Expected '(' after 'for'", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected '('", locate());
         }
 
-        Token variableFirstToken = peek();
-        LetPrimaryParsingContext variableContext{
-            .kind = DeclarationInfo::ValueKind::LOOP_VARIABLE,
-        };
-        auto LetPrimaryResult = parseLetPrimary(variableContext);
-        Token variableLastToken = peek();
+        SourceLocation letPrimaryBegin = locate();
+        auto letPrimaryResult = parseLetPrimary();
+        SourceLocation letPrimaryEnd = locate();
         loopVariable = std::make_unique<ValueDeclarationNode>(
-            LetPrimaryResult.kind,
-            DeclarationInfo::Context::BLOCK,
-            DeclarationInfo::AccessModifier::PUBLIC,
-            std::move(LetPrimaryResult.name),
-            std::move(LetPrimaryResult.type),
+            ValueKind::VARIABLE,
+            Context::FOR_STMT,
+            AccessModifier::PRIVATE,
+            std::move(letPrimaryResult.name),
+            std::move(letPrimaryResult.type),
             nullptr,
-            variableFirstToken,
-            variableLastToken
+            false,
+            letPrimaryBegin,
+            letPrimaryEnd,
+            std::vector<MetadataItem>{}
         );
 
         if (!match(TokenKind::IN_KEYWORD)) {
-            throw SyntaxError("Expected 'in' after loop variable declaration", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected 'in'", locate());
         }
 
         auto iterableExpressionResult = parseExpression();
         iterableExpression = std::move(iterableExpressionResult.expression);
 
         if (!match(TokenKind::RIGHT_PARENTHESIS)) {
-            throw SyntaxError("Expected ')' after for statement", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected ')'", locate());
         }
 
         auto bodyResult = parseStatement();
         body = std::move(bodyResult.statement);
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        if (context.label != nullptr) {
-            return ForStatementParsingResult{
-                .statement = std::make_unique<ForStatementNode>(std::move(context.label), std::move(loopVariable), std::move(iterableExpression), std::move(body), firstToken, lastToken),
-            };
-        } else {
-            return ForStatementParsingResult{
-                .statement = std::make_unique<ForStatementNode>(std::move(loopVariable), std::move(iterableExpression), std::move(body), firstToken, lastToken),
-            };
-        }
+        auto node = std::make_unique<ForStatementNode>(std::move(label), std::move(loopVariable), std::move(iterableExpression), std::move(body), firstLoc, lastLoc);
+        return { .statement = std::move(node) };
     }
 
     ReturnStatementParsingResult Parser::parseReturnStatement() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         if (!match(TokenKind::RETURN)) {
-            throw SyntaxError("Expected 'return' to start return statement", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected 'return' keyword", locate());
         }
 
-        std::unique_ptr<ExpressionNode> returnValue; // nullptr if no return value
+        if (stmtEnd()) {
+            SourceLocation lastLoc = locate();
 
-        if (!(tokenStream.endsWithNewlineOrEOF() || peek().getKind() == TokenKind::RIGHT_BRACE)) {
-            auto returnValueResult = parseExpression();
-            returnValue = std::move(returnValueResult.expression);
+            auto node = std::make_unique<ReturnStatementNode>(nullptr, firstLoc, lastLoc);
+            return { .statement = std::move(node) };
         }
 
-        Token lastToken = peek();
+        auto result = parseExpression();
 
-        if (returnValue != nullptr) {
-            return ReturnStatementParsingResult{
-                .statement = std::make_unique<ReturnStatementNode>(std::move(returnValue), firstToken, lastToken),
-            };
-        } else {
-            return ReturnStatementParsingResult{
-                .statement = std::make_unique<ReturnStatementNode>(firstToken, lastToken),
-            };
-        }
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<ReturnStatementNode>(std::move(result.expression), firstLoc, lastLoc);
+        return { .statement = std::move(node) };
     }
 
     BreakStatementParsingResult Parser::parseBreakStatement() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         if (!match(TokenKind::BREAK)) {
-            throw SyntaxError("Expected 'break' to start break statement", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected 'break' keyword", locate());
         }
 
-        std::unique_ptr<IdentifierNode> label; // nullptr if no label
+        if (stmtEnd()) {
+            SourceLocation lastLoc = locate();
 
-        if (!(tokenStream.endsWithNewlineOrEOF() || peek().getKind() == TokenKind::RIGHT_BRACE)) {
-            if (!check(TokenKind::IDENTIFIER)) {
-                throw SyntaxError("Expected identifier after 'break'", peek().getLine(), peek().getColumn());
-            } else {
-                label = constructCurrentIdentifierNode();
-            }
+            auto node = std::make_unique<BreakStatementNode>(nullptr, firstLoc, lastLoc);
+            return { .statement = std::move(node) };
         }
 
-        Token lastToken = peek();
-
-        if (label != nullptr) {
-            return BreakStatementParsingResult{
-                .statement = std::make_unique<BreakStatementNode>(std::move(label), firstToken, lastToken),
-            };
-        } else {
-            return BreakStatementParsingResult{
-                .statement = std::make_unique<BreakStatementNode>(firstToken, lastToken),
-            };
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
         }
+        auto label = constructCurrentIdentifierNode();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<BreakStatementNode>(std::move(label), firstLoc, lastLoc);
+        return { .statement = std::move(node) };
     }
 
     ContinueStatementParsingResult Parser::parseContinueStatement() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         if (!match(TokenKind::CONTINUE)) {
-            throw SyntaxError("Expected 'continue' to start continue statement", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected 'continue' keyword", locate());
         }
 
-        std::unique_ptr<IdentifierNode> label; // nullptr if no label
+        if (stmtEnd()) {
+            SourceLocation lastLoc = locate();
 
-        if (!(tokenStream.endsWithNewlineOrEOF() || peek().getKind() == TokenKind::RIGHT_BRACE)) {
-            if (!check(TokenKind::IDENTIFIER)) {
-                throw SyntaxError("Expected identifier after 'continue'", peek().getLine(), peek().getColumn());
-            } else {
-                label = constructCurrentIdentifierNode();
-            }
+            auto node = std::make_unique<ContinueStatementNode>(nullptr, firstLoc, lastLoc);
+            return { .statement = std::move(node) };
         }
 
-        Token lastToken = peek();
-
-        if (label != nullptr) {
-            return ContinueStatementParsingResult{
-                .statement = std::make_unique<ContinueStatementNode>(std::move(label), firstToken, lastToken),
-            };
-        } else {
-            return ContinueStatementParsingResult{
-                .statement = std::make_unique<ContinueStatementNode>(firstToken, lastToken),
-            };
+        if (!check(TokenKind::IDENTIFIER)) {
+            throw SyntaxError("Expected identifier", locate());
         }
+        auto label = constructCurrentIdentifierNode();
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<ContinueStatementNode>(std::move(label), firstLoc, lastLoc);
+        return { .statement = std::move(node) };
     }
 
     ReloadStatementParsingResult Parser::parseReloadStatement() {
-        Token firstToken = peek();
+        SourceLocation firstLoc = locate();
 
         if (!match(TokenKind::RELOAD)) {
-            throw SyntaxError("Expected 'reload' to start reload statement", peek().getLine(), peek().getColumn());
+            throw SyntaxError("Expected 'reload' to start reload statement", locate());
         }
 
-        Token lastToken = peek();
+        SourceLocation lastLoc = locate();
 
-        return ReloadStatementParsingResult{
-            .statement = std::make_unique<ReloadStatementNode>(firstToken, lastToken),
+        return { .statement = std::make_unique<ReloadStatementNode>(firstLoc, lastLoc) };
+    }
+
+    ExpressionMatchParsingResult Parser::parseExpressionMatch() {
+        std::vector<ExpressionMatchItem> items;
+        std::unique_ptr<StatementNode> defaultCaseBody;
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        auto conditionResult = parseExpression();
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')'", locate());
+        }
+
+        if (!match(TokenKind::LEFT_BRACE)) {
+            throw SyntaxError("Expected '{'", locate());
+        }
+
+        do {
+            auto result = parseExpressionCase();
+            items.emplace_back(std::move(result.item));
+        } while (check(TokenKind::CASE));
+
+        if (check(TokenKind::DEFAULT)) {
+            auto result = parseDefaultCase();
+            defaultCaseBody = std::move(result.body);
+        }
+
+        if (!match(TokenKind::RIGHT_BRACE)) {
+            throw SyntaxError("Expected '}'", locate());
+        }
+
+        return {
+            .conditionExpression = std::move(conditionResult.expression),
+            .items = std::move(items),
+            .defaultCaseBody = std::move(defaultCaseBody),
         };
     }
 
-    SwitchCaseParsingResult Parser::parseSwitchCase() {
-        if (!match(TokenKind::CASE)) {
-            throw SyntaxError("Expected 'case' to start switch case", peek().getLine(), peek().getColumn());
+    TypeMatchParsingResult Parser::parseTypeMatch() {
+        std::vector<TypeMatchItem> items;
+        std::unique_ptr<StatementNode> defaultCaseBody;
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
         }
 
-        static const std::unordered_set<TokenKind> literalStarters = {
-            TokenKind::PLUS,   TokenKind::MINUS, TokenKind::TILDE,        TokenKind::EXCLAMATION,   TokenKind::NUMBER,
-            TokenKind::STRING, TokenKind::CHAR,  TokenKind::TRUE_LITERAL, TokenKind::FALSE_LITERAL,
+        VariableDeclarationParsingContext context{
+            .context = Context::SWITCH_STMT,
+            .accessModifier = AccessModifier::PRIVATE,
+            .metadataItems = std::vector<MetadataItem>{},
+        };
+        auto conditionResult = parseVariableDeclaration(std::move(context));
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')'", locate());
+        }
+
+        if (!match(TokenKind::LEFT_BRACE)) {
+            throw SyntaxError("Expected '{'", locate());
+        }
+
+        do {
+            auto result = parseTypeCase();
+            items.emplace_back(std::move(result.item));
+        } while (check(TokenKind::CASE));
+
+        if (check(TokenKind::DEFAULT)) {
+            auto result = parseDefaultCase();
+            defaultCaseBody = std::move(result.body);
+        }
+
+        if (!match(TokenKind::RIGHT_BRACE)) {
+            throw SyntaxError("Expected '}'", locate());
+        }
+
+        return {
+            .conditionDeclaration = std::move(conditionResult.declaration),
+            .items = std::move(items),
+            .defaultCaseBody = std::move(defaultCaseBody),
+        };
+    }
+
+    ExpressionCaseParsingResult Parser::parseExpressionCase() {
+        if (!match(TokenKind::CASE)) {
+            throw SyntaxError("Expected 'case' keyword", locate());
+        }
+
+        auto expressionResult = parseExpression();
+
+        if (!match(TokenKind::ARROW)) {
+            throw SyntaxError("Expected '->'", locate());
+        }
+
+        auto bodyResult = parseStatement();
+
+        ExpressionMatchItem item{
+            .expression = std::move(expressionResult.expression),
+            .body = std::move(bodyResult.statement),
         };
 
-        if (checkAny(literalStarters)) {
-            auto literalExpressionResult = parseExpression();
+        return { .item = std::move(item) };
+    }
 
-            return SwitchCaseParsingResult{
-                .kind = SwitchStatementKind::LITERAL_MATCH,
-                .literal = std::move(literalExpressionResult.expression),
-            };
-        } else if (check(TokenKind::IDENTIFIER)) {
-            auto typeResult = parseType();
+    TypeCaseParsingResult Parser::parseTypeCase() {
+        std::unique_ptr<ExpressionNode> guardExpression;
 
-            std::unique_ptr<ExpressionNode> guardExpression; // nullptr if no guard expression
-            if (match(TokenKind::WHEN)) {
-                auto guardResult = parseExpression();
-                guardExpression = std::move(guardResult.expression);
-            }
-
-            return SwitchCaseParsingResult{
-                .kind = SwitchStatementKind::TYPE_MATCH,
-                .type = std::move(typeResult.type),
-                .guardExpression = std::move(guardExpression),
-            };
-        } else {
-            throw SyntaxError("Expected literal or type identifier after 'case'", peek().getLine(), peek().getColumn());
+        if (!match(TokenKind::CASE)) {
+            throw SyntaxError("Expected 'case' keyword", locate());
         }
+
+        auto typeResult = parseType();
+
+        if (match(TokenKind::WHEN)) {
+            auto result = parseExpression();
+            guardExpression = std::move(result.expression);
+        }
+
+        if (!match(TokenKind::ARROW)) {
+            throw SyntaxError("Expected '->'", locate());
+        }
+
+        auto bodyResult = parseStatement();
+
+        TypeMatchItem item{
+            .type = std::move(typeResult.type),
+            .body = std::move(bodyResult.statement),
+            .guardExpression = std::move(guardExpression),
+        };
+
+        return { .item = std::move(item) };
+    }
+
+    DefaultCaseParsingResult Parser::parseDefaultCase() {
+        if (!match(TokenKind::DEFAULT)) {
+            throw SyntaxError("Expected 'default' keyword", locate());
+        }
+
+        if (!match(TokenKind::ARROW)) {
+            throw SyntaxError("Expected '->'", locate());
+        }
+
+        auto result = parseStatement();
+
+        return { .body = std::move(result.statement) };
     }
 } // namespace vnlc
