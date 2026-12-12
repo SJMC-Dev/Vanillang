@@ -392,6 +392,14 @@ namespace vnlc {
         std::vector<std::unique_ptr<ImportDeclarationNode>> importDeclarations;
         std::vector<std::unique_ptr<DeclarationNode>> declarations;
 
+        const Token& eofToken = tokens.get().back();
+        if (!eofToken.getPrevComments().empty()) {
+            std::string_view lastComment = eofToken.getPrevComments().back();
+            if (lastComment.starts_with("#*") && (lastComment.size() < 4 || !lastComment.ends_with("*#"))) {
+                throw SyntaxError("Unterminated multi-line comment", eofToken.locate());
+            }
+        }
+
         SourceLocation firstLoc = locate();
 
         while (check(TokenKind::IMPORT)) {
