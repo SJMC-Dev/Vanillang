@@ -67,6 +67,14 @@ func add<T: type>(a: T, b: T) where addable<T> -> T {
 }
 ```
 
+`requires` 表达式作为函数调用的最后一个参数时，可以尾随，语法类似于函数表达式：
+
+```vanillang
+const myConcept<T: type> = call(arg) {
+    requires(x: T)
+    x[0] = 1
+}
+```
 
 ### 元函数与编译期计算
 
