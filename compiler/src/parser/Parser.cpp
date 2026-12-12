@@ -3503,9 +3503,15 @@ namespace vnlc {
             bool firstPart = true;
             bool singleQuote = view.at(1) == '\'';
             const auto shouldEnd = [singleQuote](std::string_view view) {
-                bool flagSingleQuote = singleQuote && view.ends_with('\'') && !view.ends_with("\\'");
-                bool flagDoubleQuote = !singleQuote && view.ends_with('"') && !view.ends_with("\\\"");
-                return flagSingleQuote || flagDoubleQuote;
+                char targetChar = singleQuote ? '\'' : '"';
+                std::size_t backslashCount = 0;
+
+                if (!view.ends_with(targetChar)) return false;
+                for (auto it = view.rbegin() + 1; it != view.rend() && *it == '\\'; it++) {
+                    backslashCount++;
+                }
+
+                return backslashCount % 2 == 0;
             };
 
             while (check(TokenKind::INTERPOLATION_START) || check(TokenKind::STRING)) {
