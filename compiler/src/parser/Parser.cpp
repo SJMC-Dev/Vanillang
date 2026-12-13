@@ -3033,11 +3033,11 @@ namespace vnlc {
 
         if (match(TokenKind::DOUBLE_DOT)) {
             auto endResult = parseBitwiseOrExpression();
-            auto endExpr = std::move(endResult);
+            auto endExpr = std::move(endResult.expression);
 
             SourceLocation lastLoc = locate();
 
-            auto node = std::make_unique<RangeExpressionNode>(nullptr, std::move(endResult.expression), firstLoc, lastLoc);
+            auto node = std::make_unique<RangeExpressionNode>(nullptr, std::move(endExpr), firstLoc, lastLoc);
 
             return { .expression = std::move(node) };
         }
