@@ -10,8 +10,10 @@
 namespace vnlc {
     LexerResult::LexerResult(std::vector<Token>&& tokens) : tokens(std::move(tokens)) {}
 
-    const std::vector<Token>& LexerResult::getTokens() const noexcept {
-        return tokens;
+    std::vector<Token> LexerResult::takeTokens() noexcept {
+        auto ret = std::move(tokens);
+        tokens.clear();
+        return ret;
     }
 
     Lexer::Lexer(std::string_view code) : code(code) {}

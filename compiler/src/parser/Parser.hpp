@@ -26,8 +26,8 @@ namespace vnlc {
         ParseResult(ParseResult&&) noexcept = default;
         ParseResult& operator=(ParseResult&&) noexcept = default;
 
-        [[nodiscard]] const ModuleNode& getModuleNode() const noexcept;
-        [[nodiscard]] const std::vector<Diagnostic>& getErrors() const noexcept;
+        [[nodiscard]] std::unique_ptr<ModuleNode> takeModuleNode() noexcept;
+        [[nodiscard]] std::vector<Diagnostic> takeErrors() noexcept;
     };
 
     class Parser {

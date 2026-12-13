@@ -6,6 +6,7 @@
 #include "ast/DeclarationNode.hpp"
 #include "ast/ExpressionNode.hpp"
 #include "ast/IdentifierNode.hpp"
+#include "ast/ModuleNode.hpp"
 #include "ast/StatementNode.hpp"
 #include "ast/TypeAnnotationNode.hpp"
 #include "common/Diagnostic.hpp"
@@ -250,12 +251,16 @@ namespace vnlc {
 
     ParseResult::ParseResult(std::unique_ptr<ModuleNode>&& moduleNode, std::vector<Diagnostic>&& errors) noexcept : moduleNode(std::move(moduleNode)), errors(std::move(errors)) {}
 
-    const ModuleNode& ParseResult::getModuleNode() const noexcept {
-        return *moduleNode;
+    std::unique_ptr<ModuleNode> ParseResult::takeModuleNode() noexcept {
+        auto ret = std::move(moduleNode);
+        moduleNode = nullptr;
+        return ret;
     }
 
-    const std::vector<Diagnostic>& ParseResult::getErrors() const noexcept {
-        return errors;
+    std::vector<Diagnostic> ParseResult::takeErrors() noexcept {
+        auto ret = std::move(errors);
+        errors.clear();
+        return ret;
     }
 
     Parser::Parser(const std::vector<Token>& tokens, std::string_view moduleName, std::string_view moduleQualifiedName)

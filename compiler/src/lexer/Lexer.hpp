@@ -19,7 +19,7 @@ namespace vnlc {
         LexerResult(LexerResult&&) noexcept = default;
         LexerResult& operator=(LexerResult&&) noexcept = default;
 
-        [[nodiscard]] const std::vector<Token>& getTokens() const noexcept;
+        [[nodiscard]] std::vector<Token> takeTokens() noexcept;
     };
 
     class Lexer {
