@@ -8,3 +8,20 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(googletest)
+
+# add_executable(vnlctest_dump_tokens)
+# add_executable(vnlctest_dump_asts)
+# target_compile_definitions(
+# vnlctest_dump_tokens
+# PRIVATE
+# VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vnlctest"
+# )
+
+# target_compile_definitions(
+# vnlctest_dump_asts
+# PRIVATE
+# VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vnlctest"
+# )
+# include(GoogleTest)
+# gtest_discover_tests(vnlctest_dump_tokens)
+# gtest_discover_tests(vnlctest_dump_asts)

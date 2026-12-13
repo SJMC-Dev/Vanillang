@@ -18,10 +18,7 @@ FetchContent_MakeAvailable(json)
 FetchContent_MakeAvailable(ctre)
 
 add_subdirectory(src)
+add_subdirectory(tests)
 
-include(CTest)
+include(GoogleTest)
 enable_testing()
-
-if(BUILD_TESTING)
-    add_subdirectory(tests)
-endif()
