@@ -58,6 +58,14 @@ struct Factorial<N: int> when N == 0 {
 }
 ```
 
+其中，泛型约束和特化条件表达式的类型必须是 `Concept`，该类型在标准库模块 `vanillang.concept` 中，提供运算符 `&` 和 `|` 的重载。
+
+`where` 和 `when` 子句中的表达式有以下特殊规则：
+
+- 以每个基础表达式为单位，在运算过程中如果遇到 `bool` 类型，则自动把它转换为 `Concept` 类型
+- 对 `Concept` 类型使用 `&&` 和 `||` 等价于使用重载的 `&` 和 `|`
+- 基础表达式中内嵌的表达式不受上述规则影响
+
 ### 泛型变量及常量声明与语言级泛型约束
 
 计划支持为 `let` 和 `const` 提供泛型参数，带来更强大的泛型系统。
@@ -74,7 +82,7 @@ func add<T: type>(a: T, b: T) where addable<T> -> T {
 `requires` 表达式作为函数调用的最后一个参数时，可以尾随，语法类似于函数表达式：
 
 ```vanillang
-const myConcept<T: type> = call(arg) {
+const myConcept<T: type>: Concept = call(arg) {
     requires(x: T)
     x[0] = 1
 }
