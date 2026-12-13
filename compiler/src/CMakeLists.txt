@@ -1,4 +1,4 @@
-add_executable(
+add_library(
     vnlc
     lexer/Lexer.cpp
     parser/Parser.cpp
@@ -23,7 +23,6 @@ target_include_directories(
 target_link_libraries(
     vnlc
     PRIVATE
-    fmt::fmt
-    nlohmann_json::nlohmann_json
-    CLI11::CLI11
+    json
+    ctre
 )
