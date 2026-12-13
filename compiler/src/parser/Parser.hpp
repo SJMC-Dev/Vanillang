@@ -7,7 +7,6 @@
 #include "parser/Contexts.hpp"
 #include "parser/Results.hpp"
 #include "token/Token.hpp"
-#include <functional>
 #include <memory>
 #include <span>
 #include <vector>
@@ -32,7 +31,7 @@ namespace vnlc {
 
     class Parser {
     private:
-        std::reference_wrapper<const std::vector<Token>> tokens;
+        std::span<Token> tokens;
         std::string_view moduleName;
         std::string_view moduleQualifiedName;
         std::size_t offset = 0;
@@ -191,7 +190,7 @@ namespace vnlc {
         [[nodiscard]] DefaultCaseParsingResult parseDefaultCase();
 
     public:
-        explicit Parser(const std::vector<Token>& tokens, std::string_view moduleName, std::string_view moduleQualifiedName);
+        explicit Parser(std::span<Token> tokens, std::string_view moduleName, std::string_view moduleQualifiedName);
 
         [[nodiscard]] ParseResult parse();
     };

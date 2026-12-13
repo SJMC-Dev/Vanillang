@@ -293,17 +293,17 @@ namespace vnlc {
         return ret;
     }
 
-    Parser::Parser(const std::vector<Token>& tokens, std::string_view moduleName, std::string_view moduleQualifiedName)
-        : tokens(std::cref(tokens)),
+    Parser::Parser(std::span<Token> tokens, std::string_view moduleName, std::string_view moduleQualifiedName)
+        : tokens(tokens),
           moduleName(moduleName),
           moduleQualifiedName(moduleQualifiedName) {}
 
     const Token& Parser::peek(std::size_t index) const noexcept {
-        if (offset + index < tokens.get().size()) {
-            return tokens.get()[offset + index];
+        if (offset + index < tokens.size()) {
+            return tokens[offset + index];
         }
 
-        return tokens.get().back();
+        return tokens.back();
     }
 
     SourceLocation Parser::locate() const noexcept {
@@ -319,7 +319,7 @@ namespace vnlc {
     }
 
     bool Parser::hasNextToken() const noexcept {
-        return offset < tokens.get().size();
+        return offset < tokens.size();
     }
 
     void Parser::advance() noexcept {
@@ -330,14 +330,14 @@ namespace vnlc {
     }
 
     void Parser::restore(std::size_t index) noexcept {
-        offset = std::clamp<std::size_t>(index, 0, tokens.get().size());
+        offset = std::clamp<std::size_t>(index, 0, tokens.size());
         consumedRightAngles = 0;
     }
 
     bool Parser::endsWithNewlineOrEof() const noexcept {
         if (offset == 0 || consumedRightAngles != 0) return false;
 
-        return tokens.get()[offset - 1].doesEndWithNewlineOrEof();
+        return tokens[offset - 1].doesEndWithNewlineOrEof();
     }
 
     bool Parser::check(TokenKind expectedKind) const noexcept {
@@ -425,7 +425,7 @@ namespace vnlc {
         std::vector<std::unique_ptr<ImportDeclarationNode>> importDeclarations;
         std::vector<std::unique_ptr<DeclarationNode>> declarations;
 
-        const Token& eofToken = tokens.get().back();
+        const Token& eofToken = tokens.back();
         if (!eofToken.getPrevComments().empty()) {
             std::string_view lastComment = eofToken.getPrevComments().back();
             if (lastComment.starts_with("#*") && (lastComment.size() < 4 || !lastComment.ends_with("*#"))) {
