@@ -26,3 +26,4 @@ This directory contains the language specification. The table below describes wh
 | `comment.md`     | Comments                                   |
 | `command.md`     | Inline commands                            |
 | `arc.md`         | Automatic reference counting specification |
+| `task.md`        | Task mechanism specification               |
