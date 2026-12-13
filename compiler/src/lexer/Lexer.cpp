@@ -597,7 +597,7 @@ namespace vnlc {
             }
 
             return { TokenKind::LEXICAL_ERROR, value(), location() };
-        } else if (auto keyword = TokenKindUtil::keywords.find(value()); keyword != TokenKindUtil::keywords.end()) {
+        } else if (auto keyword = std::ranges::find(TokenKindUtil::keywords, value(), &std::pair<std::string_view, TokenKind>::first); keyword != TokenKindUtil::keywords.end()) {
             return { keyword->second, value(), location() };
         } else {
             return { TokenKind::IDENTIFIER, value(), location() };

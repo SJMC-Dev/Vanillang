@@ -15,57 +15,70 @@
 #include "common/SourceLocation.hpp"
 #include "token/Token.hpp"
 #include <algorithm>
+#include <array>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace vnlc {
     namespace {
-        const std::unordered_set<TokenKind> primitiveTypes = {
+        constexpr std::array primitiveTypes = {
             TokenKind::INT_TYPE, TokenKind::LONG_TYPE, TokenKind::FLOAT_TYPE, TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE, TokenKind::STRING_TYPE, TokenKind::LIST_TYPE, TokenKind::DICT_TYPE,
         };
 
-        const std::unordered_set<TokenKind> rightAnglesWithoutEqual = {
+        constexpr auto primitiveTypeKindMap = std::to_array<std::pair<TokenKind, PrimitiveTypeKind>>({
+            { TokenKind::INT_TYPE, PrimitiveTypeKind::INT },
+            { TokenKind::LONG_TYPE, PrimitiveTypeKind::LONG },
+            { TokenKind::FLOAT_TYPE, PrimitiveTypeKind::FLOAT },
+            { TokenKind::DOUBLE_TYPE, PrimitiveTypeKind::DOUBLE },
+            { TokenKind::BOOL_TYPE, PrimitiveTypeKind::BOOLEAN },
+            { TokenKind::STRING_TYPE, PrimitiveTypeKind::STRING },
+            { TokenKind::LIST_TYPE, PrimitiveTypeKind::LIST },
+            { TokenKind::DICT_TYPE, PrimitiveTypeKind::DICT },
+        });
+
+        constexpr std::array rightAnglesWithoutEqual = {
             TokenKind::RIGHT_ANGLE,
             TokenKind::DOUBLE_RIGHT_ANGLE,
             TokenKind::TRIPLE_RIGHT_ANGLE,
         };
 
-        const std::unordered_set<TokenKind> rightAnglesWithEqual = {
+        constexpr std::array rightAnglesWithEqual = {
             TokenKind::RIGHT_ANGLE_EQUAL,
             TokenKind::DOUBLE_RIGHT_ANGLE_EQUAL,
             TokenKind::TRIPLE_RIGHT_ANGLE_EQUAL,
         };
 
-        const std::unordered_set<TokenKind> typeDeclStarters = {
+        constexpr std::array typeDeclStarters = {
             TokenKind::STRUCT, TokenKind::CLASS, TokenKind::FINAL, TokenKind::INTERFACE, TokenKind::ENUM, TokenKind::OPAQUE, TokenKind::TYPE,
         };
 
-        const std::unordered_set<TokenKind> unaryParameterExpressionOperators = {
+        constexpr std::array unaryParameterExpressionOperators = {
             TokenKind::PLUS,
             TokenKind::MINUS,
             TokenKind::TILDE,
         };
 
-        const std::unordered_map<TokenKind, std::string_view> unaryOverloadNames = {
+        constexpr auto unaryOverloadNames = std::to_array<std::pair<TokenKind, std::string_view>>({
             { TokenKind::PLUS, "uadd" },
             { TokenKind::MINUS, "usub" },
             { TokenKind::TILDE, "bnot" },
-        };
+        });
 
-        const std::unordered_set<TokenKind> reversibleBinaryOperators = {
+        constexpr std::array reversibleBinaryOperators = {
             TokenKind::PLUS, TokenKind::MINUS, TokenKind::ASTERISK, TokenKind::SLASH, TokenKind::DOUBLE_SLASH, TokenKind::PERCENT, TokenKind::DOUBLE_ASTERISK,
         };
 
-        const std::unordered_set<TokenKind> nonReversibleBinaryOperators = {
+        constexpr std::array nonReversibleBinaryOperators = {
             TokenKind::DOUBLE_EQUAL,      TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE, TokenKind::AMPERSAND,          TokenKind::PIPE,       TokenKind::CARET,
             TokenKind::DOUBLE_LEFT_ANGLE, TokenKind::DOUBLE_RIGHT_ANGLE,           TokenKind::TRIPLE_RIGHT_ANGLE, TokenKind::DOUBLE_DOT,
         };
 
-        const std::unordered_map<TokenKind, std::string_view> binaryOverloadNames = {
+        constexpr auto binaryOverloadNames = std::to_array<std::pair<TokenKind, std::string_view>>({
             { TokenKind::PLUS, "add" },
             { TokenKind::MINUS, "sub" },
             { TokenKind::ASTERISK, "mul" },
@@ -82,120 +95,133 @@ namespace vnlc {
             { TokenKind::DOUBLE_RIGHT_ANGLE, "sra" },
             { TokenKind::TRIPLE_RIGHT_ANGLE, "srl" },
             { TokenKind::DOUBLE_DOT, "rnge" },
-        };
+        });
 
-        const std::unordered_map<TokenKind, std::string_view> reversedBinaryOverloadNames = {
-            { TokenKind::PLUS, "radd" },          { TokenKind::MINUS, "rsub" },   { TokenKind::ASTERISK, "rmul" },        { TokenKind::SLASH, "rdiv" },
-            { TokenKind::DOUBLE_SLASH, "ridiv" }, { TokenKind::PERCENT, "rmod" }, { TokenKind::DOUBLE_ASTERISK, "rexp" },
-        };
+        constexpr auto reversedBinaryOverloadNames = std::to_array<std::pair<TokenKind, std::string_view>>({
+            { TokenKind::PLUS, "radd" },
+            { TokenKind::MINUS, "rsub" },
+            { TokenKind::ASTERISK, "rmul" },
+            { TokenKind::SLASH, "rdiv" },
+            { TokenKind::DOUBLE_SLASH, "ridiv" },
+            { TokenKind::PERCENT, "rmod" },
+            { TokenKind::DOUBLE_ASTERISK, "rexp" },
+        });
 
-        const std::unordered_set<TokenKind> equalityOperators = {
+        constexpr std::array equalityOperators = {
             TokenKind::DOUBLE_EQUAL,
             TokenKind::TRIPLE_EQUAL,
             TokenKind::EXCLAMATION_EQUAL,
             TokenKind::EXCLAMATION_DOUBLE_EQUAL,
         };
 
-        const std::unordered_map<TokenKind, BinaryExpressionKind> equalityExpressionKinds = {
+        constexpr auto equalityExpressionKinds = std::to_array<std::pair<TokenKind, BinaryExpressionKind>>({
             { TokenKind::DOUBLE_EQUAL, BinaryExpressionKind::EQUAL },
             { TokenKind::TRIPLE_EQUAL, BinaryExpressionKind::REFERENCE_EQUAL },
             { TokenKind::EXCLAMATION_EQUAL, BinaryExpressionKind::NOT_EQUAL },
             { TokenKind::EXCLAMATION_DOUBLE_EQUAL, BinaryExpressionKind::REFERENCE_NOT_EQUAL },
-        };
+        });
 
-        const std::unordered_set<TokenKind> relationalOperators = {
+        constexpr std::array relationalOperators = {
             TokenKind::LEFT_ANGLE, TokenKind::LEFT_ANGLE_EQUAL, TokenKind::RIGHT_ANGLE, TokenKind::RIGHT_ANGLE_EQUAL, TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE,
         };
 
-        const std::unordered_map<TokenKind, BinaryExpressionKind> relationalExpressionKinds = {
+        constexpr auto relationalExpressionKinds = std::to_array<std::pair<TokenKind, BinaryExpressionKind>>({
             { TokenKind::LEFT_ANGLE, BinaryExpressionKind::LESS_THAN },
             { TokenKind::LEFT_ANGLE_EQUAL, BinaryExpressionKind::LESS_THAN_OR_EQUAL },
             { TokenKind::RIGHT_ANGLE, BinaryExpressionKind::GREATER_THAN },
             { TokenKind::RIGHT_ANGLE_EQUAL, BinaryExpressionKind::GREATER_THAN_OR_EQUAL },
             { TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE, BinaryExpressionKind::COMPARISON },
-        };
+        });
 
-        const std::unordered_set<TokenKind> expressionStarters = {
+        constexpr std::array expressionStarters = {
             TokenKind::IDENTIFIER,  TokenKind::NUMBER,    TokenKind::STRING,      TokenKind::TRUE_LITERAL,     TokenKind::FALSE_LITERAL, TokenKind::THIS,        TokenKind::SUPER,
             TokenKind::NONE,        TokenKind::CALLEE,    TokenKind::INT_TYPE,    TokenKind::LONG_TYPE,        TokenKind::FLOAT_TYPE,    TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE,
             TokenKind::STRING_TYPE, TokenKind::LIST_TYPE, TokenKind::DICT_TYPE,   TokenKind::LEFT_PARENTHESIS, TokenKind::LEFT_BRACKET,  TokenKind::LEFT_BRACE,  TokenKind::PLUS,
             TokenKind::MINUS,       TokenKind::TILDE,     TokenKind::EXCLAMATION, TokenKind::SELECTOR_PREFIX,
         };
 
-        const std::unordered_set<TokenKind> shiftOperators = {
+        constexpr std::array shiftOperators = {
             TokenKind::DOUBLE_LEFT_ANGLE,
             TokenKind::DOUBLE_RIGHT_ANGLE,
             TokenKind::TRIPLE_RIGHT_ANGLE,
         };
 
-        const std::unordered_map<TokenKind, BinaryExpressionKind> shiftExpressionKinds = {
+        constexpr auto shiftExpressionKinds = std::to_array<std::pair<TokenKind, BinaryExpressionKind>>({
             { TokenKind::DOUBLE_LEFT_ANGLE, BinaryExpressionKind::SHIFT_LEFT },
             { TokenKind::DOUBLE_RIGHT_ANGLE, BinaryExpressionKind::SHIFT_RIGHT },
             { TokenKind::TRIPLE_RIGHT_ANGLE, BinaryExpressionKind::SHIFT_RIGHT_UNSIGNED },
-        };
+        });
 
-        const std::unordered_set<TokenKind> additiveOperators = {
+        constexpr std::array additiveOperators = {
             TokenKind::PLUS,
             TokenKind::MINUS,
         };
 
-        const std::unordered_map<TokenKind, BinaryExpressionKind> additiveExpressionKinds = {
+        constexpr auto additiveExpressionKinds = std::to_array<std::pair<TokenKind, BinaryExpressionKind>>({
             { TokenKind::PLUS, BinaryExpressionKind::ADDITION },
             { TokenKind::MINUS, BinaryExpressionKind::SUBTRACTION },
-        };
+        });
 
-        const std::unordered_set<TokenKind> multiplicativeOperators = {
+        constexpr std::array multiplicativeOperators = {
             TokenKind::ASTERISK,
             TokenKind::SLASH,
             TokenKind::DOUBLE_SLASH,
             TokenKind::PERCENT,
         };
 
-        const std::unordered_map<TokenKind, BinaryExpressionKind> multiplicativeExpressionKinds = {
+        constexpr auto multiplicativeExpressionKinds = std::to_array<std::pair<TokenKind, BinaryExpressionKind>>({
             { TokenKind::ASTERISK, BinaryExpressionKind::MULTIPLICATION },
             { TokenKind::SLASH, BinaryExpressionKind::DIVISION },
             { TokenKind::DOUBLE_SLASH, BinaryExpressionKind::INTEGER_DIVISION },
             { TokenKind::PERCENT, BinaryExpressionKind::MODULO },
-        };
+        });
 
-        const std::unordered_set<TokenKind> unaryOperators = {
+        constexpr std::array unaryOperators = {
             TokenKind::PLUS,
             TokenKind::MINUS,
             TokenKind::TILDE,
             TokenKind::EXCLAMATION,
         };
 
-        const std::unordered_map<TokenKind, UnaryExpressionKind> unaryExpressionKinds = {
+        constexpr auto unaryExpressionKinds = std::to_array<std::pair<TokenKind, UnaryExpressionKind>>({
             { TokenKind::PLUS, UnaryExpressionKind::UNARY_PLUS },
             { TokenKind::MINUS, UnaryExpressionKind::UNARY_MINUS },
             { TokenKind::TILDE, UnaryExpressionKind::BITWISE_NOT },
             { TokenKind::EXCLAMATION, UnaryExpressionKind::LOGICAL_NOT },
-        };
+        });
 
-        const std::unordered_set<TokenKind> postfixOperators = {
+        constexpr std::array postfixOperators = {
             TokenKind::DOT,
             TokenKind::QUESTION_DOT,
             TokenKind::LEFT_PARENTHESIS,
             TokenKind::LEFT_BRACKET,
         };
 
-        const std::unordered_set<TokenKind> literalStarters = {
+        constexpr std::array literalStarters = {
             TokenKind::NUMBER, TokenKind::STRING, TokenKind::TRUE_LITERAL, TokenKind::FALSE_LITERAL, TokenKind::LEFT_BRACKET, TokenKind::LEFT_BRACE, TokenKind::SELECTOR_PREFIX,
         };
 
-        const std::unordered_set<TokenKind> keywordExpressionStarters = {
+        constexpr std::array keywordExpressionStarters = {
             TokenKind::INT_TYPE,  TokenKind::LONG_TYPE, TokenKind::FLOAT_TYPE, TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE, TokenKind::STRING_TYPE,
             TokenKind::LIST_TYPE, TokenKind::DICT_TYPE, TokenKind::THIS,       TokenKind::SUPER,       TokenKind::NONE,      TokenKind::CALLEE,
         };
 
-        const std::unordered_map<TokenKind, ExpressionKeyword> expressionKeywordMap = {
-            { TokenKind::INT_TYPE, ExpressionKeyword::INT },       { TokenKind::LONG_TYPE, ExpressionKeyword::LONG },    { TokenKind::FLOAT_TYPE, ExpressionKeyword::FLOAT },
-            { TokenKind::DOUBLE_TYPE, ExpressionKeyword::DOUBLE }, { TokenKind::BOOL_TYPE, ExpressionKeyword::BOOLEAN }, { TokenKind::STRING_TYPE, ExpressionKeyword::STRING },
-            { TokenKind::LIST_TYPE, ExpressionKeyword::LIST },     { TokenKind::DICT_TYPE, ExpressionKeyword::DICT },    { TokenKind::THIS, ExpressionKeyword::THIS },
-            { TokenKind::SUPER, ExpressionKeyword::SUPER },        { TokenKind::NONE, ExpressionKeyword::NONE },         { TokenKind::CALLEE, ExpressionKeyword::CALLEE },
-        };
+        constexpr auto expressionKeywordMap = std::to_array<std::pair<TokenKind, ExpressionKeyword>>({
+            { TokenKind::INT_TYPE, ExpressionKeyword::INT },
+            { TokenKind::LONG_TYPE, ExpressionKeyword::LONG },
+            { TokenKind::FLOAT_TYPE, ExpressionKeyword::FLOAT },
+            { TokenKind::DOUBLE_TYPE, ExpressionKeyword::DOUBLE },
+            { TokenKind::BOOL_TYPE, ExpressionKeyword::BOOLEAN },
+            { TokenKind::STRING_TYPE, ExpressionKeyword::STRING },
+            { TokenKind::LIST_TYPE, ExpressionKeyword::LIST },
+            { TokenKind::DICT_TYPE, ExpressionKeyword::DICT },
+            { TokenKind::THIS, ExpressionKeyword::THIS },
+            { TokenKind::SUPER, ExpressionKeyword::SUPER },
+            { TokenKind::NONE, ExpressionKeyword::NONE },
+            { TokenKind::CALLEE, ExpressionKeyword::CALLEE },
+        });
 
-        const std::unordered_set<TokenKind> assignmentOperators = {
+        constexpr std::array assignmentOperators = {
             TokenKind::EQUAL,
             TokenKind::DOUBLE_QUESTION_EQUAL,
             TokenKind::PLUS_EQUAL,
@@ -213,7 +239,7 @@ namespace vnlc {
             TokenKind::TRIPLE_RIGHT_ANGLE_EQUAL,
         };
 
-        const std::unordered_map<TokenKind, AssignmentKind> assignmentOperatorMap = {
+        constexpr auto assignmentOperatorMap = std::to_array<std::pair<TokenKind, AssignmentKind>>({
             { TokenKind::EQUAL, AssignmentKind::ASSIGNMENT },
             { TokenKind::DOUBLE_QUESTION_EQUAL, AssignmentKind::NULLISH_COALESCING_ASSIGNMENT },
             { TokenKind::PLUS_EQUAL, AssignmentKind::ADDITION_ASSIGNMENT },
@@ -229,14 +255,18 @@ namespace vnlc {
             { TokenKind::DOUBLE_LEFT_ANGLE_EQUAL, AssignmentKind::SHIFT_LEFT_ASSIGNMENT },
             { TokenKind::DOUBLE_RIGHT_ANGLE_EQUAL, AssignmentKind::SHIFT_RIGHT_ASSIGNMENT },
             { TokenKind::TRIPLE_RIGHT_ANGLE_EQUAL, AssignmentKind::SHIFT_RIGHT_UNSIGNED_ASSIGNMENT },
-        };
+        });
 
-        const std::unordered_map<std::string_view, SelectorKind> selectorKindMap = {
-            { "@p", SelectorKind::NEAREST_PLAYER }, { "@r", SelectorKind::RANDOM_PLAYER },    { "@a", SelectorKind::ALL_PLAYERS },
-            { "@e", SelectorKind::ALL_ENTITIES },   { "@s", SelectorKind::CURRENT_EXECUTOR }, { "@n", SelectorKind::NEAREST_ENTITY },
-        };
+        constexpr auto selectorKindMap = std::to_array<std::pair<std::string_view, SelectorKind>>({
+            { "@p", SelectorKind::NEAREST_PLAYER },
+            { "@r", SelectorKind::RANDOM_PLAYER },
+            { "@a", SelectorKind::ALL_PLAYERS },
+            { "@e", SelectorKind::ALL_ENTITIES },
+            { "@s", SelectorKind::CURRENT_EXECUTOR },
+            { "@n", SelectorKind::NEAREST_ENTITY },
+        });
 
-        const std::unordered_set<TokenKind> controlFlowStarters = {
+        constexpr std::array controlFlowStarters = {
             TokenKind::IF, TokenKind::SWITCH, TokenKind::LABEL, TokenKind::WHILE, TokenKind::FOR, TokenKind::RETURN, TokenKind::BREAK, TokenKind::CONTINUE, TokenKind::RELOAD,
         };
 
@@ -318,8 +348,8 @@ namespace vnlc {
         return hasNextToken() && TokenKindUtil::isGeneralizedIdentifier(peek().getKind());
     }
 
-    bool Parser::checkAny(const std::unordered_set<TokenKind>& expectedKinds) const noexcept {
-        return hasNextToken() && expectedKinds.contains(peek().getKind());
+    bool Parser::checkAny(std::span<const TokenKind> expectedKinds) const noexcept {
+        return hasNextToken() && std::ranges::contains(expectedKinds, peek().getKind());
     }
 
     bool Parser::stmtEnd() const noexcept {
@@ -335,7 +365,7 @@ namespace vnlc {
         return false;
     }
 
-    bool Parser::matchAny(const std::unordered_set<TokenKind>& expectedKinds) noexcept {
+    bool Parser::matchAny(std::span<const TokenKind> expectedKinds) noexcept {
         if (checkAny(expectedKinds)) {
             advance();
             return true;
@@ -595,17 +625,11 @@ namespace vnlc {
     }
 
     PrimitiveTypeParsingResult Parser::parsePrimitiveType() {
-        static const std::unordered_map<TokenKind, PrimitiveTypeKind> primitiveTypeKindMap = {
-            { TokenKind::INT_TYPE, PrimitiveTypeKind::INT },       { TokenKind::LONG_TYPE, PrimitiveTypeKind::LONG },    { TokenKind::FLOAT_TYPE, PrimitiveTypeKind::FLOAT },
-            { TokenKind::DOUBLE_TYPE, PrimitiveTypeKind::DOUBLE }, { TokenKind::BOOL_TYPE, PrimitiveTypeKind::BOOLEAN }, { TokenKind::STRING_TYPE, PrimitiveTypeKind::STRING },
-            { TokenKind::LIST_TYPE, PrimitiveTypeKind::LIST },     { TokenKind::DICT_TYPE, PrimitiveTypeKind::DICT },
-        };
-
         if (!checkAny(primitiveTypes)) {
             throw SyntaxError("Expected primitive type", locate());
         }
 
-        PrimitiveTypeKind kind = primitiveTypeKindMap.at(peek().getKind());
+        PrimitiveTypeKind kind = std::ranges::find(primitiveTypeKindMap, peek().getKind(), &std::pair<TokenKind, PrimitiveTypeKind>::first)->second;
         advance();
 
         return { .typeKind = kind };
@@ -2734,7 +2758,7 @@ namespace vnlc {
         }
 
         SourceLocation firstLoc = locate();
-        std::string nameValue = std::string(unaryOverloadNames.at(peek().getKind()));
+        std::string nameValue = std::string(std::ranges::find(unaryOverloadNames, peek().getKind(), &std::pair<TokenKind, std::string_view>::first)->second);
         advance();
         SourceLocation lastLoc = locate();
 
@@ -2754,7 +2778,7 @@ namespace vnlc {
             }
 
             SourceLocation firstLoc = locate();
-            std::string nameValue = std::string(binaryOverloadNames.at(peek().getKind()));
+            std::string nameValue = std::string(std::ranges::find(binaryOverloadNames, peek().getKind(), &std::pair<TokenKind, std::string_view>::first)->second);
             advance();
             SourceLocation lastLoc = locate();
 
@@ -2771,7 +2795,7 @@ namespace vnlc {
         }
 
         SourceLocation firstLoc = locate();
-        std::string nameValue = std::string(reversedBinaryOverloadNames.at(peek().getKind()));
+        std::string nameValue = std::string(std::ranges::find(reversedBinaryOverloadNames, peek().getKind(), &std::pair<TokenKind, std::string_view>::first)->second);
         advance();
         SourceLocation lastLoc = locate();
 
@@ -2975,7 +2999,7 @@ namespace vnlc {
         auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(equalityOperators)) {
-            BinaryExpressionKind operatorKind = equalityExpressionKinds.at(peek().getKind());
+            BinaryExpressionKind operatorKind = std::ranges::find(equalityExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
             auto rightResult = parseInstanceofExpression();
             auto rightExpr = std::move(rightResult.expression);
@@ -3015,7 +3039,7 @@ namespace vnlc {
         auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(relationalOperators)) {
-            BinaryExpressionKind operatorKind = relationalExpressionKinds.at(peek().getKind());
+            BinaryExpressionKind operatorKind = std::ranges::find(relationalExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
             auto rightResult = parseRangeExpression();
             auto rightExpr = std::move(rightResult.expression);
@@ -3128,7 +3152,7 @@ namespace vnlc {
         auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(shiftOperators)) {
-            BinaryExpressionKind operatorKind = shiftExpressionKinds.at(peek().getKind());
+            BinaryExpressionKind operatorKind = std::ranges::find(shiftExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
             auto rightResult = parseAdditiveExpression();
             auto rightExpr = std::move(rightResult.expression);
@@ -3148,7 +3172,7 @@ namespace vnlc {
         auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(additiveOperators)) {
-            BinaryExpressionKind operatorKind = additiveExpressionKinds.at(peek().getKind());
+            BinaryExpressionKind operatorKind = std::ranges::find(additiveExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
             auto rightResult = parseMultiplicativeExpression();
             auto rightExpr = std::move(rightResult.expression);
@@ -3168,7 +3192,7 @@ namespace vnlc {
         auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(multiplicativeOperators)) {
-            BinaryExpressionKind operatorKind = multiplicativeExpressionKinds.at(peek().getKind());
+            BinaryExpressionKind operatorKind = std::ranges::find(multiplicativeExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
             auto rightResult = parseUnaryExpression();
             auto rightExpr = std::move(rightResult.expression);
@@ -3185,7 +3209,7 @@ namespace vnlc {
         SourceLocation firstLoc = locate();
 
         if (checkAny(unaryOperators)) {
-            UnaryExpressionKind operatorKind = unaryExpressionKinds.at(peek().getKind());
+            UnaryExpressionKind operatorKind = std::ranges::find(unaryExpressionKinds, peek().getKind(), &std::pair<TokenKind, UnaryExpressionKind>::first)->second;
             advance();
             auto operandResult = parseExponentialExpression();
             auto operand = std::move(operandResult.expression);
@@ -3295,7 +3319,7 @@ namespace vnlc {
         }
 
         if (checkAny(keywordExpressionStarters)) {
-            auto keyword = expressionKeywordMap.at(peek().getKind());
+            auto keyword = std::ranges::find(expressionKeywordMap, peek().getKind(), &std::pair<TokenKind, ExpressionKeyword>::first)->second;
             advance();
 
             SourceLocation lastLoc = locate();
@@ -3613,7 +3637,7 @@ namespace vnlc {
         if (!check(TokenKind::SELECTOR_PREFIX)) {
             throw SyntaxError("Expected selector prefix", locate());
         }
-        auto kind = selectorKindMap.at(peek().getValue());
+        auto kind = std::ranges::find(selectorKindMap, peek().getValue(), &std::pair<std::string_view, SelectorKind>::first)->second;
         advance();
 
         if (match(TokenKind::LEFT_BRACKET)) {
@@ -3724,7 +3748,7 @@ namespace vnlc {
             auto result = parseExpression();
 
             if (checkAny(assignmentOperators)) {
-                auto kind = assignmentOperatorMap.at(peek().getKind());
+                auto kind = std::ranges::find(assignmentOperatorMap, peek().getKind(), &std::pair<TokenKind, AssignmentKind>::first)->second;
                 if (checkAny(rightAnglesWithEqual) && consumedRightAngles == peek().getValue().size() - 1) kind = AssignmentKind::ASSIGNMENT;
                 advance();
 

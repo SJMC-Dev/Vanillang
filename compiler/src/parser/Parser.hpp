@@ -9,7 +9,7 @@
 #include "token/Token.hpp"
 #include <functional>
 #include <memory>
-#include <unordered_set>
+#include <span>
 #include <vector>
 
 namespace vnlc {
@@ -46,12 +46,12 @@ namespace vnlc {
 
         [[nodiscard]] bool check(TokenKind expectedKind) const noexcept;
         [[nodiscard]] bool checkGeneralizedIdentifier() const noexcept;
-        [[nodiscard]] bool checkAny(const std::unordered_set<TokenKind>& expectedKinds) const noexcept;
+        [[nodiscard]] bool checkAny(std::span<const TokenKind> expectedKinds) const noexcept;
         [[nodiscard]] bool endsWithNewlineOrEof() const noexcept;
         [[nodiscard]] bool stmtEnd() const noexcept;
 
         bool match(TokenKind expectedKind) noexcept;
-        bool matchAny(const std::unordered_set<TokenKind>& expectedKinds) noexcept;
+        bool matchAny(std::span<const TokenKind> expectedKinds) noexcept;
         bool consumeRightAngle() noexcept;
         bool consumeEqual() noexcept;
 

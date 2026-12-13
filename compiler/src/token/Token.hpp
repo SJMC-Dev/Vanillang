@@ -2,8 +2,9 @@
 
 #include "common/SourceLocation.hpp"
 #include <cstdint>
+#include <span>
 #include <string_view>
-#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace vnlc {
@@ -172,7 +173,7 @@ namespace vnlc {
     };
 
     namespace TokenKindUtil {
-        extern const std::unordered_map<std::string_view, TokenKind> keywords;
+        extern const std::span<const std::pair<std::string_view, TokenKind>> keywords;
 
         [[nodiscard]] std::string_view toString(TokenKind kind) noexcept;
         [[nodiscard]] bool isKeyword(TokenKind kind) noexcept;
