@@ -48,7 +48,7 @@
 #include "ast/typeannotation/VoidTypeAnnotationNode.hpp"
 #include "fmt/format.h"
 #include "inheritance/ClassInheritanceNode.hpp"
-#include "semantic/ExpressionAnalysisResult.hpp"
+#include "sema/ExpressionAnalysisResult.hpp"
 #include "symbol/FunctionSymbol.hpp"
 #include "symbol/RegularSymbol.hpp"
 #include "symbol/RegularSymbolAccessModifier.hpp"
@@ -482,11 +482,11 @@ namespace vnlc {
                 RegularSymbol symbol(
                     RegularSymbolKind::TYPE_ALIAS,
                     static_cast<RegularSymbolAccessModifier>(typeAliasDecl->getAccessModifier()),
-                    typeAliasDecl->getAliasName().getIdentifierString(),
+                    typeAliasDecl->getName().getIdentifierString(),
                     typeAliasDecl
                 );
                 if (!context.currentScope().declare(std::move(symbol))) {
-                    context.reportError(*typeAliasDecl, fmt::format("Redeclaration of symbol '{}'", typeAliasDecl->getAliasName().getIdentifierString()));
+                    context.reportError(*typeAliasDecl, fmt::format("Redeclaration of symbol '{}'", typeAliasDecl->getName().getIdentifierString()));
                 }
             }
         }
@@ -562,7 +562,7 @@ namespace vnlc {
             }
         }
 
-        for (const auto& genericParamName : classNode.getGenericParameterNames()) {
+        for (const auto& genericParamName : classNode.getGenericParameters()) {
             RegularSymbol genericParamSymbol(RegularSymbolKind::GENERIC_PARAMETER, RegularSymbolAccessModifier::PUBLIC, genericParamName->getIdentifierString(), &classNode);
             if (!context.currentScope().declare(std::move(genericParamSymbol))) {
                 context.reportError(classNode, fmt::format("Redeclaration of generic parameter '{}'", genericParamName->getIdentifierString()));
@@ -587,7 +587,7 @@ namespace vnlc {
     void SemanticAnalyzer::collectLocalRegularSymbolsInInterface(const InterfaceDeclarationNode& interfaceNode) {
         context.pushScope(std::make_unique<Scope>(ScopeKind::INTERFACE, &context.currentScope(), &interfaceNode));
 
-        for (const auto& genericParamName : interfaceNode.getGenericParameterNames()) {
+        for (const auto& genericParamName : interfaceNode.getGenericParameters()) {
             RegularSymbol genericParamSymbol(RegularSymbolKind::GENERIC_PARAMETER, RegularSymbolAccessModifier::PUBLIC, genericParamName->getIdentifierString(), &interfaceNode);
             if (!context.currentScope().declare(std::move(genericParamSymbol))) {
                 context.reportError(interfaceNode, fmt::format("Redeclaration of generic parameter '{}'", genericParamName->getIdentifierString()));
@@ -608,21 +608,21 @@ namespace vnlc {
     void SemanticAnalyzer::collectLocalRegularSymbolsInEnum(const EnumDeclarationNode& enumNode) {
         context.pushScope(std::make_unique<Scope>(ScopeKind::ENUM, &context.currentScope(), &enumNode));
 
-        for (const auto& member : enumNode.getMemberDeclarations()) {
+        for (const auto& member : enumNode.getMembers()) {
             RegularSymbol memberSymbol(RegularSymbolKind::ENUM_MEMBER, RegularSymbolAccessModifier::PUBLIC, member->getName().getIdentifierString(), member.get());
             if (!context.currentScope().declare(std::move(memberSymbol))) {
                 context.reportError(*member, fmt::format("Redeclaration of enum member '{}'", member->getName().getIdentifierString()));
             }
         }
 
-        for (const auto& genericParamName : enumNode.getGenericParameterNames()) {
+        for (const auto& genericParamName : enumNode.getGenericParameters()) {
             RegularSymbol genericParamSymbol(RegularSymbolKind::GENERIC_PARAMETER, RegularSymbolAccessModifier::PUBLIC, genericParamName->getIdentifierString(), &enumNode);
             if (!context.currentScope().declare(std::move(genericParamSymbol))) {
                 context.reportError(enumNode, fmt::format("Redeclaration of generic parameter '{}'", genericParamName->getIdentifierString()));
             }
         }
 
-        for (const auto& member : enumNode.getMemberDeclarations()) {
+        for (const auto& member : enumNode.getMembers()) {
             collectLocalRegularSymbolsInEnumMember(*member);
         }
 
@@ -645,7 +645,7 @@ namespace vnlc {
     void SemanticAnalyzer::collectLocalRegularSymbolsInTypeAlias(const TypeAliasDeclarationNode& typeAliasNode) {
         context.pushScope(std::make_unique<Scope>(ScopeKind::TYPE_ALIAS, &context.currentScope(), &typeAliasNode));
 
-        for (const auto& genericParamName : typeAliasNode.getGenericParameterNames()) {
+        for (const auto& genericParamName : typeAliasNode.getGenericParameters()) {
             RegularSymbol genericParamSymbol(RegularSymbolKind::GENERIC_PARAMETER, RegularSymbolAccessModifier::PUBLIC, genericParamName->getIdentifierString(), &typeAliasNode);
             if (!context.currentScope().declare(std::move(genericParamSymbol))) {
                 context.reportError(typeAliasNode, fmt::format("Redeclaration of generic parameter '{}'", genericParamName->getIdentifierString()));
@@ -694,16 +694,16 @@ namespace vnlc {
 
             if (symbol.getOrigin() == RegularSymbolOrigin::LOCAL) {
                 if (const auto* classDeclaration = dynamic_cast<const ClassDeclarationNode*>(symbol.getLocalNode())) {
-                    return classDeclaration->getGenericParameterNames().size();
+                    return classDeclaration->getGenericParameters().size();
                 }
                 if (const auto* interfaceDeclaration = dynamic_cast<const InterfaceDeclarationNode*>(symbol.getLocalNode())) {
-                    return interfaceDeclaration->getGenericParameterNames().size();
+                    return interfaceDeclaration->getGenericParameters().size();
                 }
                 if (const auto* enumDeclaration = dynamic_cast<const EnumDeclarationNode*>(symbol.getLocalNode())) {
-                    return enumDeclaration->getGenericParameterNames().size();
+                    return enumDeclaration->getGenericParameters().size();
                 }
                 if (const auto* typeAliasDeclaration = dynamic_cast<const TypeAliasDeclarationNode*>(symbol.getLocalNode())) {
-                    return typeAliasDeclaration->getGenericParameterNames().size();
+                    return typeAliasDeclaration->getGenericParameters().size();
                 }
             } else if (symbol.getOrigin() == RegularSymbolOrigin::IMPORTED) {
                 if (const auto* importedClass = dynamic_cast<const ImportedClass*>(symbol.getImportedNode())) {
@@ -800,7 +800,7 @@ namespace vnlc {
                         } else if (const auto* enumMemberDecl = dynamic_cast<const EnumMemberDeclarationNode*>(node)) {
                             identifiers.emplace(enumMemberDecl->getName().getIdentifierString());
                         } else if (const auto* typeAliasDecl = dynamic_cast<const TypeAliasDeclarationNode*>(node)) {
-                            identifiers.emplace(typeAliasDecl->getAliasName().getIdentifierString());
+                            identifiers.emplace(typeAliasDecl->getName().getIdentifierString());
                         }
 
                         localScope = localScope->findParent();
@@ -964,9 +964,9 @@ namespace vnlc {
                     }
 
                     TypeSubstitutionMap aliasSubstitutions;
-                    const auto& genericParameterNames = typeAliasDeclaration->getGenericParameterNames();
-                    for (std::size_t index = 0; index < genericParameterNames.size(); ++index) {
-                        aliasSubstitutions.emplace(std::string(genericParameterNames[index]->getIdentifierString()), genericArgumentTypes[index]);
+                    const auto& genericParameters = typeAliasDeclaration->getGenericParameters();
+                    for (std::size_t index = 0; index < genericParameters.size(); ++index) {
+                        aliasSubstitutions.emplace(std::string(genericParameters[index]->getIdentifierString()), genericArgumentTypes[index]);
                     }
 
                     return checkType(typeAliasDeclaration->getOriginalType(), aliasSubstitutions, visited);
@@ -977,9 +977,9 @@ namespace vnlc {
                     }
 
                     TypeSubstitutionMap aliasSubstitutions;
-                    const auto& genericParameterNames = importedTypeAlias->getGenericParameters();
-                    for (std::size_t index = 0; index < genericParameterNames.size(); ++index) {
-                        aliasSubstitutions.emplace(std::string(genericParameterNames[index]), genericArgumentTypes[index]);
+                    const auto& genericParameters = importedTypeAlias->getGenericParameters();
+                    for (std::size_t index = 0; index < genericParameters.size(); ++index) {
+                        aliasSubstitutions.emplace(std::string(genericParameters[index]), genericArgumentTypes[index]);
                     }
 
                     std::string originalName = substituteImportedTypeParameters(importedTypeAlias->getOriginalType(), aliasSubstitutions);
@@ -1227,7 +1227,7 @@ namespace vnlc {
             return;
         }
 
-        for (const auto& member : enumNode.getMemberDeclarations()) {
+        for (const auto& member : enumNode.getMembers()) {
             resolveTypeAnnotationsInEnumMember(*member);
         }
 
@@ -1414,7 +1414,7 @@ namespace vnlc {
 
             if (const auto* enumDecl = dynamic_cast<const EnumDeclarationNode*>(topIdentifierDecl.get())) {
                 const EnumInheritanceNode& enumNode = context.getOrCreateLocalInheritanceNode(*enumDecl);
-                for (const auto& memberDecl : enumDecl->getMemberDeclarations()) {
+                for (const auto& memberDecl : enumDecl->getMembers()) {
                     context.getOrCreateLocalInheritanceNode(*memberDecl).setParent(&enumNode);
                 }
                 continue;
@@ -1488,7 +1488,7 @@ namespace vnlc {
         }
     }
 
-    MetadataInfo SemanticAnalyzer::checkMetadata(const std::vector<DeclarationItem::MetadataTerm>& metadataTerms, const DeclarationNode& declNode) {
+    MetadataInfo SemanticAnalyzer::checkMetadata(const DeclarationInfo::MetadataItems& metadataTerms, const DeclarationNode& declNode) {
         bool noWarnings = false;
         bool deprecated = false;
 
@@ -1612,8 +1612,8 @@ namespace vnlc {
             bindings.push_back({ .name = name, .path = std::move(path) });
         };
 
-        std::function<void(const ImportDeclarationItem&, const ImportedItem*, std::vector<std::string>)> checkItem;
-        checkItem = [&](const ImportDeclarationItem& item, const ImportedItem* parent, std::vector<std::string> path) {
+        std::function<void(const ImportDeclarationInfo&, const ImportedItem*, std::vector<std::string>)> checkItem;
+        checkItem = [&](const ImportDeclarationInfo& item, const ImportedItem* parent, std::vector<std::string> path) {
             const AstNode& location = item.namePrefix.empty() ? static_cast<const AstNode&>(importDecl) : *item.namePrefix.back();
             const ImportedItem* target = parent;
             if (!item.self) {
@@ -1756,22 +1756,22 @@ namespace vnlc {
     void SemanticAnalyzer::checkValueDeclaration(const ValueDeclarationNode& varDecl) {
         auto kind = varDecl.getKind();
 
-        if (varDecl.getContext() == ValueDeclarationKind::Context::TOP_LEVEL) {
-            if (varDecl.getKind() != ValueDeclarationKind::Kind::LET) {
+        if (varDecl.getContext() == DeclarationInfo::Context::TOP_LEVEL) {
+            if (varDecl.getKind() != DeclarationInfo::ValueKind::LET) {
                 context.reportError(varDecl, "Top-level value declaration must be a variable");
             }
         }
 
         const bool hasTypeAnnotation = varDecl.getType() != nullptr;
         const bool hasInitializer = varDecl.getInitializer() != nullptr;
-        const bool requiresInitializer = kind == ValueDeclarationKind::Kind::LET || kind == ValueDeclarationKind::Kind::STATIC_PROPERTY;
+        const bool requiresInitializer = kind == DeclarationInfo::ValueKind::LET || kind == DeclarationInfo::ValueKind::STATIC_PROPERTY;
 
         if (requiresInitializer && !hasInitializer) {
-            context.reportError(varDecl, kind == ValueDeclarationKind::Kind::STATIC_PROPERTY ? "Static properties must be initialized" : "Variables must be initialized");
+            context.reportError(varDecl, kind == DeclarationInfo::ValueKind::STATIC_PROPERTY ? "Static properties must be initialized" : "Variables must be initialized");
         } else if (!requiresInitializer && hasInitializer) {
             context.reportError(
                 varDecl,
-                kind == ValueDeclarationKind::Kind::INSTANCE_PROPERTY ? "Instance properties cannot have initializers" : "Value declarations of this kind cannot have initializers"
+                kind == DeclarationInfo::ValueKind::INSTANCE_PROPERTY ? "Instance properties cannot have initializers" : "Value declarations of this kind cannot have initializers"
             );
         }
 
@@ -1806,18 +1806,18 @@ namespace vnlc {
             checkValueDeclaration(*param);
         }
 
-        if (funcDecl.getContext() == FunctionDeclarationKind::Context::INTERFACE) {
+        if (funcDecl.getContext() == DeclarationInfo::Context::INTERFACE) {
             if (body) {
                 context.reportError(funcDecl, "Interface methods cannot have a body");
             }
         } else {
-            if (funcDecl.getImplementation() == FunctionDeclarationKind::Implementation::NATIVE) {
+            if (funcDecl.getImplementation() == DeclarationInfo::FunctionImplementation::NATIVE) {
                 if (body) {
                     context.reportError(funcDecl, "Native functions cannot have a body");
                 }
             }
 
-            if (funcDecl.getImplementation() == FunctionDeclarationKind::Implementation::REGULAR) {
+            if (funcDecl.getImplementation() == DeclarationInfo::FunctionImplementation::REGULAR) {
                 if (body) {
                     checkStatement(*funcDecl.getBody());
                 } else {
@@ -2029,7 +2029,7 @@ namespace vnlc {
             return;
         }
 
-        for (const auto& member : enumDecl.getMemberDeclarations()) {
+        for (const auto& member : enumDecl.getMembers()) {
             if (!context.pushExistingScope(member.get())) {
                 continue;
             }

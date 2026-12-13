@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ast/MetadataInfo.hpp"
 #include "ast/declaration/ClassDeclarationNode.hpp"
 #include "ast/declaration/ConstructorDeclarationNode.hpp"
 #include "ast/declaration/DeclarationNode.hpp"
@@ -43,10 +44,9 @@
 #include "ast/statement/VariableDeclarationStatementNode.hpp"
 #include "ast/statement/WhileStatementNode.hpp"
 #include "ast/typeannotation/TypeAnnotationNode.hpp"
-#include "config/Config.hpp"
-#include "metadata/MetadataInfo.hpp"
-#include "semantic/SemanticContext.hpp"
-#include "semantic/SemanticResult.hpp"
+#include "common/Config.hpp"
+#include "sema/SemanticContext.hpp"
+#include "sema/SemanticResult.hpp"
 #include "symbol/RegularSymbolKind.hpp"
 #include "vni/import/ImportedItem.hpp"
 #include "vni/import/ImportedModule.hpp"
@@ -103,7 +103,7 @@ namespace vnlc {
 
         void buildInheritanceGraph(const ModuleNode& localModule, const std::vector<const ImportedModule*>& importedModules);
 
-        MetadataInfo checkMetadata(const std::vector<DeclarationItem::MetadataTerm>& metadataTerms, const DeclarationNode& declNode);
+        MetadataInfo checkMetadata(const DeclarationInfo::MetadataItems& metadataTerms, const DeclarationNode& declNode);
         void checkModule(const ModuleNode& moduleNode, const Config& config);
         void checkImport(const ImportDeclarationNode& importDecl, const Config& config);
         void checkValueDeclaration(const ValueDeclarationNode& varDecl);
