@@ -10,5 +10,7 @@ namespace vnlc {
 
         Session session(std::move(config), std::move(payload));
         session.run();
+
+        ASSERT_NO_THROW();
     }
 } // namespace vnlc
