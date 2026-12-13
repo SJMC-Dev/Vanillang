@@ -9,19 +9,54 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(googletest)
 
-# add_executable(vnlctest_dump_tokens)
-# add_executable(vnlctest_dump_asts)
-# target_compile_definitions(
-# vnlctest_dump_tokens
-# PRIVATE
-# VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vnlctest"
-# )
+add_executable(
+    vnlctest_dump_tokens
+    TestDumpTokens.cpp
+)
 
-# target_compile_definitions(
-# vnlctest_dump_asts
-# PRIVATE
-# VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vnlctest"
-# )
-# include(GoogleTest)
-# gtest_discover_tests(vnlctest_dump_tokens)
-# gtest_discover_tests(vnlctest_dump_asts)
+add_executable(
+    vnlctest_dump_asts
+    TestDumpAsts.cpp
+)
+
+target_include_directories(
+    vnlctest_dump_tokens
+    PRIVATE
+    $<TARGET_PROPERTY:vnlc,SOURCE_DIR>
+)
+
+target_include_directories(
+    vnlctest_dump_asts
+    PRIVATE
+    $<TARGET_PROPERTY:vnlc,SOURCE_DIR>
+)
+
+target_link_libraries(
+    vnlctest_dump_tokens
+    PRIVATE
+    vnlc
+    GTest::gtest_main
+)
+
+target_link_libraries(
+    vnlctest_dump_asts
+    PRIVATE
+    vnlc
+    GTest::gtest_main
+)
+
+target_compile_definitions(
+    vnlctest_dump_tokens
+    PRIVATE
+    VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+
+target_compile_definitions(
+    vnlctest_dump_asts
+    PRIVATE
+    VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+
+include(GoogleTest)
+gtest_discover_tests(vnlctest_dump_tokens)
+gtest_discover_tests(vnlctest_dump_asts)
