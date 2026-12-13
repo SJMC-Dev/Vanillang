@@ -1,13 +1,13 @@
-import vnltest.test_dump_tokens
-import vnltest.test_dump_tokens as tokens
-import vnltest.test_dump_tokens.*
-import vnltest.test_dump_tokens.Lexeme
-import vnltest.test_dump_tokens.{
+import vnlctest.test_dump_tokens
+import vnlctest.test_dump_tokens as tokens
+import vnlctest.test_dump_tokens.*
+import vnlctest.test_dump_tokens.Lexeme
+import vnlctest.test_dump_tokens.{
     self as tokenModule,
     *,
     Lexeme as TokenLexeme
 }
-import vnltest.{
+import vnlctest.{
     test_dump_tokens.{
         self,
         Span
@@ -42,7 +42,7 @@ type Transformer<T: type, U: type> = func(T) -> U
 type MaybeCallback = (func(float) -> Holder<int>)?
 type Factory = func() -> func(int) -> int?
 type Nested = Holder<Holder<Holder<int>>>
-type Qualified = vnltest.test_dump_tokens.Span<list, dict>
+type Qualified = vnlctest.test_dump_tokens.Span<list, dict>
 type Primitives = func(int, long, float, double, bool, string, list, dict) -> void
 private type ImportedSpan = tokens.Span<int, string>
 metadata[experimental]
