@@ -9,7 +9,6 @@
 #include "token/Token.hpp"
 #include <functional>
 #include <memory>
-#include <stdexcept>
 #include <unordered_set>
 #include <vector>
 
@@ -29,13 +28,6 @@ namespace vnlc {
 
         [[nodiscard]] const ModuleNode& getModuleNode() const noexcept;
         [[nodiscard]] const std::vector<Diagnostic>& getErrors() const noexcept;
-    };
-
-    struct SyntaxError : public std::runtime_error {
-    public:
-        SourceLocation location;
-
-        SyntaxError(std::string_view message, const SourceLocation& location);
     };
 
     class Parser {

@@ -10,11 +10,11 @@
 #include "ast/TypeAnnotationNode.hpp"
 #include "common/Diagnostic.hpp"
 #include "common/Enums.hpp"
+#include "common/Errors.hpp"
 #include "common/SourceLocation.hpp"
 #include "token/Token.hpp"
 #include <algorithm>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -257,8 +257,6 @@ namespace vnlc {
     const std::vector<Diagnostic>& ParseResult::getErrors() const noexcept {
         return errors;
     }
-
-    SyntaxError::SyntaxError(std::string_view message, const SourceLocation& location) : std::runtime_error(std::string(message)), location(location) {}
 
     Parser::Parser(const std::vector<Token>& tokens, std::string_view moduleName, std::string_view moduleQualifiedName)
         : tokens(std::cref(tokens)),
