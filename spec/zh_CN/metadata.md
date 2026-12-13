@@ -5,10 +5,10 @@ Vanillang 元数据是标注在标识符声明或块语句上，提供给编译�
 使用以下语法为声明或块语句添加元数据信息：
 
 ```text
-metadata(元数据项列表)
+metadata[元数据项列表]
 ```
 
-其中，元数据项列表是由逗号分割的广义标识符，部分元数据项后面可以跟一个非格式化字符串字面量表示的元数据值。
+其中，元数据项列表是由逗号分隔的广义标识符，部分元数据项后面可以用类似于函数调用的语法传元数据值，元数据值必须是简单字面量。
 
 目前支持的元数据项参考下表：
 
@@ -24,6 +24,8 @@ metadata(元数据项列表)
 **附：Vanillang 元数据文法产生式**
 
 ```ebnf
-Metadata ::= 'metadata' '(' MetadataTerm (',' MetadataTerm)* ')';
-MetadataTerm ::= GeneralizedIdentifier [StringLiteral];
+Metadata ::= 'metadata' '[' MetadataItemList ']';
+MetadataItemList ::= MetadataItem (',' MetadataItem)*;
+MetadataItem ::= GeneralizedIdentifier ['(' MetadataItemValueList ')'];
+MetadataItemValueList ::= Literal (',' Literal)*;
 ```

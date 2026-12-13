@@ -1,63 +1,93 @@
 #pragma once
 
-#include "lexer/LexerMode.hpp"
+#include "common/SourceLocation.hpp"
 #include "token/Token.hpp"
-#include "token/TokenKindUtil.hpp"
-#include <istream>
 #include <stack>
-#include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 namespace vnlc {
-    class Lexer {
+    class LexerResult {
     private:
-        LexerMode mode = LexerMode::DEFAULT;
-        std::stack<int, std::vector<int>> parenthesisCounterStack;
-        int parenthesisCounter = -1;
-
-        [[nodiscard]] static const std::unordered_map<std::string_view, TokenKind>& getKeywords();
-
-        std::istream& source;
-        std::string currentLine;
-
-        std::size_t offset = 0;
-        std::size_t line = 0;
-        std::size_t column = 1;
-
-        bool exhausted = false;
-
-        void advance();
-        bool readline();
-        void collect(std::string& tokenValue);
-
-        [[nodiscard]] bool blank() const;
-        [[nodiscard]] bool number() const;
-        [[nodiscard]] bool special() const;
-        [[nodiscard]] bool newline() const;
-        [[nodiscard]] bool eof() const;
-        [[nodiscard]] bool separator() const;
-
-        [[nodiscard]] int peek() const;
-        [[nodiscard]] int peek(std::size_t offset) const;
-
-        [[nodiscard]] Token scanTokenStartsWithBlank(std::string& tokenValue, std::size_t currentLine, std::size_t currentColumn, std::size_t currentOffset);
-        [[nodiscard]] Token scanTokenStartsWithNumber(std::string& tokenValue, std::size_t currentLine, std::size_t currentColumn, std::size_t currentOffset);
-        [[nodiscard]] Token scanTokenStartsWithSpecial(std::string& tokenValue, std::size_t currentLine, std::size_t currentColumn, std::size_t currentOffset);
-        [[nodiscard]] Token scanTokenStartsWithNewline(std::string& tokenValue, std::size_t currentLine, std::size_t currentColumn, std::size_t currentOffset);
-        [[nodiscard]] Token scanTokenStartsWithEof(std::string& tokenValue, std::size_t currentLine, std::size_t currentColumn, std::size_t currentOffset);
-        [[nodiscard]] Token scanTokenStartsWithIdentifier(std::string& tokenValue, std::size_t currentLine, std::size_t currentColumn, std::size_t currentOffset);
-        [[nodiscard]] Token scanStringLiteral(std::string& tokenValue, std::size_t currentLine, std::size_t currentColumn, std::size_t currentOffset);
-        [[nodiscard]] Token scanFormatStringLiteral(std::string& tokenValue, std::size_t currentLine, std::size_t currentColumn, std::size_t currentOffset);
-        [[nodiscard]] Token scanRawStringLiteral(std::string& tokenValue, std::size_t currentLine, std::size_t currentColumn, std::size_t currentOffset);
+        std::vector<Token> tokens;
 
     public:
-        explicit Lexer(std::istream& input);
+        LexerResult(std::vector<Token>&& tokens);
 
-        [[nodiscard]] bool hasNext() const;
+        LexerResult(const LexerResult&) = delete;
+        LexerResult& operator=(const LexerResult&) = delete;
+        LexerResult(LexerResult&&) noexcept = default;
+        LexerResult& operator=(LexerResult&&) noexcept = default;
+
+        [[nodiscard]] std::vector<Token> takeTokens() noexcept;
+    };
+
+    class Lexer {
+    private:
+        enum class LexerMode : std::uint8_t {
+            DEFAULT,
+            SINGLE_QUOTE_STRING,
+            DOUBLE_QUOTE_STRING,
+            SINGLE_QUOTE_FORMAT_STRING,
+            DOUBLE_QUOTE_FORMAT_STRING,
+            SINGLE_QUOTE_RAW_STRING,
+            DOUBLE_QUOTE_RAW_STRING,
+            NUMBER_STARTS_WITH_DOT,
+            INTERPOLATION_START,
+            VANILLA_COMMAND,
+        } mode = LexerMode::DEFAULT;
+
+        std::string_view code; // UTF-8 encoded, CRLF or LF
+        std::vector<Token> tokens;
+        std::vector<std::string_view> pendingComments; // empty if no comment before the next token
+
+        int parenthesisCounter = -1;
+        std::stack<int> parenthesisCounterStack;
+        std::stack<LexerMode> formatStringModeStack;
+
+        std::size_t lastOffset = 0;
+        std::size_t lastLine = 1;
+        std::size_t lastColumn = 1;
+
+        std::size_t currentOffset = 0;
+        std::size_t currentLine = 1;
+        std::size_t currentColumn = 1;
+
+        bool exhausted = false;
+        bool newlineSkipped = false;
+
+        void advance();
+
+        [[nodiscard]] std::string_view value() const noexcept;
+        [[nodiscard]] SourceLocation location() const noexcept;
+
+        [[nodiscard]] bool blank(std::size_t index = 0) const noexcept;
+        [[nodiscard]] bool number(std::size_t index = 0) const noexcept;
+        [[nodiscard]] bool special(std::size_t index = 0) const noexcept;
+        [[nodiscard]] bool newline(std::size_t index = 0) const noexcept;
+        [[nodiscard]] bool eof(std::size_t index = 0) const noexcept;
+        [[nodiscard]] bool separator(std::size_t index = 0) const noexcept;
+
+        [[nodiscard]] char peek(std::size_t index = 0) const noexcept;
+
+        [[nodiscard]] Token scanTokenStartsWithNumber();
+        [[nodiscard]] Token scanTokenStartsWithSpecial();
+        [[nodiscard]] Token scanTokenStartsWithEof();
+        [[nodiscard]] Token scanTokenStartsWithIdentifier();
+        [[nodiscard]] Token scanStringLiteral();
+        [[nodiscard]] Token scanFormatStringLiteral();
+        [[nodiscard]] Token scanRawStringLiteral();
+        [[nodiscard]] Token scanVanillaCommand();
+
+        void skipNewline();
+        void collectComment();
+
+        [[nodiscard]] bool hasNext() const noexcept;
         [[nodiscard]] Token next();
 
-        friend bool TokenKindUtil::isGeneralizedIdentifier(TokenKind type);
+    public:
+        explicit Lexer(std::string_view code);
+
+        [[nodiscard]] LexerResult scan();
     };
 } // namespace vnlc

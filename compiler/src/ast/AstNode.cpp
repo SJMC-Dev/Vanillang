@@ -1,28 +1,25 @@
 #include "AstNode.hpp"
+#include "common/SourceLocation.hpp"
 
 namespace vnlc {
-    AstNode::AstNode(const Token& firstToken, const Token& lastToken)
-        : offset(firstToken.getOffset()),
-          length(lastToken.getOffset() - firstToken.getOffset()),
-          line(firstToken.getLine()),
-          column(firstToken.getColumn()) {}
-
-    std::pair<std::size_t, std::size_t> AstNode::locate() const noexcept {
-        return { line, column };
+    AstNode::AstNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : tag(tag) {
+        resetLocation(firstTokenLoc, lastTokenLoc);
     }
 
-    std::size_t AstNode::getOffset() const noexcept {
-        return offset;
+    const SourceLocation& AstNode::locate() const noexcept {
+        return location;
     }
 
-    std::size_t AstNode::getLength() const noexcept {
-        return length;
+    void AstNode::resetLocation(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept {
+        location = {
+            .line = firstTokenLoc.line,
+            .column = firstTokenLoc.column,
+            .offset = firstTokenLoc.offset,
+            .length = lastTokenLoc.offset - firstTokenLoc.offset,
+        };
     }
 
-    void AstNode::resetPosition(const Token& firstToken, const Token& lastToken) noexcept {
-        offset = firstToken.getOffset();
-        length = lastToken.getOffset() - firstToken.getOffset();
-        line = firstToken.getLine();
-        column = firstToken.getColumn();
+    void AstNode::resetLocation(const SourceLocation& location) noexcept {
+        this->location = location;
     }
 } // namespace vnlc

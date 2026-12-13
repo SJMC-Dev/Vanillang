@@ -10,7 +10,6 @@ Vanillang 的字面量分为简单字面量和复合字面量，其中简单字�
 
 这些是复合字面量：
 - 字符串字面量（格式化字符串）
-- 数组字面量
 - 列表字面量
 - 复合标签字面量
 - 选择器字面量
@@ -23,15 +22,8 @@ Vanillang 的字面量分为简单字面量和复合字面量，其中简单字�
 ```vanillang
 5
 9i
-16si
-10000ui
 1234
-1b
-127b
-255ub
-256s
-65535us
-2147483648sl
+2147483648l
 ```
 
 整型字面量支持十进制、二进制、八进制和十六进制四种进制：
@@ -45,25 +37,13 @@ Vanillang 的字面量分为简单字面量和复合字面量，其中简单字�
 
 整型字面量支持的后缀有下面这些，如果未指定后缀，则默认认为后缀为 `i`：
 
-| 后缀 | 表示类型                                      |
-| ---- | --------------------------------------------- |
-| `b`  | 十进制中表示 `byte`，非十进制中表示 `ubyte`   |
-| `sb` | `byte`                                        |
-| `ub` | `ubyte`                                       |
-| `s`  | 十进制中表示 `short`，非十进制中表示 `ushort` |
-| `ss` | `short`                                       |
-| `us` | `ushort`                                      |
-| `i`  | 十进制中表示 `int`，非十进制中表示 `uint`     |
-| `si` | `int`                                         |
-| `ui` | `uint`                                        |
-| `l`  | 十进制中表示 `long`，非十进制中表示 `ulong`   |
-| `sl` | `long`                                        |
-| `ul` | `ulong`                                       |
+| 后缀 | 表示类型 |
+| ---- | -------- |
+| `i`  | `int`    |
+| `l`  | `long`   |
 
 注：
 - 所有前缀与后缀中的字母均不区分大小写
-- 后缀 `b` 不能在十六进制中使用，因为它是一个合法的十六进制数字
-- 单独的 `0b` 不是进制前缀，它表示值为 0，类型为 `byte` 的字面量
 
 ## 浮点字面量
 
@@ -122,34 +102,9 @@ r'This is also a raw string'
 注：
 - 前缀不区分大小写。
 
-## 数组字面量
-
-用于表示一个类型为 `vanillang.types.Array<T>` 的字面常量。
-这些都是合法的数组字面量：
-
-```vanillang
-[expr1, expr2, expr3]
-[I; expr1, expr2]
-[B; expr1, expr2]
-[L; expr1, expr2]
-```
-
-具体表示法如下：
-
-| 表示法              | 备注                                                                              |
-| ------------------- | --------------------------------------------------------------------------------- |
-| 数组通用表示        | 所有表达式必须具有相同类型                                                        |
-| SNBT 整型数组表示   | 匹配 SNBT 整型数组；所有表达式必须能被转换成 `int` 或 `uint` 类型，且类型唯一     |
-| SNBT 字节型数组表示 | 匹配 SNBT 字节数组；所有表达式必须能被转换成 `byte` 或 `ubyte` 类型，且类型唯一   |
-| SNBT 长整型数组表示 | 匹配 SNBT 长整型数组；所有表达式必须能被转换成 `long` 或 `ulong` 类型，且类型唯一 |
-
-注：
-- SNBT 表示法中，分号前的字母必须大写。
-
 ## 列表字面量
 
-用于表示一个类型为 `vanillang.types.List` 的字面常量，每个元素可以具有不同类型。
-表示形式与数组通用表示一致，例如：
+用于表示一个类型为 `list` 的字面常量，所有元素都必须是基本类型：
 
 ```vanillang
 [expr1, expr2, expr3]
@@ -157,7 +112,7 @@ r'This is also a raw string'
 
 ## 复合标签字面量
 
-用于表示一个类型为 `vanillang.types.Dict` 的字面常量，值不支持无引号字符串，键满足广义标识符命名规则时，引号可以省略。
+用于表示一个类型为 `dict` 的字面常量，值只能是基本类型，不支持无引号字符串，键满足广义标识符命名规则时，引号可以省略。
 典型的写法如下：
 
 ```vanillang
@@ -168,7 +123,8 @@ r'This is also a raw string'
 
 ## 选择器字面量
 
-表示一个类型为 `vanillang.types.Selector` 的字面常量，语法类似于原版选择器，但有细微的差异，不能简单地认为是原版指令中的目标选择器语法。
+表示一个原版选择器字面常量，类型为 `Selector`，它实现了 `Stringable`，包含一个 `string` 类型的成员，存储一个可以放到命令中的选择器字符串，由编译器保证编译时或运行时给出表示。
+语法类似于原版选择器，但有细微的差异，不能简单地认为是原版指令中的目标选择器语法。
 这些都是合法的选择器字面量的写法：
 
 ```vanillang
@@ -178,30 +134,32 @@ r'This is also a raw string'
 @e
 @s
 @n
-@e[sort="nearest", limit=2]
-@p[tag="candidate"]
-@a[team!="hider"]
-@r[team!=none]
+@e[sort = "nearest", limit = 2]
+@p[tag = "candidate"]
+@a[team =! "hider"]
+@r[team =! ""]
 ```
 
 注：
+- 选择器字面量不是版本无关的，目标版本没有对应的键时会报编译错误
+- 选择器参数的键与原版选择器直接对应，值必须能隐式转换为 `string`
 - 选择器参数的等号或不等号后面接收的是 Vanillang 表达式，如果需要接收字符串则要加双引号
-- 不等于在原版选择器中使用的是 `=!`，在 Vanillang 中，我们使用 `!=`，以确保语法与其他地方保持一致
-- 原版选择器部分等号或不等号右边允许留空，在 Vanillang 中，我们使用关键字 `none` 来代替这一语法
+- 原版选择器部分等号或不等号右边允许留空，在 Vanillang 中使用空字符串 `""` 表示
+- 建议等号或不等号两边加上空格，以便和表达式前缀进行区分
 
 ---
 
 **附：Vanillang 字面量文法产生式**
 
 ```ebnf
-Literal ::= Number | String | Boolean | ListLikeLiteral | DictLiteral | Selector;
-String ::= StringLiteral [ (StringLiteral | Interpolation)* ];
+Literal ::= Number | String | Boolean | ListLiteral | DictLiteral | Selector;
+String ::= StringLiteral [(StringLiteral | Interpolation)*];
 Interpolation ::= '$(' Expression ')';
 Boolean ::= 'true' | 'false';
-ListLikeLiteral ::= '[' [ ('B' | 'I' | 'L') ';' ] [ Expression (',' Expression)* ] ']';
-DictLiteral ::= '{' [ DictEntry (',' DictEntry)* ] '}';
-Selector ::= ('@p' | '@r' | '@a' | '@e' | '@s' | '@n') [ '[' SelectorArgumentList ']' ];
+ListLiteral ::= '[' [Expression (',' Expression)*] ']';
+DictLiteral ::= '{' [DictEntry (',' DictEntry)*] '}';
+Selector ::= ('@p' | '@r' | '@a' | '@e' | '@s' | '@n') ['[' SelectorArgumentList ']'];
 DictEntry ::= (GeneralizedIdentifier | StringLiteral) ':' Expression;
 SelectorArgumentList ::= SelectorArgument (',' SelectorArgument)*;
-SelectorArgument ::= GeneralizedIdentifier ('=' | '!=') Expression;
+SelectorArgument ::= GeneralizedIdentifier '=' ['!'] Expression;
 ```

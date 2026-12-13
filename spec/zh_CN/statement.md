@@ -1,12 +1,16 @@
 # Vanillang 语句
 
 语句是 Vanillang 函数体中的执行单元，Vanillang 支持多种语句。
-语句不以分号结尾，我们使用的是语句完整性规则，一个完整语句后面只要有换行或其他分隔符（比如 `}`）即可。
+语句不以分号结尾，默认采用最长前缀匹配原则，当不能再向前匹配时，期望一个换行符、`}` 或 `else`。
+以下是特殊的完整性规则：
+
+- `break`、`continue` 和 `return` 后面直接跟换行符时视为一条完整的语句
+- 函数调用和下标访问两个后缀表达式不允许换行使用，新行开头的小括号或中括号视为新语句的部分
 
 ## 块语句
 
 块语句是使用大括号包围的语句列表，其本身也视为一个语句，块语句拥有自己的作用域，可以带有元数据。
-例外：块语句位于控制流语句后面时，不能携带元数据。 
+例外：块语句位于控制流语句后面时，不能携带元数据。
 
 示例：
 
@@ -16,7 +20,7 @@
     return c
 }
 
-metadata(experimental) {
+metadata[experimental] {
     world.freezeTick()
 }
 ```
@@ -30,7 +34,8 @@ metadata(experimental) {
 ```
 
 相关特性：
-- 赋值语句左右两边的表达式必须有值
+
+- 赋值语句右边的表达式必须有值
 - 除 `??=` 先计算左边再计算右边以外，其余赋值语句都是先计算右边再计算左边
 - `try` 不能用于 `??=`
 
@@ -58,7 +63,7 @@ metadata(experimental) {
 
 - 标识符表达式，标识符必须为变量
 - 成员访问表达式，被访问的成员必须为变量
-- 下标表达式，操作数的类型必须实现双参数运算符重载
+- 下标表达式，对支持下标的基本类型和实现了 `[]` 的双参数运算符重载的类型有效
 
 示例：
 
@@ -80,11 +85,13 @@ a >>= 2
 a >>>= 2
 ```
 
+注：对下标访问表达式进行赋值操作属于函数调用的语法糖，对于基本类型而言属于特殊语法，对基本类型编写一个编译时不保证成功的下标访问赋值语句会导致数据包非良构
+
 ## 表达式语句
 
 表达式自身可以单独作为语句，一个独立的表达式语句前面也可以选择加上 `try` 来进行错误或空值传播。
 
-更多信息参考[表达式部分](./expression.md)
+关于表达式的更多信息参考[表达式部分](./expression.md)
 
 示例：
 
@@ -100,7 +107,7 @@ try mayFail()
 示例：
 
 ```vanillang
-let entity = try Entity.fromSelector(@n[type="minecraft:creeper"])
+let entity = try Entity.fromSelector(@n[type = "minecraft:creeper"])
 let time = world.queryCurrentTime()
 ```
 
@@ -111,8 +118,8 @@ let time = world.queryCurrentTime()
 示例：
 
 ```vanillang
-const LIMIT = 10
-const EPSILON = 1e-3
+const limit = 10
+const epsilon = 1e-3
 ```
 
 ## if 语句
@@ -128,7 +135,6 @@ if (表达式) 语句 [else 语句]
 ```
 
 写法和大多数语言一样，需要注意的是条件表达式的类型只能为 `bool`。
-如果条件表达式是 `insteaceof` 表达式并且左操作数是局部变量，则 then 分支的语句内变量收窄到右边的类型注解所表示的类型。
 
 示例：
 
@@ -153,26 +159,29 @@ if-let 语句用于解包一个可选类型的值，变量声明的初始化表�
 示例：
 
 ```vanillang
-if (let entity = Entity.fromSelector(@e[limit=1, type="minecraft:creeper"])) {
-    world.print(entity.getData()["id"])
+if (let entity = Entity.fromSelector(@e[limit = 1, type = "minecraft:creeper"])) {
+    if (let entityData = entity.getData()) {
+        world.print(entityData["id"])
+    }
 }
 ```
 
 ## switch 语句
 
-switch 语句有两种类别：字面量匹配和类型匹配，类型匹配额外支持 switch-let 语法。
+switch 语句是 if 语句的语法糖，有两种类别：表达式匹配和类型匹配，表达式匹配使用普通 switch 语法，类型匹配使用 switch-let 语法。
 
-### 字面量匹配
+### 表达式匹配
 
 基本语法：
 
 ```text
 switch (表达式) {
-    (case 字面量 -> 语句)*
+    (case 表达式 -> 语句)+
     [default -> 语句]
 }
 ```
 
+使用表达式匹配的前提是运算符 `==` 适用于表达式的类型。
 用法类似于其他语言，每个语句是独立的，不会隐式贯穿。
 
 示例：
@@ -193,19 +202,19 @@ switch (value) {
 基本语法：
 
 ```text
-switch (局部变量或变量声明) {
-    (case 类型注解 [when 守卫条件表达式] -> 语句)*
+switch (变量声明) {
+    (case 类型注解 [when 守卫条件表达式] -> 语句)+
     [default -> 语句]
 }
 ```
 
-用于向下类型匹配，对应条件下的守卫表达式和语句中变量收窄到该 case 对应的类型。
+用于向下类型匹配，匹配使用 `instanceof` 相同的规则，对应条件下的守卫表达式和语句中变量收窄到该 case 对应的类型。
 
 示例：
 
 ```vanillang
-switch (entity) {
-    case Player when entity.getHealth() == 10 -> {
+switch (let entity = someFuncReturnsAnEntity()) {
+    case Player when entity.getHealth().valueOr(0) >= 10 -> {
         world.print("HP is greater than or equals 10", entity)
     }
     default -> {
@@ -214,39 +223,21 @@ switch (entity) {
 }
 
 switch (let gamemode = player.getGamemode().valueOr(Gamemode.Survival)) {
-    case Gamemode.Creative -> {
+    case Creative -> {
         player.setGamemode(Gamemode.Survival)
         world.showTitle(player, "Creative mode is not allowed!")
     }
-    case Gamemode.Spectator -> {
+    case Spectator -> {
         world.showActionbar(player, "You are in spectator mode.")
     }
-}
-```
-
-## for 语句
-
-for 语句用于循环遍历一个可迭代对象，基本语法如下：
-
-```text
-[label 标签] for (let 变量名 in 可迭代对象) 语句
-```
-
-可迭代对象是指实现了 `vanillang.types.Iterable<T>` 接口的对象。
-
-for 语句可以拥有一个标签，标签是一种标识符，用于指定 `break` 和 `continue` 的跳出点，因此不能和其他作用域内的标识符重名。
-
-示例：
-
-```vanillang
-for (let i in 0..9) {
-    world.print(i)
 }
 ```
 
 ## while 语句
 
 while 语句有两种写法：普通 while 语句和 while-let 语句。
+
+while 语句可以拥有一个标签，用于指定 `break` 和 `continue` 的跳出点。标签是一种标识符，因此不能和作用域内的其他标识符重名。
 
 ### 普通 while 语句
 
@@ -281,6 +272,26 @@ while-let 语句用于解包一个可选类型的值，用法与 if-let 类似�
 ```vanillang
 while (let player = Player.fromSelector(@r)) {
     world.kill(player)
+}
+```
+
+## for 语句
+
+for 语句是 while 语句的语法糖，用于循环遍历一个可迭代对象，基本语法如下：
+
+```text
+[label 标签] for (let 变量名 in 可迭代对象) 语句
+```
+
+可迭代对象是指实现了 `Iterable` 接口的对象。
+
+for 语句可以拥有一个标签，用于指定 `break` 和 `continue` 的跳出点。标签是一种标识符，因此不能和作用域内的其他标识符重名。
+
+示例：
+
+```vanillang
+for (let i in 0..9) {
+    world.print(i)
 }
 ```
 
@@ -337,10 +348,22 @@ return 0
 
 ## reload 语句
 
-用于重载加载数据包，用法：
+用于重新加载数据包，用法：
 
 ```vanillang
 reload
+```
+
+## 命令语句
+
+用于编写原版指令，参考[内联命令块介绍](./command.md)
+
+示例：
+
+```vanillang
+command("26.3") {
+    execute as @a[gamemode=creative] run gamemode survival
+}
 ```
 
 ---
@@ -348,7 +371,7 @@ reload
 **附：Vanillang 语句文法产生式**
 
 ```ebnf
-Statement ::= ExpressionStatement | AssignmentStatement | VariableDeclarationStatement | ConstantDeclarationStatement | BlockStatement | ControlFlowStatement;
+Statement ::= ExpressionStatement | AssignmentStatement | VariableDeclarationStatement | ConstantDeclarationStatement | BlockStatement | ControlFlowStatement | CommandStatement;
 
 ExpressionStatement ::= ['try'] Expression;
 
@@ -363,12 +386,18 @@ BlockStatement ::= [Metadata] '{' Statement* '}';
 
 ControlFlowStatement ::= IfStatement | SwitchStatement | [ 'label' Identifier ] WhileStatement | [ 'label' Identifier ] ForStatement | ReturnStatement | BreakStatement | ContinueStatement | ReloadStatement;
 
+CommandStatement ::= 'command' '(' StringLiteral ')' '{' Command* '}';
+
 IfStatement ::= 'if' '(' (Expression | VariableDeclaration) ')' Statement [ 'else' Statement ];
 
-SwitchStatement ::= 'switch' '(' (Expression | VariableDeclaration) ')' '{' (SwitchCase '->' Statement)* [ 'default' '->' Statement ] '}';
-SwitchCase ::= ('case' Literal) | ('case' Type [ 'when' Expression ]);
+SwitchStatement ::= 'switch' (ExpressionMatch | TypeMatch);
+ExpressionMatch ::= '(' Expression ')' '{' ExpressionCase+ [DefaultCase] '}';
+TypeMatch ::= '(' VariableDeclaration ')' '{' TypeCase+ [DefaultCase] '}';
+ExpressionCase ::= 'case' Expression '->' Statement;
+TypeCase ::= 'case' Type ['when' Expression] '->' Statement;
+DefaultCase ::= 'default' '->' Statement;
 
-WhileStatement ::= 'while' '(' Expression | VariableDeclaration ')' Statement;
+WhileStatement ::= 'while' '(' (Expression | VariableDeclaration) ')' Statement;
 
 ForStatement ::= 'for' '(' LetPrimary 'in' Expression ')' Statement;
 
