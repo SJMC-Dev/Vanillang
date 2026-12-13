@@ -4,6 +4,7 @@ add_library(
     parser/Parser.cpp
     session/Session.cpp
     token/Token.cpp
+    common/Core.cpp
     common/Diagnostic.cpp
     common/Errors.cpp
     ast/AstNode.cpp
