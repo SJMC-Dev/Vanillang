@@ -13,14 +13,6 @@ namespace vnlc {
     protected:
         enum class Tag : std::uint8_t {
             TREE_IR,
-            SCOPE,
-            SYMBOL,
-            REGULAR_SYMBOL,
-            FUNCTION_SYMBOL,
-            TYPE,
-            PRIMITIVE_TYPE,
-            FUNCTION_TYPE,
-            CUSTOMIZED_TYPE,
         } tag;
 
         SourceLocation location;
@@ -29,7 +21,7 @@ namespace vnlc {
 
     public:
         static constexpr Tag minTag = Tag::TREE_IR;
-        static constexpr Tag maxTag = Tag::CUSTOMIZED_TYPE;
+        static constexpr Tag maxTag = Tag::TREE_IR;
 
         template <treeIR To, treeIR From>
         static To* cast(From* from) noexcept;
