@@ -3,7 +3,7 @@
 #include <utility>
 
 namespace vnlc {
-    StatementNode::StatementNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : AstNode(tag, firstTokenLoc, lastTokenLoc) {}
+    StatementNode::StatementNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : ASTNode(tag, firstTokenLoc, lastTokenLoc) {}
 
     BlockStatementNode::BlockStatementNode(
         std::vector<std::unique_ptr<StatementNode>>&& statements,

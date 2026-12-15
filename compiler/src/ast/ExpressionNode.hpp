@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ast/AstItem.hpp"
-#include "ast/AstNode.hpp"
+#include "ast/ASTItem.hpp"
+#include "ast/ASTNode.hpp"
 #include "ast/IdentifierNode.hpp"
 #include "ast/TypeAnnotationNode.hpp"
 #include "common/Enums.hpp"
@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace vnlc {
-    class ExpressionNode : public AstNode {
+    class ExpressionNode : public ASTNode {
     protected:
         ExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
 

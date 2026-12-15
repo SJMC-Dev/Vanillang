@@ -3,7 +3,7 @@
 #include <utility>
 
 namespace vnlc {
-    ExpressionNode::ExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : AstNode(tag, firstTokenLoc, lastTokenLoc) {}
+    ExpressionNode::ExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : ASTNode(tag, firstTokenLoc, lastTokenLoc) {}
 
     PrimaryExpressionNode::PrimaryExpressionNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : ExpressionNode(tag, firstTokenLoc, lastTokenLoc) {}

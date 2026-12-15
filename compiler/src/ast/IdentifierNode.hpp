@@ -1,12 +1,12 @@
 #pragma once
 
-#include "ast/AstNode.hpp"
+#include "ast/ASTNode.hpp"
 #include "common/SourceLocation.hpp"
 #include <string>
 #include <string_view>
 
 namespace vnlc {
-    class IdentifierNode : public AstNode { // also includes generalized identifier if needed
+    class IdentifierNode : public ASTNode { // also includes generalized identifier if needed
     private:
         std::string identifierString;
 

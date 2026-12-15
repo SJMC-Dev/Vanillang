@@ -16,7 +16,7 @@ add_executable(
 
 add_executable(
     vnlctest_dump_asts
-    TestDumpAsts.cpp
+    TestDumpASTs.cpp
 )
 
 target_include_directories(

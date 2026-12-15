@@ -1,16 +1,16 @@
-#include "AstNode.hpp"
+#include "ASTNode.hpp"
 #include "common/SourceLocation.hpp"
 
 namespace vnlc {
-    AstNode::AstNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : tag(tag) {
+    ASTNode::ASTNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) : tag(tag) {
         resetLocation(firstTokenLoc, lastTokenLoc);
     }
 
-    const SourceLocation& AstNode::locate() const noexcept {
+    const SourceLocation& ASTNode::locate() const noexcept {
         return location;
     }
 
-    void AstNode::resetLocation(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept {
+    void ASTNode::resetLocation(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept {
         location = {
             .line = firstTokenLoc.line,
             .column = firstTokenLoc.column,
@@ -19,7 +19,7 @@ namespace vnlc {
         };
     }
 
-    void AstNode::resetLocation(const SourceLocation& location) noexcept {
+    void ASTNode::resetLocation(const SourceLocation& location) noexcept {
         this->location = location;
     }
 } // namespace vnlc

@@ -12,7 +12,7 @@ namespace vnlc {
         const SourceLocation& lastTokenLoc,
         std::vector<MetadataItem>&& metadataItems
     ) noexcept
-        : AstNode(tag, firstTokenLoc, lastTokenLoc),
+        : ASTNode(tag, firstTokenLoc, lastTokenLoc),
           accessModifier(accessModifier),
           name(std::move(name)),
           metadataItems(std::move(metadataItems)) {}

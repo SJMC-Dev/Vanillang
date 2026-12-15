@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ast/AstItem.hpp"
-#include "ast/AstNode.hpp"
+#include "ast/ASTItem.hpp"
+#include "ast/ASTNode.hpp"
 #include "ast/ExpressionNode.hpp"
 #include "ast/IdentifierNode.hpp"
 #include "ast/StatementNode.hpp"
@@ -14,7 +14,7 @@
 namespace vnlc {
     class BlockStatementNode;
 
-    class DeclarationNode : public AstNode {
+    class DeclarationNode : public ASTNode {
     private:
         AccessModifier accessModifier;
         std::unique_ptr<IdentifierNode> name;    // empty identifier string if not specified

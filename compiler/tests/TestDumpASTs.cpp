@@ -4,7 +4,7 @@
 #include <utility>
 
 namespace vnlc {
-    TEST(DumpAstsTest, RunPipeline) {
+    TEST(DumpASTsTest, RunPipeline) {
         Config config{ .mode = RunningMode::SYNTAX };
         Payload payload{ .modules = { { .root = VNLC_TEST_PACKAGE_DIR, .qualifiedName = "vnlctest.test_dump_asts" } } };
 

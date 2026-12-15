@@ -3,7 +3,7 @@
 #include <utility>
 
 namespace vnlc {
-    TypeAnnotationNode::TypeAnnotationNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : AstNode(tag, firstTokenLoc, lastTokenLoc) {}
+    TypeAnnotationNode::TypeAnnotationNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept : ASTNode(tag, firstTokenLoc, lastTokenLoc) {}
 
     OptionalTypeAnnotationNode::OptionalTypeAnnotationNode(
         std::unique_ptr<TypeAnnotationNode>&& unwrappedType,

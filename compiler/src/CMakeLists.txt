@@ -7,7 +7,7 @@ add_library(
     common/Core.cpp
     common/Diagnostic.cpp
     common/Errors.cpp
-    ast/AstNode.cpp
+    ast/ASTNode.cpp
     ast/DeclarationNode.cpp
     ast/ExpressionNode.cpp
     ast/StatementNode.cpp

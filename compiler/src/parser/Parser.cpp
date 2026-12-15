@@ -1,8 +1,8 @@
 #include "Parser.hpp"
 #include "Contexts.hpp"
 #include "Results.hpp"
-#include "ast/AstItem.hpp"
-#include "ast/AstNode.hpp"
+#include "ast/ASTItem.hpp"
+#include "ast/ASTNode.hpp"
 #include "ast/DeclarationNode.hpp"
 #include "ast/ExpressionNode.hpp"
 #include "ast/IdentifierNode.hpp"
@@ -272,7 +272,7 @@ namespace vnlc {
 
         template <astNode To, astNode From>
         std::unique_ptr<To> uniqueCast(std::unique_ptr<From>&& node) {
-            To* raw = AstNode::cast<To>(node.get());
+            To* raw = ASTNode::cast<To>(node.get());
             if (!raw) return nullptr;
             node.release();
             return std::unique_ptr<To>(raw);

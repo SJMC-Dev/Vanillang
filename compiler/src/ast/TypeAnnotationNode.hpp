@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ast/AstNode.hpp"
+#include "ast/ASTNode.hpp"
 #include "ast/IdentifierNode.hpp"
 #include "common/Enums.hpp"
 #include "common/SourceLocation.hpp"
@@ -8,7 +8,7 @@
 #include <vector>
 
 namespace vnlc {
-    class TypeAnnotationNode : public AstNode {
+    class TypeAnnotationNode : public ASTNode {
     protected:
         TypeAnnotationNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
