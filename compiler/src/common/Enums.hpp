@@ -140,6 +140,21 @@ namespace vnlc {
         DICT,
     };
 
+    enum class FunctionTypeKind : std::uint8_t {
+        FUNC,
+        META,
+        SHAD,
+    };
+
+    enum class CustomizedTypeKind : std::uint8_t {
+        STRUCT,
+        CLASS,
+        INTERFACE,
+        ENUM,
+        ENUM_MEMBER,
+        OPAQUE,
+    };
+
     enum class StringLiteralKind : std::uint8_t {
         STRING,
         FORMAT_STRING,

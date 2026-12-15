@@ -13,7 +13,12 @@ add_library(
     ast/StatementNode.cpp
     ast/IdentifierNode.cpp
     ast/TypeAnnotationNode.cpp
-    ast/ModuleNode.cpp)
+    ast/ModuleNode.cpp
+    treeir/TreeIR.cpp
+    treeir/ScopeTreeIR.cpp
+    treeir/SymbolTreeIR.cpp
+    treeir/TypeTreeIR.cpp
+)
 
 target_include_directories(
     vnlc
