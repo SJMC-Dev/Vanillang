@@ -1,5 +1,6 @@
 #pragma once
 
+#include "common/SourceLocation.hpp"
 #include "treeir/TreeIR.hpp"
 #include <string>
 #include <string_view>
@@ -13,7 +14,7 @@ namespace vnlc {
         std::string name;
 
     protected:
-        SymbolTreeIR(Tag tag, std::string&& name) noexcept;
+        SymbolTreeIR(Tag tag, std::string&& name, const SourceLocation& location) noexcept;
 
     public:
         static constexpr Tag minTag = Tag::SYMBOL;
@@ -34,7 +35,7 @@ namespace vnlc {
 
         RegularSymbolTreeIR() = delete;
 
-        RegularSymbolTreeIR(std::string&& name, const ScopeTreeIR* scope) noexcept;
+        RegularSymbolTreeIR(std::string&& name, const ScopeTreeIR* scope, const SourceLocation& location) noexcept;
 
         [[nodiscard]] const ScopeTreeIR* getScope() const noexcept;
     };
@@ -49,7 +50,7 @@ namespace vnlc {
 
         FunctionSymbolTreeIR() = delete;
 
-        FunctionSymbolTreeIR(std::string&& name) noexcept;
+        FunctionSymbolTreeIR(std::string&& name, const SourceLocation& location) noexcept;
 
         [[nodiscard]] const std::vector<const RegularSymbolTreeIR*>& getOverloadings() const noexcept;
 

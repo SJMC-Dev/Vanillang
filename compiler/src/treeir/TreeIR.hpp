@@ -1,5 +1,6 @@
 #pragma once
 
+#include "common/SourceLocation.hpp"
 #include <concepts>
 #include <cstdint>
 
@@ -22,7 +23,9 @@ namespace vnlc {
             CUSTOMIZED_TYPE,
         } tag;
 
-        TreeIR(Tag tag);
+        SourceLocation location;
+
+        TreeIR(Tag tag, const SourceLocation& location);
 
     public:
         static constexpr Tag minTag = Tag::TREE_IR;
@@ -30,6 +33,8 @@ namespace vnlc {
 
         template <treeIR To, treeIR From>
         static To* cast(From* from) noexcept;
+
+        [[nodiscard]] const SourceLocation& locate() const noexcept;
 
         virtual ~TreeIR() = default;
     };

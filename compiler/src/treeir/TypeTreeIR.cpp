@@ -1,18 +1,19 @@
 #include "TypeTreeIR.hpp"
 #include "common/Enums.hpp"
+#include "common/SourceLocation.hpp"
 #include <utility>
 
 namespace vnlc {
-    TypeTreeIR::TypeTreeIR(Tag tag) noexcept : TreeIR(tag) {}
+    TypeTreeIR::TypeTreeIR(Tag tag, const SourceLocation& location) noexcept : TreeIR(tag, location) {}
 
-    PrimitiveTypeTreeIR::PrimitiveTypeTreeIR(PrimitiveTypeKind kind) noexcept : TypeTreeIR(Tag::PRIMITIVE_TYPE), kind(kind) {}
+    PrimitiveTypeTreeIR::PrimitiveTypeTreeIR(PrimitiveTypeKind kind, const SourceLocation& location) noexcept : TypeTreeIR(Tag::PRIMITIVE_TYPE, location), kind(kind) {}
 
     PrimitiveTypeKind PrimitiveTypeTreeIR::getKind() const noexcept {
         return kind;
     }
 
-    FunctionTypeTreeIR::FunctionTypeTreeIR(FunctionTypeKind kind, std::vector<const TypeTreeIR*>&& parameters, const TypeTreeIR* returnType) noexcept
-        : TypeTreeIR(Tag::FUNCTION_TYPE),
+    FunctionTypeTreeIR::FunctionTypeTreeIR(FunctionTypeKind kind, std::vector<const TypeTreeIR*>&& parameters, const TypeTreeIR* returnType, const SourceLocation& location) noexcept
+        : TypeTreeIR(Tag::FUNCTION_TYPE, location),
           kind(kind),
           parameters(std::move(parameters)),
           returnType(returnType) {}
@@ -29,7 +30,10 @@ namespace vnlc {
         return returnType;
     }
 
-    CustomizedTypeTreeIR::CustomizedTypeTreeIR(CustomizedTypeKind kind, const SymbolTreeIR& symbol) noexcept : TypeTreeIR(Tag::CUSTOMIZED_TYPE), kind(kind), symbol(&symbol) {}
+    CustomizedTypeTreeIR::CustomizedTypeTreeIR(CustomizedTypeKind kind, const SymbolTreeIR& symbol, const SourceLocation& location) noexcept
+        : TypeTreeIR(Tag::CUSTOMIZED_TYPE, location),
+          kind(kind),
+          symbol(&symbol) {}
 
     CustomizedTypeKind CustomizedTypeTreeIR::getKind() const noexcept {
         return kind;

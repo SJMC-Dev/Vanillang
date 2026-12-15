@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/Enums.hpp"
+#include "common/SourceLocation.hpp"
 #include "treeir/SymbolTreeIR.hpp"
 #include "treeir/TreeIR.hpp"
 #include <vector>
@@ -8,7 +9,7 @@
 namespace vnlc {
     class TypeTreeIR : public TreeIR {
     protected:
-        TypeTreeIR(Tag tag) noexcept;
+        TypeTreeIR(Tag tag, const SourceLocation& location) noexcept;
 
     public:
         static constexpr Tag minTag = Tag::TYPE;
@@ -27,7 +28,7 @@ namespace vnlc {
 
         PrimitiveTypeTreeIR() = delete;
 
-        PrimitiveTypeTreeIR(PrimitiveTypeKind kind) noexcept;
+        PrimitiveTypeTreeIR(PrimitiveTypeKind kind, const SourceLocation& location) noexcept;
 
         [[nodiscard]] PrimitiveTypeKind getKind() const noexcept;
     };
@@ -44,7 +45,7 @@ namespace vnlc {
 
         FunctionTypeTreeIR() = delete;
 
-        FunctionTypeTreeIR(FunctionTypeKind kind, std::vector<const TypeTreeIR*>&& parameters, const TypeTreeIR* returnType) noexcept;
+        FunctionTypeTreeIR(FunctionTypeKind kind, std::vector<const TypeTreeIR*>&& parameters, const TypeTreeIR* returnType, const SourceLocation& location) noexcept;
 
         [[nodiscard]] FunctionTypeKind getKind() const noexcept;
         [[nodiscard]] const std::vector<const TypeTreeIR*>& getParameters() const noexcept;
@@ -62,7 +63,7 @@ namespace vnlc {
 
         CustomizedTypeTreeIR() = delete;
 
-        CustomizedTypeTreeIR(CustomizedTypeKind kind, const SymbolTreeIR& symbol) noexcept;
+        CustomizedTypeTreeIR(CustomizedTypeKind kind, const SymbolTreeIR& symbol, const SourceLocation& location) noexcept;
 
         [[nodiscard]] CustomizedTypeKind getKind() const noexcept;
         [[nodiscard]] const SymbolTreeIR& getSymbol() const noexcept;

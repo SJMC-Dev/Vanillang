@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/Enums.hpp"
+#include "common/SourceLocation.hpp"
 #include "treeir/SymbolTreeIR.hpp"
 #include "treeir/TreeIR.hpp"
 #include <string_view>
@@ -19,7 +20,7 @@ namespace vnlc {
 
         ScopeTreeIR() = delete;
 
-        ScopeTreeIR(Context context, const ScopeTreeIR* parent) noexcept;
+        ScopeTreeIR(Context context, const ScopeTreeIR* parent, const SourceLocation& location) noexcept;
 
         [[nodiscard]] Context getContext() const noexcept;
         [[nodiscard]] const ScopeTreeIR* getParent() const noexcept;

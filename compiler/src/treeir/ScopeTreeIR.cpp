@@ -1,9 +1,10 @@
 #include "ScopeTreeIR.hpp"
 #include "common/Enums.hpp"
+#include "common/SourceLocation.hpp"
 #include "treeir/SymbolTreeIR.hpp"
 
 namespace vnlc {
-    ScopeTreeIR::ScopeTreeIR(Context context, const ScopeTreeIR* parent) noexcept : TreeIR(Tag::SCOPE), context(context), parent(parent) {}
+    ScopeTreeIR::ScopeTreeIR(Context context, const ScopeTreeIR* parent, const SourceLocation& location) noexcept : TreeIR(Tag::SCOPE, location), context(context), parent(parent) {}
 
     Context ScopeTreeIR::getContext() const noexcept {
         return context;
