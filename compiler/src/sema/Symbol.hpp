@@ -19,7 +19,6 @@ namespace vnlc {
 
     protected:
         enum class Tag : std::uint8_t {
-            SYMBOL,
             REGULAR_SYMBOL,
             FUNCTION_SYMBOL,
         } tag;
@@ -29,9 +28,6 @@ namespace vnlc {
         Symbol(Tag tag, std::string&& name, const SourceLocation& location) noexcept;
 
     public:
-        static constexpr Tag minTag = Tag::SYMBOL;
-        static constexpr Tag maxTag = Tag::FUNCTION_SYMBOL;
-
         template <symbol To, symbol From>
         [[nodiscard]] static To* cast(From* from) noexcept;
 
@@ -48,8 +44,7 @@ namespace vnlc {
         const Scope* scope; // nullptr if no associated scope
 
     public:
-        static constexpr Tag minTag = Tag::REGULAR_SYMBOL;
-        static constexpr Tag maxTag = Tag::REGULAR_SYMBOL;
+        static constexpr Tag classTag = Tag::REGULAR_SYMBOL;
 
         RegularSymbol() = delete;
 
@@ -63,8 +58,7 @@ namespace vnlc {
         std::vector<const RegularSymbol*> overloadings; // empty if no overloading
 
     public:
-        static constexpr Tag minTag = Tag::FUNCTION_SYMBOL;
-        static constexpr Tag maxTag = Tag::FUNCTION_SYMBOL;
+        static constexpr Tag classTag = Tag::FUNCTION_SYMBOL;
 
         FunctionSymbol() = delete;
 

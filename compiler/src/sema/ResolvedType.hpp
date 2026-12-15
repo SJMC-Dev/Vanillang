@@ -15,7 +15,6 @@ namespace vnlc {
     class ResolvedType {
     protected:
         enum class Tag : std::uint8_t {
-            RESOLVED_TYPE,
             PRIMITIVE_TYPE,
             FUNCTION_TYPE,
             CUSTOMIZED_TYPE,
@@ -26,9 +25,6 @@ namespace vnlc {
         ResolvedType(Tag tag, const SourceLocation& location) noexcept;
 
     public:
-        static constexpr Tag minTag = Tag::RESOLVED_TYPE;
-        static constexpr Tag maxTag = Tag::CUSTOMIZED_TYPE;
-
         template <resolvedType To, resolvedType From>
         [[nodiscard]] static To* cast(From* from) noexcept;
 
@@ -44,8 +40,7 @@ namespace vnlc {
         PrimitiveTypeKind kind;
 
     public:
-        static constexpr Tag minTag = Tag::PRIMITIVE_TYPE;
-        static constexpr Tag maxTag = Tag::PRIMITIVE_TYPE;
+        static constexpr Tag classTag = Tag::PRIMITIVE_TYPE;
 
         PrimitiveType() = delete;
 
@@ -61,8 +56,7 @@ namespace vnlc {
         const ResolvedType* returnType;              // nullptr if no return type
 
     public:
-        static constexpr Tag minTag = Tag::FUNCTION_TYPE;
-        static constexpr Tag maxTag = Tag::FUNCTION_TYPE;
+        static constexpr Tag classTag = Tag::FUNCTION_TYPE;
 
         FunctionType() = delete;
 
@@ -79,8 +73,7 @@ namespace vnlc {
         const Symbol* symbol;
 
     public:
-        static constexpr Tag minTag = Tag::CUSTOMIZED_TYPE;
-        static constexpr Tag maxTag = Tag::CUSTOMIZED_TYPE;
+        static constexpr Tag classTag = Tag::CUSTOMIZED_TYPE;
 
         CustomizedType() = delete;
 
