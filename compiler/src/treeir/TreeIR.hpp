@@ -31,3 +31,5 @@ namespace vnlc {
         virtual ~TreeIR() = default;
     };
 } // namespace vnlc
+
+#include "treeir/TreeIR.tpp"
