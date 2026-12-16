@@ -4,7 +4,9 @@
 #include "treeir/DeclarationTreeIR.hpp"
 #include "treeir/TreeIR.hpp"
 #include <memory>
+#include <span>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -26,6 +28,9 @@ namespace vnlc {
         [[nodiscard]] const ModuleNode& getAST() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<DeclarationTreeIR>>& getDeclarations() const noexcept;
         [[nodiscard]] const std::unordered_map<std::string, std::vector<const DeclarationTreeIR*>>& getSymbols() const noexcept;
+
+        [[nodiscard]] std::span<const DeclarationTreeIR* const> lookupLocal(std::string_view name) const override;
+        [[nodiscard]] std::span<const DeclarationTreeIR* const> lookup(std::string_view name) const override;
 
         DeclarationTreeIR& addDeclaration(std::unique_ptr<DeclarationTreeIR>&& declaration);
         void bindSymbol(std::string&& name, const DeclarationTreeIR& declaration);

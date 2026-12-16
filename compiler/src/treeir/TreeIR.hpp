@@ -3,8 +3,11 @@
 #include "common/SourceLocation.hpp"
 #include <concepts>
 #include <cstdint>
+#include <span>
+#include <string_view>
 
 namespace vnlc {
+    class DeclarationTreeIR;
     class TreeIR;
     template <typename T>
     concept treeIR = std::derived_from<T, TreeIR>;
@@ -28,6 +31,9 @@ namespace vnlc {
         static To* cast(From* from) noexcept;
 
         [[nodiscard]] const SourceLocation& locate() const noexcept;
+
+        [[nodiscard]] virtual std::span<const DeclarationTreeIR* const> lookupLocal(std::string_view name) const = 0;
+        [[nodiscard]] virtual std::span<const DeclarationTreeIR* const> lookup(std::string_view name) const = 0;
 
         virtual ~TreeIR() = default;
     };

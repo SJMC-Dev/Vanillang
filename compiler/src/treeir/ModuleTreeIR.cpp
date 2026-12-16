@@ -2,7 +2,9 @@
 #include "ast/ModuleNode.hpp"
 #include "treeir/DeclarationTreeIR.hpp"
 #include <memory>
+#include <span>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -20,6 +22,16 @@ namespace vnlc {
 
     const std::unordered_map<std::string, std::vector<const DeclarationTreeIR*>>& ModuleTreeIR::getSymbols() const noexcept {
         return symbols;
+    }
+
+    std::span<const DeclarationTreeIR* const> ModuleTreeIR::lookupLocal(std::string_view name) const {
+        const auto found = symbols.find(std::string(name));
+        if (found == symbols.end()) return {};
+        return found->second;
+    }
+
+    std::span<const DeclarationTreeIR* const> ModuleTreeIR::lookup(std::string_view name) const {
+        return lookupLocal(name);
     }
 
     DeclarationTreeIR& ModuleTreeIR::addDeclaration(std::unique_ptr<DeclarationTreeIR>&& declaration) {
