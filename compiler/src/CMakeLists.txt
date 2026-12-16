@@ -16,6 +16,8 @@ add_library(
     ast/ModuleNode.cpp
     sema/Sema.cpp
     treeir/TreeIR.cpp
+    treeir/DeclarationTreeIR.cpp
+    treeir/ModuleTreeIR.cpp
 )
 
 target_include_directories(
