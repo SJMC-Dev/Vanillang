@@ -14,9 +14,6 @@ add_library(
     ast/IdentifierNode.cpp
     ast/TypeAnnotationNode.cpp
     ast/ModuleNode.cpp
-    sema/Scope.cpp
-    sema/Symbol.cpp
-    sema/ResolvedType.cpp
     treeir/TreeIR.cpp
 )
 
