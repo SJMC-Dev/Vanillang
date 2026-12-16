@@ -1,0 +1,32 @@
+#include "ModuleTreeIR.hpp"
+#include "ast/ModuleNode.hpp"
+#include "treeir/DeclarationTreeIR.hpp"
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace vnlc {
+    ModuleTreeIR::ModuleTreeIR(const ModuleNode& ast) noexcept : TreeIR(Tag::MODULE, ast.locate()), ast(&ast) {}
+
+    const ModuleNode& ModuleTreeIR::getAST() const noexcept {
+        return *ast;
+    }
+
+    const std::vector<std::unique_ptr<DeclarationTreeIR>>& ModuleTreeIR::getDeclarations() const noexcept {
+        return declarations;
+    }
+
+    const std::unordered_map<std::string, std::vector<const DeclarationTreeIR*>>& ModuleTreeIR::getSymbols() const noexcept {
+        return symbols;
+    }
+
+    DeclarationTreeIR& ModuleTreeIR::addDeclaration(std::unique_ptr<DeclarationTreeIR>&& declaration) {
+        return *declarations.emplace_back(std::move(declaration));
+    }
+
+    void ModuleTreeIR::bindSymbol(std::string&& name, const DeclarationTreeIR& declaration) {
+        symbols[std::move(name)].push_back(&declaration);
+    }
+} // namespace vnlc
