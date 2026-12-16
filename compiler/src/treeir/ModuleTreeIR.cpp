@@ -16,6 +16,10 @@ namespace vnlc {
         return *ast;
     }
 
+    std::string_view ModuleTreeIR::getFullName() const noexcept {
+        return fullName;
+    }
+
     const std::vector<std::unique_ptr<DeclarationTreeIR>>& ModuleTreeIR::getDeclarations() const noexcept {
         return declarations;
     }

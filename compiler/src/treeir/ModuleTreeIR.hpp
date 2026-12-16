@@ -28,6 +28,7 @@ namespace vnlc {
 
         [[nodiscard]] const ModuleNode& getAST() const noexcept override;
 
+        [[nodiscard]] std::string_view getFullName() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<DeclarationTreeIR>>& getDeclarations() const noexcept;
         [[nodiscard]] const std::unordered_map<std::string, std::vector<const DeclarationTreeIR*>>& getSymbols() const noexcept;
 
