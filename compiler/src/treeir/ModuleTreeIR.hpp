@@ -14,6 +14,7 @@ namespace vnlc {
     class ModuleTreeIR : public TreeIR {
     private:
         const ModuleNode* ast;
+        std::string fullName;
         std::vector<std::unique_ptr<DeclarationTreeIR>> declarations;                   // empty if no declaration
         std::unordered_map<std::string, std::vector<const DeclarationTreeIR*>> symbols; // empty if no symbol
 

@@ -10,7 +10,7 @@
 #include <vector>
 
 namespace vnlc {
-    ModuleTreeIR::ModuleTreeIR(const ModuleNode& ast) noexcept : TreeIR(Tag::MODULE, ast.locate()), ast(&ast) {}
+    ModuleTreeIR::ModuleTreeIR(const ModuleNode& ast) noexcept : TreeIR(Tag::MODULE, ast.locate()), ast(&ast), fullName(ast.getFullName()) {}
 
     const ModuleNode& ModuleTreeIR::getAST() const noexcept {
         return *ast;
