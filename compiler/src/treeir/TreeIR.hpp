@@ -7,6 +7,7 @@
 #include <string_view>
 
 namespace vnlc {
+    class ASTNode;
     class DeclarationTreeIR;
     class TreeIR;
     template <typename T>
@@ -31,6 +32,8 @@ namespace vnlc {
         static To* cast(From* from) noexcept;
 
         [[nodiscard]] const SourceLocation& locate() const noexcept;
+
+        [[nodiscard]] virtual const ASTNode& getAST() const noexcept = 0;
 
         [[nodiscard]] virtual std::span<const DeclarationTreeIR* const> lookupLocal(std::string_view name) const = 0;
         [[nodiscard]] virtual std::span<const DeclarationTreeIR* const> lookup(std::string_view name) const = 0;

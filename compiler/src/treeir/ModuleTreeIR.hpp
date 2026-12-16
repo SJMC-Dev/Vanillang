@@ -26,7 +26,8 @@ namespace vnlc {
 
         explicit ModuleTreeIR(const ModuleNode& ast);
 
-        [[nodiscard]] const ModuleNode& getAST() const noexcept;
+        [[nodiscard]] const ModuleNode& getAST() const noexcept override;
+
         [[nodiscard]] const std::vector<std::unique_ptr<DeclarationTreeIR>>& getDeclarations() const noexcept;
         [[nodiscard]] const std::unordered_map<std::string, std::vector<const DeclarationTreeIR*>>& getSymbols() const noexcept;
 
