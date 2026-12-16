@@ -24,7 +24,7 @@ namespace vnlc {
 
         ModuleTreeIR() = delete;
 
-        explicit ModuleTreeIR(const ModuleNode& ast) noexcept;
+        explicit ModuleTreeIR(const ModuleNode& ast);
 
         [[nodiscard]] const ModuleNode& getAST() const noexcept;
         [[nodiscard]] const std::vector<std::unique_ptr<DeclarationTreeIR>>& getDeclarations() const noexcept;
