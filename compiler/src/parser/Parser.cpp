@@ -70,12 +70,12 @@ namespace vnlc {
         });
 
         constexpr std::array reversibleBinaryOperators = {
-            TokenKind::PLUS, TokenKind::MINUS, TokenKind::ASTERISK, TokenKind::SLASH, TokenKind::DOUBLE_SLASH, TokenKind::PERCENT, TokenKind::DOUBLE_ASTERISK,
+            TokenKind::PLUS,    TokenKind::MINUS,           TokenKind::ASTERISK,  TokenKind::SLASH, TokenKind::DOUBLE_SLASH,
+            TokenKind::PERCENT, TokenKind::DOUBLE_ASTERISK, TokenKind::AMPERSAND, TokenKind::PIPE,  TokenKind::CARET,
         };
 
         constexpr std::array nonReversibleBinaryOperators = {
-            TokenKind::DOUBLE_EQUAL,      TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE, TokenKind::AMPERSAND,          TokenKind::PIPE,       TokenKind::CARET,
-            TokenKind::DOUBLE_LEFT_ANGLE, TokenKind::DOUBLE_RIGHT_ANGLE,           TokenKind::TRIPLE_RIGHT_ANGLE, TokenKind::DOUBLE_DOT,
+            TokenKind::DOUBLE_EQUAL, TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE, TokenKind::DOUBLE_LEFT_ANGLE, TokenKind::DOUBLE_RIGHT_ANGLE, TokenKind::TRIPLE_RIGHT_ANGLE, TokenKind::DOUBLE_DOT,
         };
 
         constexpr auto binaryOverloadNames = std::to_array<std::pair<TokenKind, std::string_view>>({
@@ -105,6 +105,9 @@ namespace vnlc {
             { TokenKind::DOUBLE_SLASH, "ridiv" },
             { TokenKind::PERCENT, "rmod" },
             { TokenKind::DOUBLE_ASTERISK, "rexp" },
+            { TokenKind::AMPERSAND, "rband" },
+            { TokenKind::PIPE, "rbor" },
+            { TokenKind::CARET, "rbxor" },
         });
 
         constexpr std::array equalityOperators = {
