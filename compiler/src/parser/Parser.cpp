@@ -2977,16 +2977,70 @@ namespace vnlc {
     LogicalAndExpressionParsingResult Parser::parseLogicalAndExpression() {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseEqualityExpression();
+        auto leftResult = parseBitwiseOrExpression();
         auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::DOUBLE_AMPERSAND)) {
-            auto rightResult = parseEqualityExpression();
+            auto rightResult = parseBitwiseOrExpression();
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
 
             leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::LOGICAL_AND, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
+        }
+
+        return { .expression = std::move(leftExpr) };
+    }
+
+    BitwiseOrExpressionParsingResult Parser::parseBitwiseOrExpression() {
+        SourceLocation firstLoc = locate();
+
+        auto leftResult = parseBitwiseXorExpression();
+        auto leftExpr = std::move(leftResult.expression);
+
+        while (match(TokenKind::PIPE)) {
+            auto rightResult = parseBitwiseXorExpression();
+            auto rightExpr = std::move(rightResult.expression);
+
+            SourceLocation lastLoc = locate();
+
+            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_OR, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
+        }
+
+        return { .expression = std::move(leftExpr) };
+    }
+
+    BitwiseXorExpressionParsingResult Parser::parseBitwiseXorExpression() {
+        SourceLocation firstLoc = locate();
+
+        auto leftResult = parseBitwiseAndExpression();
+        auto leftExpr = std::move(leftResult.expression);
+
+        while (match(TokenKind::CARET)) {
+            auto rightResult = parseBitwiseAndExpression();
+            auto rightExpr = std::move(rightResult.expression);
+
+            SourceLocation lastLoc = locate();
+
+            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_XOR, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
+        }
+
+        return { .expression = std::move(leftExpr) };
+    }
+
+    BitwiseAndExpressionParsingResult Parser::parseBitwiseAndExpression() {
+        SourceLocation firstLoc = locate();
+
+        auto leftResult = parseEqualityExpression();
+        auto leftExpr = std::move(leftResult.expression);
+
+        while (match(TokenKind::AMPERSAND)) {
+            auto rightResult = parseEqualityExpression();
+            auto rightExpr = std::move(rightResult.expression);
+
+            SourceLocation lastLoc = locate();
+
+            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_AND, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
         }
 
         return { .expression = std::move(leftExpr) };
@@ -3056,7 +3110,7 @@ namespace vnlc {
         SourceLocation firstLoc = locate();
 
         if (match(TokenKind::DOUBLE_DOT)) {
-            auto endResult = parseBitwiseOrExpression();
+            auto endResult = parseShiftExpression();
             auto endExpr = std::move(endResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3066,12 +3120,12 @@ namespace vnlc {
             return { .expression = std::move(node) };
         }
 
-        auto startResult = parseBitwiseOrExpression();
+        auto startResult = parseShiftExpression();
         auto startExpr = std::move(startResult.expression);
 
         if (match(TokenKind::DOUBLE_DOT)) {
             if (checkAny(expressionStarters)) {
-                auto endResult = parseBitwiseOrExpression();
+                auto endResult = parseShiftExpression();
                 auto endExpr = std::move(endResult.expression);
 
                 SourceLocation lastLoc = locate();
@@ -3089,60 +3143,6 @@ namespace vnlc {
         }
 
         return { .expression = std::move(startExpr) };
-    }
-
-    BitwiseOrExpressionParsingResult Parser::parseBitwiseOrExpression() {
-        SourceLocation firstLoc = locate();
-
-        auto leftResult = parseBitwiseXorExpression();
-        auto leftExpr = std::move(leftResult.expression);
-
-        while (match(TokenKind::PIPE)) {
-            auto rightResult = parseBitwiseXorExpression();
-            auto rightExpr = std::move(rightResult.expression);
-
-            SourceLocation lastLoc = locate();
-
-            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_OR, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
-        }
-
-        return { .expression = std::move(leftExpr) };
-    }
-
-    BitwiseXorExpressionParsingResult Parser::parseBitwiseXorExpression() {
-        SourceLocation firstLoc = locate();
-
-        auto leftResult = parseBitwiseAndExpression();
-        auto leftExpr = std::move(leftResult.expression);
-
-        while (match(TokenKind::CARET)) {
-            auto rightResult = parseBitwiseAndExpression();
-            auto rightExpr = std::move(rightResult.expression);
-
-            SourceLocation lastLoc = locate();
-
-            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_XOR, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
-        }
-
-        return { .expression = std::move(leftExpr) };
-    }
-
-    BitwiseAndExpressionParsingResult Parser::parseBitwiseAndExpression() {
-        SourceLocation firstLoc = locate();
-
-        auto leftResult = parseShiftExpression();
-        auto leftExpr = std::move(leftResult.expression);
-
-        while (match(TokenKind::AMPERSAND)) {
-            auto rightResult = parseShiftExpression();
-            auto rightExpr = std::move(rightResult.expression);
-
-            SourceLocation lastLoc = locate();
-
-            leftExpr = std::make_unique<BinaryExpressionNode>(BinaryExpressionKind::BITWISE_AND, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
-        }
-
-        return { .expression = std::move(leftExpr) };
     }
 
     ShiftExpressionParsingResult Parser::parseShiftExpression() {

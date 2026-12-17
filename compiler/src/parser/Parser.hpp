@@ -135,13 +135,13 @@ namespace vnlc {
         [[nodiscard]] NullishCoalescingExpressionParsingResult parseNullishCoalescingExpression();
         [[nodiscard]] LogicalOrExpressionParsingResult parseLogicalOrExpression();
         [[nodiscard]] LogicalAndExpressionParsingResult parseLogicalAndExpression();
+        [[nodiscard]] BitwiseOrExpressionParsingResult parseBitwiseOrExpression();
+        [[nodiscard]] BitwiseXorExpressionParsingResult parseBitwiseXorExpression();
+        [[nodiscard]] BitwiseAndExpressionParsingResult parseBitwiseAndExpression();
         [[nodiscard]] EqualityExpressionParsingResult parseEqualityExpression();
         [[nodiscard]] InstanceofExpressionParsingResult parseInstanceofExpression();
         [[nodiscard]] RelationalExpressionParsingResult parseRelationalExpression();
         [[nodiscard]] RangeExpressionParsingResult parseRangeExpression();
-        [[nodiscard]] BitwiseOrExpressionParsingResult parseBitwiseOrExpression();
-        [[nodiscard]] BitwiseXorExpressionParsingResult parseBitwiseXorExpression();
-        [[nodiscard]] BitwiseAndExpressionParsingResult parseBitwiseAndExpression();
         [[nodiscard]] ShiftExpressionParsingResult parseShiftExpression();
         [[nodiscard]] AdditiveExpressionParsingResult parseAdditiveExpression();
         [[nodiscard]] MultiplicativeExpressionParsingResult parseMultiplicativeExpression();
