@@ -50,27 +50,29 @@
 
 ## 其他运算符
 
-| 运算符       | 描述                                                                                                             | 是否支持重载 | 重载参数个数 | 重载参数表达式形式                                                                                 | 重载返回值类型                                                                  | 重载名 |
-| ------------ | ---------------------------------------------------------------------------------------------------------------- | ------------ | ------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------ |
-| `.`          | 成员访问运算符，用于访问作用域内的标识符                                                                         | 否           | -            | -                                                                                                  | -                                                                               | -      |
-| `?.`         | 安全成员访问运算符，用于访问 `Optional` 对象的属性或方法，如果对象为 `none` 则返回 `none`                        | 否           | -            | -                                                                                                  | -                                                                               | -      |
-| `[]`         | 索引访问运算符，用于访问元素；切片访问运算符，用于访问字符串的子串                                               | 是           | 1 或 2       | `this[index: K]` 或 `this[index: K] = value: T`，其中 `K` 为任意非 `Optional` 类型，`T` 为元素类型 | 只有一个参数时返回 `Optional<T>`， 其中 `T` 为元素类型，有两个参数时返回 `void` | `idx`  |
-| `()`         | 函数调用运算符，用于调用函数或方法                                                                               | 是           | 不限         | `this(参数列表)`，其中参数列表不限                                                                 | 不限                                                                            | `call` |
-| `?:`         | 条件表达式运算符，根据条件表达式的值选择返回结果                                                                 | 否           | -            | -                                                                                                  | -                                                                               | -      |
-| `??`         | 空值合并运算符，当左值不为 `none` 时返回左值，否则返回右值，左值需为 `Optional` 类型，右值不能为 `Optional` 类型 | 否           | -            | -                                                                                                  | -                                                                               | -      |
-| `..`         | 范围语法，用于生成一个包含起始和结束值的 `Range` 结构，仅当作用于基本的整数类型时可以省略一个边界                | 是           | 1            | `this..other: T`，其中 `T` 为 `this` 的类型                                                        | `Range<T>`，其中 `T` 为 `this` 的类型                                           | `rnge` |
-| `instanceof` | 判断一个对象的运行时类型                                                                                         | 否           | -            | -                                                                                                  | -                                                                               | -      |
+| 运算符       | 描述                                                                                                             | 是否支持重载 | 重载参数个数 | 重载参数表达式形式                                                                                 | 重载返回值类型                                                                  | 重载名           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------- | ------------ | ------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------- |
+| `.`          | 成员访问运算符，用于访问作用域内的标识符                                                                         | 否           | -            | -                                                                                                  | -                                                                               | -                |
+| `?.`         | 安全成员访问运算符，用于访问 `Optional` 对象的属性或方法，如果对象为 `none` 则返回 `none`                        | 否           | -            | -                                                                                                  | -                                                                               | -                |
+| `[]`         | 索引访问运算符，用于访问元素；切片访问运算符，用于访问字符串的子串                                               | 是           | 1 或 2       | `this[index: K]` 或 `this[index: K] = value: T`，其中 `K` 为任意非 `Optional` 类型，`T` 为元素类型 | 只有一个参数时返回 `Optional<T>`， 其中 `T` 为元素类型，有两个参数时返回 `void` | `idx`            |
+| `()`         | 函数调用运算符，用于调用函数或方法                                                                               | 是           | 不限         | `this(参数列表)`，其中参数列表不限                                                                 | 不限                                                                            | `call`           |
+| `?:`         | 条件表达式运算符，根据条件表达式的值选择返回结果                                                                 | 否           | -            | -                                                                                                  | -                                                                               | -                |
+| `??`         | 空值合并运算符，当左值不为 `none` 时返回左值，否则返回右值，左值需为 `Optional` 类型，右值不能为 `Optional` 类型 | 否           | -            | -                                                                                                  | -                                                                               | -                |
+| `..`         | 范围语法，用于生成一个包含起始和结束值的 `Range` 结构，仅当作用于基本的整数类型时可以省略一个边界                | 是           | 1            | `this..other: T`，其中 `T` 为 `this` 的类型                                                        | `Range<T>`，其中 `T` 为 `this` 的类型                                           | `rnge`           |
+| `instanceof` | 判断一个对象的运行时类型                                                                                         | 否           | -            | -                                                                                                  | -                                                                               | -                |
+| 基本类型名   | 显式转换到基本类型                                                                                               | 是           | 0            | `string(this)`，其余类型类似                                                                       | 对应的基本类型                                                                  | 对应的基本类型名 |
 
 ---
 
 **附：Vanillang 可重载运算符文法产生式**
 
 ```ebnf
-ParameterExpression ::= UnaryParameterExpression | BinaryParameterExpression | FunctionCallParameterExpression | SubscriptParameterExpression;
+ParameterExpression ::= UnaryParameterExpression | BinaryParameterExpression | FunctionCallParameterExpression | SubscriptParameterExpression | ConversionParameterExpression;
 UnaryParameterExpression ::= ('+' | '-' | '~') 'this';
 BinaryParameterExpression ::= ('this' (ReversibleBinaryOperator | NonReversibleBinaryOperator) OperatorParameter) | (OperatorParameter ReversibleBinaryOperator 'this');
 FunctionCallParameterExpression ::= 'this' '(' [ParameterList] ')';
 SubscriptParameterExpression ::= 'this' '[' OperatorParameter ']' ['=' OperatorParameter];
+ConversionParameterExpression ::= PrimitiveType '(' 'this' ')';
 ReversibleBinaryOperator ::= '+' | '-' | '*' | '/' | '//' | '%' | '**' | '&' | '|' | '^';
 NonReversibleBinaryOperator ::= '==' | '<=>' | '<<' | '>>' | '>>>' | '..';
 OperatorParameter ::= Identifier ':' Type;
