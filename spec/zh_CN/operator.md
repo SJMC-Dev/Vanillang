@@ -12,7 +12,7 @@
 | `/`    | 二元运算符，用于两数相除，结果为浮点数                         | 是           | 1            | `this / other: T` 或 `other: T / this`，其中 `T` 为任意非 `Optional` 类型          | 不限                                                     | `div` 或 `rdiv`         |
 | `//`   | 二元运算符，用于两数整除，结果向下取整                         | 是           | 1            | `this // other: T` 或 `other: T // this`，其中 `T` 为任意非 `Optional` 类型        | 不限                                                     | `idiv` 或 `ridiv`       |
 | `%`    | 二元运算符，用于两数取模，结果符号与除数相同                   | 是           | 1            | `this % other: T` 或 `other: T % this`，其中 `T` 为任意非 `Optional` 类型          | 不限                                                     | `mod` 或 `rmod`         |
-| `**`   | 二元运算符，用于幂运算                                         | 是           | 1            | `this ** other: T` 或 `other: T ** this`，其中 `T` 为任意非 `Optional` 类型        | 不限                                                     | `exp` 或 `rexp`         |
+| `**`   | 二元运算符，用于幂运算                                         | 是           | 1            | `this ** other: T` 或 `other: T ** this`，其中 `T` 为任意非 `Optional` 类型        | 不限                                                     | `pow` 或 `rpow`         |
 
 ## 比较运算符
 
