@@ -38,15 +38,15 @@
 
 ## 位运算符
 
-| 运算符 | 描述                                                                   | 是否支持重载 | 重载参数个数 | 重载参数表达式形式                            | 重载返回值类型       | 重载名 |
-| ------ | ---------------------------------------------------------------------- | ------------ | ------------ | --------------------------------------------- | -------------------- | ------ |
-| `&`    | 位与运算符，对两个整数的每一位执行逻辑与操作                           | 是           | 1            | `this & other: T`，其中 `T` 为 `this` 的类型  | 与 `this` 的类型相同 | `band` |
-| `\|`   | 位或运算符，对两个整数的每一位执行逻辑或操作                           | 是           | 1            | `this \| other: T`，其中 `T` 为 `this` 的类型 | 与 `this` 的类型相同 | `bor`  |
-| `^`    | 位异或运算符，对两个整数的每一位执行逻辑异或操作                       | 是           | 1            | `this ^ other: T`，其中 `T` 为 `this` 的类型  | 与 `this` 的类型相同 | `bxor` |
-| `~`    | 位非运算符，对一个整数的每一位执行逻辑非操作                           | 是           | 0            | `~this`                                       | 与 `this` 的类型相同 | `bnot` |
-| `<<`   | 算术左移运算符，将一个整数的二进制表示向左移动指定的位数               | 是           | 1            | `this << other: int`                          | 与 `this` 的类型相同 | `sla`  |
-| `>>`   | 算术右移运算符，将一个整数的二进制表示向右移动指定的位数，高位补符号位 | 是           | 1            | `this >> other: int`                          | 与 `this` 的类型相同 | `sra`  |
-| `>>>`  | 逻辑右移运算符，将一个整数的二进制表示向右移动指定的位数，高位补 0     | 是           | 1            | `this >>> other: int`                         | 与 `this` 的类型相同 | `srl`  |
+| 运算符 | 描述                                                                   | 是否支持重载 | 重载参数个数 | 重载参数表达式形式                                                          | 重载返回值类型       | 重载名            |
+| ------ | ---------------------------------------------------------------------- | ------------ | ------------ | --------------------------------------------------------------------------- | -------------------- | ----------------- |
+| `&`    | 位与运算符，对两个整数的每一位执行逻辑与操作                           | 是           | 1            | `this & other: T` 或 `other: T & this`，其中 `T` 为任意非 `Optional` 类型   | 与 `this` 的类型相同 | `band` 或 `rband` |
+| `\|`   | 位或运算符，对两个整数的每一位执行逻辑或操作                           | 是           | 1            | `this \| other: T` 或 `other: T \| this`，其中 `T` 为任意非 `Optional` 类型 | 与 `this` 的类型相同 | `bor` 或 `rbor`   |
+| `^`    | 位异或运算符，对两个整数的每一位执行逻辑异或操作                       | 是           | 1            | `this ^ other: T` 或 `other: T ^ this`，其中 `T` 为任意非 `Optional` 类型   | 与 `this` 的类型相同 | `bxor` 或 `rbxor` |
+| `~`    | 位非运算符，对一个整数的每一位执行逻辑非操作                           | 是           | 0            | `~this`                                                                     | 与 `this` 的类型相同 | `bnot`            |
+| `<<`   | 算术左移运算符，将一个整数的二进制表示向左移动指定的位数               | 是           | 1            | `this << other: int`                                                        | 与 `this` 的类型相同 | `sla`             |
+| `>>`   | 算术右移运算符，将一个整数的二进制表示向右移动指定的位数，高位补符号位 | 是           | 1            | `this >> other: int`                                                        | 与 `this` 的类型相同 | `sra`             |
+| `>>>`  | 逻辑右移运算符，将一个整数的二进制表示向右移动指定的位数，高位补 0     | 是           | 1            | `this >>> other: int`                                                       | 与 `this` 的类型相同 | `srl`             |
 
 ## 其他运算符
 
@@ -71,8 +71,8 @@ UnaryParameterExpression ::= ('+' | '-' | '~') 'this';
 BinaryParameterExpression ::= ('this' (ReversibleBinaryOperator | NonReversibleBinaryOperator) OperatorParameter) | (OperatorParameter ReversibleBinaryOperator 'this');
 FunctionCallParameterExpression ::= 'this' '(' [ParameterList] ')';
 SubscriptParameterExpression ::= 'this' '[' OperatorParameter ']' ['=' OperatorParameter];
-ReversibleBinaryOperator ::= '+' | '-' | '*' | '/' | '//' | '%' | '**';
-NonReversibleBinaryOperator ::= '==' | '<=>' | '&' | '|' | '^' | '<<' | '>>' | '>>>' | '..';
+ReversibleBinaryOperator ::= '+' | '-' | '*' | '/' | '//' | '%' | '**' | '&' | '|' | '^';
+NonReversibleBinaryOperator ::= '==' | '<=>' | '<<' | '>>' | '>>>' | '..';
 OperatorParameter ::= Identifier ':' Type;
 ```
 
