@@ -143,6 +143,18 @@ pack {
 }
 ```
 
+支持使用元数据 `autometa` 标注一个普通的 `func`，编译器会自动生成同签名的 `meta` 并进行语义检查，它等价于手写一份函数体完全相同的 `meta`：
+
+```vanillang
+metadata[autometa]
+func clamp(x: int, lo: int, hi: int) -> int {
+    return x < lo ? lo : (x > hi ? hi : x)
+}
+
+const a = clamp(15, 0, 10)    # 实参是常量，选中生成的 meta
+let b = clamp(score, 0, 10)   # 运行时调用 func
+```
+
 ### 结构类型
 
 结构类型一定是纯数据的值类型，具有相同形状的结构类型视为相同，`record` 用于给结构类型起别名。
