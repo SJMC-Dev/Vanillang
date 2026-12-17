@@ -2745,6 +2745,11 @@ namespace vnlc {
             return { .name = std::move(result.name), .parameters = std::move(parameters) };
         }
 
+        if (checkAny(primitiveTypes)) {
+            auto result = parseConversionParameterExpression();
+            return { .name = std::move(result.name), .parameters = std::move(parameters) };
+        }
+
         if (check(TokenKind::THIS) || check(TokenKind::IDENTIFIER)) {
             auto result = parseBinaryParameterExpression();
             parameters.emplace_back(std::move(result.parameter));
@@ -2868,6 +2873,33 @@ namespace vnlc {
         }
 
         return { .name = std::move(name), .indexParameter = std::move(indexResult.declaration), .valueParameter = std::move(valueParameter) };
+    }
+
+    ConversionParameterExpressionParsingResult Parser::parseConversionParameterExpression() {
+        if (!checkAny(primitiveTypes)) {
+            throw SyntaxError("Expected primitive type", locate());
+        }
+
+        SourceLocation firstLoc = locate();
+        std::string nameValue = std::string(peek().getValue());
+        advance();
+        SourceLocation lastLoc = locate();
+
+        auto name = std::make_unique<IdentifierNode>(std::move(nameValue), firstLoc, lastLoc);
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        if (!match(TokenKind::THIS)) {
+            throw SyntaxError("Expected 'this' keyword", locate());
+        }
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')'", locate());
+        }
+
+        return { .name = std::move(name) };
     }
 
     OperatorParameterParsingResult Parser::parseOperatorParameter() {

@@ -127,6 +127,7 @@ namespace vnlc {
         [[nodiscard]] BinaryParameterExpressionParsingResult parseBinaryParameterExpression();
         [[nodiscard]] FunctionCallParameterExpressionParsingResult parseFunctionCallParameterExpression();
         [[nodiscard]] SubscriptParameterExpressionParsingResult parseSubscriptParameterExpression();
+        [[nodiscard]] ConversionParameterExpressionParsingResult parseConversionParameterExpression();
         [[nodiscard]] OperatorParameterParsingResult parseOperatorParameter();
 
         // expr

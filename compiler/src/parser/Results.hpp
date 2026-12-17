@@ -348,6 +348,10 @@ namespace vnlc {
         std::unique_ptr<ValueDeclarationNode> valueParameter; // nullptr if not in the assignment form
     };
 
+    struct ConversionParameterExpressionParsingResult {
+        std::unique_ptr<IdentifierNode> name;
+    };
+
     struct OperatorParameterParsingResult {
         std::unique_ptr<ValueDeclarationNode> declaration;
     };
