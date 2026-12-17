@@ -10,6 +10,7 @@ Vanillang 是为 Minecraft 原版开发设计的领域特定语言，它通过�
 
 | 文档                                       | 内容简介           |
 | ------------------------------------------ | ------------------ |
+| [`project.md`](./zh_CN/project.md)         | 项目规范           |
 | [`package.md`](./zh_CN/package.md)         | 包的相关规范       |
 | [`module.md`](./zh_CN/module.md)           | 模块相关规范       |
 | [`identifier.md`](./zh_CN/identifier.md)   | 标识符相关规范     |
