@@ -5,7 +5,7 @@
 Vanillang 数据包运行时会保留使用部分记分板和命令存储资源，其中：
 
 - 命令存储资源位于项目命名空间中以 `vnl-builtin-` 开头的命令存储内
-- 记分板资源以前缀 `vnl-builtin-%(projectName)-` 开头
+- 记分板资源以前缀 `vnl-builtin-%(namespace)-` 开头
 
 ## 游戏规则约定
 
