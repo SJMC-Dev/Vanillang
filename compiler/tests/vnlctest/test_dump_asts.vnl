@@ -402,7 +402,7 @@ func expressions(a: int, b: int, c: int, flag: bool, text: string, holder: Holde
     let functionReference = identity<string>
     let lessThan = a < b
     let splitShift = a < b >> 1
-    let relationalChain = a < b > c
+    let ambiguousArguments = f(a < b, c > d)
     let character = text[0]
     let slice = text[1..3]
     let prefix = text[..2]

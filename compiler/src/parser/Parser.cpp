@@ -3087,7 +3087,7 @@ namespace vnlc {
         auto leftResult = parseInstanceofExpression();
         auto leftExpr = std::move(leftResult.expression);
 
-        while (checkAny(equalityOperators)) {
+        if (checkAny(equalityOperators)) {
             BinaryExpressionKind operatorKind = std::ranges::find(equalityExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
             auto rightResult = parseInstanceofExpression();
@@ -3095,7 +3095,9 @@ namespace vnlc {
 
             SourceLocation lastLoc = locate();
 
-            leftExpr = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
+            auto node = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
+
+            return { .expression = std::move(node) };
         }
 
         return { .expression = std::move(leftExpr) };
@@ -3127,7 +3129,7 @@ namespace vnlc {
         auto leftResult = parseRangeExpression();
         auto leftExpr = std::move(leftResult.expression);
 
-        while (checkAny(relationalOperators)) {
+        if (checkAny(relationalOperators)) {
             BinaryExpressionKind operatorKind = std::ranges::find(relationalExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
             auto rightResult = parseRangeExpression();
@@ -3135,7 +3137,9 @@ namespace vnlc {
 
             SourceLocation lastLoc = locate();
 
-            leftExpr = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
+            auto node = std::make_unique<BinaryExpressionNode>(operatorKind, std::move(leftExpr), std::move(rightExpr), firstLoc, lastLoc);
+
+            return { .expression = std::move(node) };
         }
 
         return { .expression = std::move(leftExpr) };
