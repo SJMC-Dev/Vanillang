@@ -100,7 +100,8 @@ r'This is also a raw string'
 | `r`  | 原始字符串   | 不支持转义符                               |
 
 注：
-- 前缀不区分大小写。
+- 前缀不区分大小写
+- 相邻的字符串字面量会自动拼接
 
 ## 列表字面量
 
@@ -153,7 +154,7 @@ r'This is also a raw string'
 
 ```ebnf
 Literal ::= Number | String | Boolean | ListLiteral | DictLiteral | Selector;
-String ::= StringLiteral [(StringLiteral | Interpolation)*];
+String ::= (StringLiteral | Interpolation)+;
 Interpolation ::= '$(' Expression ')';
 Boolean ::= 'true' | 'false';
 ListLiteral ::= '[' [Expression (',' Expression)*] ']';
