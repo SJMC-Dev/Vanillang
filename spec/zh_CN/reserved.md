@@ -128,7 +128,7 @@ let add = func(a, b) -> typeof(a + b) { return a + b }
 
 ```text
 { 
-    [func | meta | shad](参数列表) [-> 返回值]
+    [func | meta | shad | comp](参数列表) [-> 返回值]
     函数体
 }
 ```
