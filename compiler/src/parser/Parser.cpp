@@ -22,6 +22,7 @@
 #include <string_view>
 #include <unordered_set>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace vnlc {
@@ -3501,7 +3502,7 @@ namespace vnlc {
             return { .expression = std::move(node) };
         }
 
-        if (check(TokenKind::STRING)) {
+        if (check(TokenKind::STRING) || check(TokenKind::INTERPOLATION_START)) {
             auto result = parseString();
             return { .expression = std::move(result.expression) };
         }
@@ -3538,82 +3539,26 @@ namespace vnlc {
         SourceLocation firstLoc = locate();
         std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>> parts;
 
-        if (!check(TokenKind::STRING)) {
-            throw SyntaxError("Expected string literal", locate());
-        }
-        auto view = peek().getValue();
-
-        if (view.starts_with('"') || view.starts_with('\'')) {
-            std::string value(view.substr(1, view.length() - 2)); // remove quotes
-            parts.emplace_back(std::move(value));
-            advance();
-
-            SourceLocation lastLoc = locate();
-
-            auto node = std::make_unique<StringLiteralExpressionNode>(StringLiteralKind::STRING, std::move(parts), firstLoc, lastLoc);
-            return { .expression = std::move(node) };
-        }
-
-        if (view.starts_with('r') || view.starts_with('R')) {
-            std::string value(view.substr(2, view.length() - 3)); // remove prefix and quotes
-            parts.emplace_back(std::move(value));
-            advance();
-
-            SourceLocation lastLoc = locate();
-
-            auto node = std::make_unique<StringLiteralExpressionNode>(StringLiteralKind::RAW_STRING, std::move(parts), firstLoc, lastLoc);
-            return { .expression = std::move(node) };
-        }
-
-        if (view.starts_with('f') || view.starts_with('F')) {
-            bool firstPart = true;
-            bool singleQuote = view.at(1) == '\'';
-            const auto shouldEnd = [singleQuote](std::string_view view) {
-                char targetChar = singleQuote ? '\'' : '"';
-                std::size_t backslashCount = 0;
-
-                if (!view.ends_with(targetChar)) return false;
-                for (auto it = view.rbegin() + 1; it != view.rend() && *it == '\\'; it++) {
-                    backslashCount++;
-                }
-
-                return backslashCount % 2 == 0;
-            };
-
-            while (check(TokenKind::INTERPOLATION_START) || check(TokenKind::STRING)) {
-                if (check(TokenKind::STRING)) {
-                    auto view = peek().getValue();
-                    advance();
-
-                    if (firstPart) {
-                        view = view.substr(2);
-                        firstPart = false;
-                    }
-                    std::string value(view);
-
-                    bool end = shouldEnd(view);
-                    if (end) value.pop_back();
-                    parts.emplace_back(std::move(value));
-                    if (end) break;
-                    continue;
-                }
-
-                if (check(TokenKind::INTERPOLATION_START)) {
-                    auto result = parseInterpolation();
-                    parts.emplace_back(std::move(result.expression));
-                    continue;
-                }
-
-                throw SyntaxError("Expected string literal or interpolation", locate());
+        do {
+            if (check(TokenKind::INTERPOLATION_START)) {
+                auto result = parseInterpolation();
+                auto expr = std::move(result.expression);
+                parts.emplace_back(std::move(expr));
+                continue;
             }
 
-            SourceLocation lastLoc = locate();
+            if (!check(TokenKind::STRING)) {
+                throw SyntaxError("Expected string literal", locate());
+            }
+            parts.emplace_back(std::string(peek().getValue()));
+            advance();
+        } while (check(TokenKind::STRING) || check(TokenKind::INTERPOLATION_START));
 
-            auto node = std::make_unique<StringLiteralExpressionNode>(StringLiteralKind::FORMAT_STRING, std::move(parts), firstLoc, lastLoc);
-            return { .expression = std::move(node) };
-        }
+        SourceLocation lastLoc = locate();
 
-        throw SyntaxError("Expected string literal", locate());
+        auto node = std::make_unique<StringLiteralExpressionNode>(std::move(parts), firstLoc, lastLoc);
+
+        return { .expression = std::move(node) };
     }
 
     ListLiteralParsingResult Parser::parseListLiteral() {
@@ -3711,20 +3656,11 @@ namespace vnlc {
     DictEntryParsingResult Parser::parseDictEntry() {
         std::string key;
 
-        if (check(TokenKind::STRING)) {
-            auto view = peek().getValue();
-            if (!view.starts_with('"') && !view.starts_with('\'')) {
-                throw SyntaxError("Expected simple string literal", locate());
-            }
-
-            key = std::string(view.substr(1, peek().getValue().length() - 2)); // remove the surrounding quotes
-            advance();
-        } else if (checkGeneralizedIdentifier()) {
-            key = std::string(peek().getValue());
-            advance();
-        } else {
+        if (!check(TokenKind::STRING) && !checkGeneralizedIdentifier()) {
             throw SyntaxError("Expected string literal or generalized identifier", locate());
         }
+        key = std::string(peek().getValue());
+        advance();
 
         if (!match(TokenKind::COLON)) {
             throw SyntaxError("Expected ':'", locate());
@@ -3981,7 +3917,15 @@ namespace vnlc {
             throw SyntaxError("Expected '('", locate());
         }
 
-        auto versionResult = parseString();
+        if (!check(TokenKind::STRING)) {
+            throw SyntaxError("Expected string literal", locate());
+        }
+        std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>> parts;
+        parts.emplace_back(std::string(peek().getValue()));
+        SourceLocation versionBegin = locate();
+        advance();
+        SourceLocation versionEnd = locate();
+        auto version = std::make_unique<StringLiteralExpressionNode>(std::move(parts), versionBegin, versionEnd);
 
         if (!match(TokenKind::RIGHT_PARENTHESIS)) {
             throw SyntaxError("Expected ')'", locate());
@@ -4018,7 +3962,7 @@ namespace vnlc {
 
         SourceLocation lastLoc = locate();
 
-        auto node = std::make_unique<CommandStatementNode>(std::move(versionResult.expression), std::move(commands), std::move(macroArguments), firstLoc, lastLoc);
+        auto node = std::make_unique<CommandStatementNode>(std::move(version), std::move(commands), std::move(macroArguments), firstLoc, lastLoc);
         return { .statement = std::move(node) };
     }
 

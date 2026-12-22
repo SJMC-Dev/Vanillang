@@ -129,7 +129,6 @@ namespace vnlc {
 
     class StringLiteralExpressionNode : public LiteralExpressionNode {
     private:
-        StringLiteralKind kind;
         std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>> parts;
 
     public:
@@ -139,13 +138,11 @@ namespace vnlc {
         StringLiteralExpressionNode() = delete;
 
         StringLiteralExpressionNode(
-            StringLiteralKind kind,
             std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>>&& parts,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc
         ) noexcept;
 
-        [[nodiscard]] StringLiteralKind getKind() const noexcept;
         [[nodiscard]] const std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>>& getParts() const noexcept;
     };
 

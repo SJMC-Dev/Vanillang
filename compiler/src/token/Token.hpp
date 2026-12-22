@@ -186,7 +186,7 @@ namespace vnlc {
     class Token {
     private:
         TokenKind kind;
-        std::string_view value;
+        std::string value;
         SourceLocation location;
         bool endsWithNewlineOrEof = false;
         std::vector<std::string_view> prevComments; // empty if no comment before this token

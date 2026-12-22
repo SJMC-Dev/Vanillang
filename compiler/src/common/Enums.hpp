@@ -155,12 +155,6 @@ namespace vnlc {
         OPAQUE,
     };
 
-    enum class StringLiteralKind : std::uint8_t {
-        STRING,
-        FORMAT_STRING,
-        RAW_STRING,
-    };
-
     enum class SelectorKind : std::uint8_t {
         NEAREST_PLAYER,   // @p
         RANDOM_PLAYER,    // @r

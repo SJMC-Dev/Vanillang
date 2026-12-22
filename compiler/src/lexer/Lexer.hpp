@@ -57,6 +57,7 @@ namespace vnlc {
         bool newlineSkipped = false;
 
         void advance();
+        void rebase();
 
         [[nodiscard]] std::string_view value() const noexcept;
         [[nodiscard]] SourceLocation location() const noexcept;

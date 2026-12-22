@@ -1,4 +1,5 @@
 #include "Lexer.hpp"
+#include "common/SourceLocation.hpp"
 #include "token/Token.hpp"
 #include <algorithm>
 #include <array>
@@ -86,6 +87,12 @@ namespace vnlc {
 
         currentOffset += len;
         currentColumn++;
+    }
+
+    void Lexer::rebase() {
+        lastOffset = currentOffset;
+        lastLine = currentLine;
+        lastColumn = currentColumn;
     }
 
     std::string_view Lexer::value() const noexcept {
@@ -607,6 +614,7 @@ namespace vnlc {
     Token Lexer::scanStringLiteral() {
         bool error = false;
         std::string_view escapeChars = "bfnrst\\\"'";
+        std::string val;
 
         while (true) {
             if (eof() || newline()) {
@@ -616,6 +624,7 @@ namespace vnlc {
 
             if (peek() == '\\') {
                 advance();
+                if (peek() != '\'') val.push_back('\\');
 
                 if (eof()) {
                     mode = LexerMode::DEFAULT;
@@ -626,7 +635,9 @@ namespace vnlc {
                     error = true;
                 }
 
+                std::size_t begin = currentOffset;
                 advance();
+                val.append(code.substr(begin, currentOffset - begin));
                 continue;
             }
 
@@ -635,7 +646,10 @@ namespace vnlc {
                 break;
             }
 
+            std::size_t begin = currentOffset;
+            if (peek() == '"') val.push_back('\\'); // always use double quote in mcfunction
             advance();
+            val.append(code.substr(begin, currentOffset - begin));
         }
 
         mode = LexerMode::DEFAULT;
@@ -644,12 +658,13 @@ namespace vnlc {
             return { TokenKind::LEXICAL_ERROR, value(), location() };
         }
 
-        return { TokenKind::STRING, value(), location() };
+        return { TokenKind::STRING, val, location() };
     }
 
     Token Lexer::scanFormatStringLiteral() {
         bool error = false;
         std::string_view escapeChars = "bfnrst\\\"'$";
+        std::string val;
 
         while (true) {
             if (eof() || newline()) {
@@ -659,6 +674,7 @@ namespace vnlc {
 
             if (peek() == '\\') {
                 advance();
+                if (peek() != '\'' && peek() != '$') val.push_back('\\');
 
                 if (eof()) {
                     mode = LexerMode::DEFAULT;
@@ -669,7 +685,9 @@ namespace vnlc {
                     error = true;
                 }
 
+                std::size_t begin = currentOffset;
                 advance();
+                val.append(code.substr(begin, currentOffset - begin));
                 continue;
             }
 
@@ -685,17 +703,22 @@ namespace vnlc {
                 break;
             }
 
+            std::size_t begin = currentOffset;
+            if (peek() == '"') val.push_back('\\'); // always use double quote in mcfunction
             advance();
+            val.append(code.substr(begin, currentOffset - begin));
         }
 
         if (error) {
             return { TokenKind::LEXICAL_ERROR, value(), location() };
         }
 
-        return { TokenKind::STRING, value(), location() };
+        return { TokenKind::STRING, val, location() };
     }
 
     Token Lexer::scanRawStringLiteral() {
+        std::string val;
+
         while (true) {
             if (eof() || newline()) {
                 mode = LexerMode::DEFAULT;
@@ -707,11 +730,14 @@ namespace vnlc {
                 break;
             }
 
+            std::size_t begin = currentOffset;
+            if (peek() == '\\' || peek() == '"') val.push_back('\\');
             advance();
+            val.append(code.substr(begin, currentOffset - begin));
         }
 
         mode = LexerMode::DEFAULT;
-        return { TokenKind::STRING, value(), location() };
+        return { TokenKind::STRING, val, location() };
     }
 
     Token Lexer::scanVanillaCommand() {
@@ -753,10 +779,7 @@ namespace vnlc {
     }
 
     void Lexer::collectComment() {
-        lastOffset = currentOffset;
-        lastLine = currentLine;
-        lastColumn = currentColumn;
-
+        rebase();
         advance();
 
         if (peek() == '*') {
@@ -799,10 +822,7 @@ namespace vnlc {
                 advance();
             }
         }
-
-        lastOffset = currentOffset;
-        lastLine = currentLine;
-        lastColumn = currentColumn;
+        rebase();
 
         if (mode == LexerMode::SINGLE_QUOTE_FORMAT_STRING || mode == LexerMode::DOUBLE_QUOTE_FORMAT_STRING) {
             return scanFormatStringLiteral();
@@ -814,9 +834,7 @@ namespace vnlc {
                 advance();
             }
 
-            lastOffset = currentOffset;
-            lastLine = currentLine;
-            lastColumn = currentColumn;
+            rebase();
 
             if (eof()) {
                 mode = LexerMode::DEFAULT;
