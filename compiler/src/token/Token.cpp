@@ -86,7 +86,7 @@ namespace vnlc {
             { "requires", TokenKind::REQUIRES },
             { "shad", TokenKind::SHAD },
             { "uniform", TokenKind::UNIFORM },
-            { "kern", TokenKind::KERN },
+            { "comp", TokenKind::COMP },
         });
     } // namespace
 
@@ -172,7 +172,7 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::REQUIRES);
             VNLC_MATCH_TOKEN_KIND(TokenKind::SHAD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::UNIFORM);
-            VNLC_MATCH_TOKEN_KIND(TokenKind::KERN);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::COMP);
             VNLC_MATCH_TOKEN_KIND(TokenKind::PLUS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::MINUS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ASTERISK);

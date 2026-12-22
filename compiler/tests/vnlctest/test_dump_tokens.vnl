@@ -17,7 +17,7 @@ import as self
 metadata
 
 # reserved words
-export async await yield from abstract decorate record assert typeof typename defer meta macro where countof requires shad uniform kern
+export async await yield from abstract decorate record assert typeof typename defer meta macro where countof requires shad uniform comp
 
 # integers
 0 5 1234 9i 9I 2147483648l 2147483648L
