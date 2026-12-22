@@ -27,7 +27,7 @@
 | `requires`       | 用于表示一个基于语法与语义合法性的泛型约束常量表达式，类型为 `Concept`                     |
 | `shad`           | 用于声明一个资源包着色器函数，`shader` 计划作为标准库的一个模块名，所以用 `shad`           |
 | `uniform`        | 用于声明一个跨调用一致的变量，只能在着色器中使用                                           |
-| `kern`           | 用于声明一个编译期的 GPU 核函数，它可以在 GPU 上并行执行                                   |
+| `comp`           | 用于声明一个编译期执行的 GPU 函数，核函数不设专门的函数类别，由标准库实现                  |
 | `get`、`set`     | 上下文关键字，用于声明访问器                                                               |
 | `!`              | 非空断言运算符，用于获取 `Optional<T>` 包装的对象，如果对象为 `none` 则禁用数据包          |
 | `...`            | 泛型参数或函数参数包与解包语法                                                             |
@@ -104,6 +104,8 @@ const myConcept<T: type>: Concept = call(arg) {
 
 签名为 `onBuild()` 的元函数会在构建时自动执行，它必须返回 `void`。
 
+通过使用关键字 `comp` 来声明编译期并行计算函数，它默认会在 GPU 上运行，标准库会提供 `Invocation` 类型，当函数的第一个参数为 `Invocation` 类型时，它可以作为核函数在编译期启动。
+
 ### 函数表达式与尾随语法
 
 基本语法如下：
@@ -112,6 +114,7 @@ const myConcept<T: type>: Concept = call(arg) {
 func(参数列表) [-> 返回值] { 函数体 } # 表示运行时函数
 meta(参数列表) [-> 返回值] { 函数体 } # 表示编译时函数
 shad(参数列表) [-> 返回值] { 函数体 } # 表示着色器函数
+comp(参数列表) [-> 返回值] { 函数体 } # 表示编译期 GPU 函数
 ```
 
 用法示例：
@@ -149,7 +152,7 @@ pack {
 }
 ```
 
-支持使用元数据 `autometa` 标注一个普通的 `func`，编译器会自动生成同签名的 `meta` 并进行语义检查，它等价于手写一份函数体完全相同的 `meta`：
+支持使用元数据 `autometa` 标注一个非 `meta` 的函数，编译器会自动生成同签名的 `meta` 并进行语义检查，它等价于手写一份函数体完全相同的 `meta`：
 
 ```vanillang
 metadata[autometa]
@@ -160,6 +163,17 @@ func clamp(x: int, lo: int, hi: int) -> int {
 const a = clamp(15, 0, 10)    # 实参是常量，选中生成的 meta
 let b = clamp(score, 0, 10)   # 运行时调用 func
 ```
+
+反过来，也可以使用 `autofunc` 标注一个非 `func` 的函数：
+
+```vanillang
+metadata[autofunc]
+meta max(x: int, y: int) -> int {
+    return x >= y ? x : y
+}
+```
+
+`autoshad` 和 `autocomp` 同理。自动生成的同签名函数不会造成命名冲突，它们都会成为重载集中的一部分。
 
 ### 宏
 
