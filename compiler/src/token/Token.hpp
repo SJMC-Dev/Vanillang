@@ -96,6 +96,7 @@ namespace vnlc {
         REQUIRES,
         SHAD,
         UNIFORM,
+        KERN,
 
         PLUS,                  // +
         MINUS,                 // -
