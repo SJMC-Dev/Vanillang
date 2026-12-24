@@ -5,6 +5,8 @@
 | 保留字           | 描述                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | `namespace`      | 当前命名空间，它始终等于构建的项目名，用于命名空间字面量，也可以作为一个编译时字符串常量   |
+| `ok`             | 在表达式中表示一个 `Status<E>.Ok`，`E` 的类型取决于上下文                                  |
+| `error`          | 在表达式中表示一个 `Result<T, E>.Error` 或 `Status<E>.Error`，`T`、`E` 的类型取决于上下文  |
 | `export`         | 原本用于导出一个标识符，现已不使用，暂时保留                                               |
 | `async`、`await` | 用于异步控制，`onLoad`、`onTick` 和 `onBuild` 不能是 `async` 的                            |
 | `yield`、`from`  | 用于生成器语法，`yield` 也用于控制流块表达式产出值                                         |
@@ -34,6 +36,18 @@
 | `...`            | 泛型参数或函数参数包与解包语法                                                             |
 
 ## 已有计划简要清单
+
+### 简化错误处理的表达式关键字
+
+可以直接使用关键字 `ok` 表示 `Status<E>.Ok`，使用 `error(e)` 表示 `Result<T, E>.Error` 或 `Status<E>.Error`：
+
+```vanillang
+func process() -> Status<string> {
+    let success = doSomething()
+    if (!success) return error("Process failed")
+    return ok
+}
+```
 
 ### 基本类型的内建方法语法糖
 
