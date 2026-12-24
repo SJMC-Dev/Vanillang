@@ -68,6 +68,8 @@ namespace vnlc {
             { "self", TokenKind::SELF },
             { "metadata", TokenKind::METADATA },
             { "namespace", TokenKind::NAMESPACE },
+            { "ok", TokenKind::OK },
+            { "error", TokenKind::ERROR },
             { "export", TokenKind::EXPORT },
             { "async", TokenKind::ASYNC },
             { "await", TokenKind::AWAIT },
@@ -155,6 +157,8 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::SELF);
             VNLC_MATCH_TOKEN_KIND(TokenKind::METADATA);
             VNLC_MATCH_TOKEN_KIND(TokenKind::NAMESPACE);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::OK);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::ERROR);
             VNLC_MATCH_TOKEN_KIND(TokenKind::EXPORT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ASYNC);
             VNLC_MATCH_TOKEN_KIND(TokenKind::AWAIT);
