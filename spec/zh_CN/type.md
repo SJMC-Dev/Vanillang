@@ -166,6 +166,7 @@ Vanillang 类型收窄按照下列规则：
 - 没有关联值时，该枚举成员类型的值是唯一的，因此在表达式上下文中可以直接使用类型表示值
 - 枚举成员关联值是只读的，不能使用赋值操作修改
 - 枚举成员不能单独拥有方法，它可以使用所属枚举的方法
+- 枚举成员不能是泛型的
 
 ### 不透明类型
 
@@ -195,6 +196,6 @@ UnwrappedType ::= PrimitiveType | CustomizedType | '(' Type ')';
 FunctionType ::= 'func' '(' [TypeList] ')' '->' ReturnType;
 ReturnType ::= Type | 'void';
 PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'list' | 'dict' ;
-CustomizedType ::= Identifier ('.' Identifier)* ['<' TypeList '>'];
+CustomizedType ::= Identifier ['<' TypeList '>'] ('.' Identifier ['<' TypeList '>'])*;
 TypeList ::= Type (',' Type)*;
 ```
