@@ -5,7 +5,7 @@
 #* contextual keywords and string prefixes
    without quotes lex as identifiers *#
 #**#
-foo Bar _ _private snake_case camelCase PascalCase x1 f r F R fString rawValue expr stmt decl shell
+foo Bar _ _private snake_case camelCase PascalCase x1 f r F R fString rawValue expr stmt decl shell ok error
 
 # keywords
 let const
@@ -17,7 +17,7 @@ import as self
 metadata
 
 # reserved words
-namespace ok error export async await yield from abstract decorate record assert typeof typename defer meta macro where countof requires shad uniform comp
+namespace export async await yield from abstract decorate record assert typeof typename defer meta macro where countof requires shad uniform comp
 
 # integers
 0 5 1234 9i 9I 2147483648l 2147483648L

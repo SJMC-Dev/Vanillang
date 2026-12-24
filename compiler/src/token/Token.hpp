@@ -78,8 +78,6 @@ namespace vnlc {
         METADATA,
 
         NAMESPACE,
-        OK,
-        ERROR,
         EXPORT,
         ASYNC,
         AWAIT,
