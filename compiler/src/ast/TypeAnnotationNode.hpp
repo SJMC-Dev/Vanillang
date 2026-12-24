@@ -1,7 +1,7 @@
 #pragma once
 
+#include "ast/ASTItem.hpp"
 #include "ast/ASTNode.hpp"
-#include "ast/IdentifierNode.hpp"
 #include "common/Enums.hpp"
 #include "common/SourceLocation.hpp"
 #include <memory>
@@ -83,8 +83,7 @@ namespace vnlc {
 
     class CustomizedTypeAnnotationNode : public TypeAnnotationNode {
     private:
-        std::vector<std::unique_ptr<IdentifierNode>> nameParts;
-        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments; // empty if no generic argument
+        std::vector<CustomizedTypePartItem> parts;
 
     public:
         static constexpr Tag minTag = Tag::CUSTOMIZED_TYPE_ANNOTATION;
@@ -92,14 +91,8 @@ namespace vnlc {
 
         CustomizedTypeAnnotationNode() = delete;
 
-        CustomizedTypeAnnotationNode(
-            std::vector<std::unique_ptr<IdentifierNode>>&& nameParts,
-            std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
+        CustomizedTypeAnnotationNode(std::vector<CustomizedTypePartItem>&& parts, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
-        [[nodiscard]] const std::vector<std::unique_ptr<IdentifierNode>>& getNameParts() const noexcept;
-        [[nodiscard]] const std::vector<std::unique_ptr<TypeAnnotationNode>>& getGenericArguments() const noexcept;
+        [[nodiscard]] const std::vector<CustomizedTypePartItem>& getParts() const noexcept;
     };
 } // namespace vnlc

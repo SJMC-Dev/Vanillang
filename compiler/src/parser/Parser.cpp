@@ -640,8 +640,7 @@ namespace vnlc {
     }
 
     CustomizedTypeParsingResult Parser::parseCustomizedType() {
-        std::vector<std::unique_ptr<IdentifierNode>> nameParts;
-        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArgs;
+        std::vector<CustomizedTypePartItem> parts;
 
         SourceLocation firstLoc = locate();
 
@@ -650,22 +649,26 @@ namespace vnlc {
                 throw SyntaxError("Expected identifier", locate());
             }
 
-            auto name = constructCurrentIdentifierNode();
-            nameParts.emplace_back(std::move(name));
-        } while (match(TokenKind::DOT));
+            CustomizedTypePartItem part;
+            part.name = constructCurrentIdentifierNode();
 
-        if (match(TokenKind::LEFT_ANGLE)) {
-            auto genericArgsResult = parseTypeList();
-            genericArgs = std::move(genericArgsResult.types);
+            if (match(TokenKind::LEFT_ANGLE)) {
+                auto result = parseTypeList();
+                part.genericArguments = std::move(result.types);
 
-            if (!consumeRightAngle()) {
-                throw SyntaxError("Expected '>'", locate());
+                if (!consumeRightAngle()) {
+                    throw SyntaxError("Expected '>'", locate());
+                }
             }
-        }
+
+            parts.emplace_back(std::move(part));
+        } while (match(TokenKind::DOT));
 
         SourceLocation lastLoc = locate();
 
-        return { .type = std::make_unique<CustomizedTypeAnnotationNode>(std::move(nameParts), std::move(genericArgs), firstLoc, lastLoc) };
+        auto node = std::make_unique<CustomizedTypeAnnotationNode>(std::move(parts), firstLoc, lastLoc);
+
+        return { .type = std::move(node) };
     }
 
     GenericParameterListParsingResult Parser::parseGenericParameterList() {
@@ -708,7 +711,7 @@ namespace vnlc {
 
         SourceLocation lastLoc = locate();
 
-        std::unique_ptr<ImportDeclarationNode> node = std::make_unique<ImportDeclarationNode>(std::move(result.item), firstLoc, lastLoc);
+        auto node = std::make_unique<ImportDeclarationNode>(std::move(result.item), firstLoc, lastLoc);
 
         if (!endsWithNewlineOrEof()) {
             throw SyntaxError("Expected newline", locate());
@@ -960,7 +963,7 @@ namespace vnlc {
 
         SourceLocation lastLoc = locate();
 
-        std::unique_ptr<ValueDeclarationNode> node = std::make_unique<ValueDeclarationNode>(
+        auto node = std::make_unique<ValueDeclarationNode>(
             ValueKind::VARIABLE,
             context.context,
             context.accessModifier,
@@ -989,7 +992,7 @@ namespace vnlc {
 
         SourceLocation lastLoc = locate();
 
-        std::unique_ptr<ValueDeclarationNode> node = std::make_unique<ValueDeclarationNode>(
+        auto node = std::make_unique<ValueDeclarationNode>(
             ValueKind::CONSTANT,
             context.context,
             context.accessModifier,
@@ -1013,7 +1016,7 @@ namespace vnlc {
 
         SourceLocation lastLoc = locate();
 
-        std::unique_ptr<FunctionDeclarationNode> node = std::make_unique<FunctionDeclarationNode>(
+        auto node = std::make_unique<FunctionDeclarationNode>(
             context.kind,
             context.context,
             context.accessModifier,

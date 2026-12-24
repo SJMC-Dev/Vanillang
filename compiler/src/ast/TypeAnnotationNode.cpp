@@ -46,21 +46,11 @@ namespace vnlc {
         return *returnType;
     }
 
-    CustomizedTypeAnnotationNode::CustomizedTypeAnnotationNode(
-        std::vector<std::unique_ptr<IdentifierNode>>&& nameParts,
-        std::vector<std::unique_ptr<TypeAnnotationNode>>&& genericArguments,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
+    CustomizedTypeAnnotationNode::CustomizedTypeAnnotationNode(std::vector<CustomizedTypePartItem>&& parts, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : TypeAnnotationNode(Tag::CUSTOMIZED_TYPE_ANNOTATION, firstTokenLoc, lastTokenLoc),
-          nameParts(std::move(nameParts)),
-          genericArguments(std::move(genericArguments)) {}
+          parts(std::move(parts)) {}
 
-    const std::vector<std::unique_ptr<IdentifierNode>>& CustomizedTypeAnnotationNode::getNameParts() const noexcept {
-        return nameParts;
-    }
-
-    const std::vector<std::unique_ptr<TypeAnnotationNode>>& CustomizedTypeAnnotationNode::getGenericArguments() const noexcept {
-        return genericArguments;
+    const std::vector<CustomizedTypePartItem>& CustomizedTypeAnnotationNode::getParts() const noexcept {
+        return parts;
     }
 } // namespace vnlc

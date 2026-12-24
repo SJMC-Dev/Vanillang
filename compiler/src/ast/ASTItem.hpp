@@ -1,7 +1,6 @@
 #pragma once
 
 #include "ast/IdentifierNode.hpp"
-#include "ast/TypeAnnotationNode.hpp"
 #include <memory>
 #include <string>
 #include <vector>
@@ -10,6 +9,7 @@ namespace vnlc {
     class ExpressionNode;
     class LiteralExpressionNode;
     class StatementNode;
+    class TypeAnnotationNode;
 
     struct ImportPathItem {
         std::vector<std::unique_ptr<IdentifierNode>> namePrefix;
@@ -49,5 +49,10 @@ namespace vnlc {
 
     struct GenericParameterItem {
         std::unique_ptr<IdentifierNode> name;
+    };
+
+    struct CustomizedTypePartItem {
+        std::unique_ptr<IdentifierNode> name;
+        std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments; // empty if no generic argument
     };
 } // namespace vnlc
