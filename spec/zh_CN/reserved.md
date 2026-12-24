@@ -283,7 +283,7 @@ let myDialog = Dialog("Menu", DialogPage(
     } else DialogText("No joined guild")
 ))
 
-myDialog.show(@a)
+myDialog.show(player)
 ```
 
 注：
