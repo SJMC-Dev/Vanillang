@@ -4,9 +4,10 @@
 
 | 保留字           | 描述                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------ |
+| `namespace`      | 当前命名空间，它始终等于构建的项目名，用于命名空间字面量，也可以作为一个编译时字符串常量   |
 | `export`         | 原本用于导出一个标识符，现已不使用，暂时保留                                               |
 | `async`、`await` | 用于异步控制，`onLoad`、`onTick` 和 `onBuild` 不能是 `async` 的                            |
-| `yield`、`from`  | 用于生成器语法                                                                             |
+| `yield`、`from`  | 用于生成器语法，`yield` 也用于控制流块表达式产出值                                         |
 | `abstract`       | 暂时不打算加入抽象类，但未来可能加入                                                       |
 | `decorate`       | 用于调用装饰器                                                                             |
 | `record`         | 纯数据类型，是 `struct` 的语法糖，默认构造器的参数按成员声明顺序排列，构造时依次赋值给成员 |
@@ -89,6 +90,10 @@ const myConcept<T: type>: Concept = call(arg) {
     x[0] = 1
 }
 ```
+
+### 泛型构造器与运算符重载
+
+计划支持为构造器和运算符重载提供泛型参数，带来更强大更灵活的语言内扩展能力。
 
 ### 元函数与编译期计算
 
@@ -175,6 +180,30 @@ meta max(x: int, y: int) -> int {
 
 `autoshad` 和 `autocomp` 同理。自动生成的同签名函数不会造成命名冲突，它们都会成为重载集中的一部分。
 
+### 访问器语法
+
+实例属性的类型注解位置如果写的是 `get` 或 `set`，则该位置不再是类型注解，该实例属性也不再是真实的属性，它是一个访问器，可以像实例属性一样使用，但实际上是实例方法的语法糖。可以通过尾随函数表达式的语法指定访问器的行为，但它和普通的函数表达式不同，它有隐含的 `this`，属于特殊语法：
+
+```vanillang
+struct Interval {
+    ticks: int
+    seconds: get {
+        func() -> int
+        return ticks // 20
+    }
+    seconds: set {
+        func(value: int) -> void
+        ticks = value * 20
+    }
+    redstoneTicks: get {
+        func() -> int
+        return ticks // 2
+    }
+}
+```
+
+由于 Vanillang 推荐自定义类型使用 PascalCase，基本类型又是确定的，所以这里把 `get` 和 `set` 优先当作上下文关键字来解释事实上不会造成歧义。
+
 ### 宏
 
 和原版的函数宏不同，Vanillang 宏是一种 AST 宏，它有自己的符号，可以像函数调用一样使用，但实际上进行的是 AST 替换，语法检查在替换后进行。
@@ -204,3 +233,61 @@ func foo() {
     doSomething()
 }
 ```
+
+### 反引号字面量
+
+见下表：
+
+| 字面量      | 语法                     | 类型          | 含义                             |
+| ----------- | ------------------------ | ------------- | -------------------------------- |
+| 命名空间 ID | \`<命名空间>:<路径>\`    | `NamespaceID` | 表示一个原版命名空间 ID          |
+| 标签        | \`#<命名空间>:<标签名>\` | `Tag`         | 表示一个原版标签                 |
+| 三维坐标    | \`<x\> <y\> <z\>\`       | `Position3`   | 表示一个原版指令中的三维坐标格式 |
+| 二维坐标    | \`<x\> <z\>\`            | `Position2`   | 表示一个原版指令中的二维坐标格式 |
+
+注：
+
+- 命名空间写 `namespace` 时，表示当前构建的命名空间名，不是 'namespace' 这个字面名字
+
+### 控制流表达式
+
+在表达式上下文中使用 `if`、`switch`、`while` 和 `for`，返回特定的值，具体参考下表：
+
+| 控制流                  | 返回值类型            |
+| ----------------------- | --------------------- |
+| `if` 无 `else`          | `T?`                  |
+| `if` 有 `else`          | `T`，两个分支类型相同 |
+| `for` 和 `while`        | `Array<T>`            |
+| `switch` 覆盖全部情况   | `T`                   |
+| `switch` 未覆盖全部情况 | `T?`                  |
+
+语法类似于语句，但分支体不再是语句，而是普通表达式或控制流专用的块表达式。其中，块表达式可以执行语句，块可以在结束时使用一个单一的表达式语句表示值，也可以使用 `yield` 在任意位置结束块并产出值，块里面不能直接写 `return` 和 `try`，在控制流表达式中 `yield` 也不再是生成器语法。
+
+具体参考以下写法：
+
+```vanillang
+let myDialog = Dialog("Menu", DialogPage(
+    for (let place in places) DialogButton(place.name) {
+        func() -> void
+        world.teleport(player, place.position)
+    },
+    if (player.isAdmin()) DialogButton("Admin") {
+        func() -> void
+        openAdmin(player)
+    },
+    if (let guild = myGame.getGuild(player)) {
+        if (guild.hasCustomizedName()) {
+            yield DialogText(f"Joined guild: $(guild.getCustomizedName())")
+        }
+        DialogText(f"Joined guild: $(Guild.getDefaultName())")
+    } else DialogText("No joined guild")
+))
+
+myDialog.show(@a)
+```
+
+注：
+
+- 在语句上下文中，控制流始终优先解析为语句，仅在表达式上下文中解析为表达式
+- 循环表达式不支持使用标签，但块中可以使用 `break` 和 `continue`
+- 分支以 `{` 开头时，优先解析成块而不是复合标签字面量，需要解析成复合标签字面量时加括号
