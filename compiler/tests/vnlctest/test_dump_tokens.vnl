@@ -5,7 +5,7 @@
 #* contextual keywords and string prefixes
    without quotes lex as identifiers *#
 #**#
-foo Bar _ _private snake_case camelCase PascalCase x1 f r F R fString rawValue expr stmt decl shell ok error
+foo Bar _ _private snake_case camelCase PascalCase x1 f r F R fString rawValue expr stmt decl ok error
 
 # keywords
 let const
