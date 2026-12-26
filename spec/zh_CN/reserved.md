@@ -617,11 +617,12 @@ myDialog.show(player)
 
 目前不透明类型只能由标准库定义，未来会开放自定义不透明类型，前提是它从标准库中继承。
 
-此外，计划支持不透明类型的成员属性，所有不透明类型都应该支持静态属性，部分不透明类型支持实例属性，它的语义由语言规范单独定义。例如，`Entity` 及其子类型的实例属性位于实体 NBT 的 `data` 字段中：
+此外，计划支持不透明类型的成员属性，所有不透明类型都应该支持静态属性，部分不透明类型支持实例属性，它的语义由语言规范单独定义。例如，`Entity` 及其子类型的实例属性默认位于实体 NBT 的 `data` 字段中，也可以通过元数据为其指定特殊的存储位置：
 
 ```vanillang
 opaque Golem extends Entity {
-    bonus: int
+    metadata[scoreboard]
+    bonus: int # 位于记分板中，具体在哪个记分板属于语言实现内部行为
 
     func init(bonus: this, x: float, y: float, z: float) {
         super(`minecraft:zombie`, x, y, z)
