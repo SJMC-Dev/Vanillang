@@ -689,11 +689,7 @@ namespace vnlc {
 
         auto name = constructCurrentIdentifierNode();
 
-        if (!match(TokenKind::COLON)) {
-            throw SyntaxError("Expected ':'", locate());
-        }
-
-        if (!match(TokenKind::TYPE)) {
+        if (match(TokenKind::COLON) && !match(TokenKind::TYPE)) {
             throw SyntaxError("Expected 'type' keyword", locate());
         }
 
