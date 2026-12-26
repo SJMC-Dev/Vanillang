@@ -180,7 +180,7 @@ class Consumer<T: in> {
 
 函数参数声明的顺序规则如下：
 
-- 非默认值参数在前，默认值参数在后
+- 参数包前面，非默认值参数在前，默认值参数在后
 - 参数包后面只能有默认值参数和最多一个非默认值参数，该非默认值参数只能通过尾随函数表达式语法传入
 
 参考语法：
@@ -296,7 +296,7 @@ func proc() {
 
 通过使用关键字 `comp` 来声明编译期并行计算函数，它默认会在 GPU 上运行，标准库会提供 `Invocation` 类型，当函数的第一个参数为 `Invocation` 类型时，它可以作为核函数在编译期启动。
 
-### 异步 for 与编译期 for
+### 异步 for、编译期 for 与参数包 for
 
 `AsyncIterable<T>` 表示一个可以异步迭代的对象，相应的迭代器是 `AsyncIterator<T>`，使用 `for await` 进行异步迭代：
 
@@ -308,7 +308,7 @@ async func iter<T>(x: AsyncIterable<T>) {
 }
 ```
 
-被迭代对象是一个编译期常量时，可以使用 `for-const` 来实现常量迭代，编译期直接内联展开：
+被迭代对象是一个编译期常量或值泛型参数包时，可以使用 `for-const` 来实现常量迭代，编译期直接内联展开：
 
 ```vanillang
 func acc() {
@@ -317,6 +317,26 @@ func acc() {
         res += i
     }
     return res
+}
+```
+
+函数参数包也可以迭代，在元函数中也可以用 `for-const`：
+
+```vanillang
+func printEach(x..., target = @a) {
+    for (let i in x) {
+        world.print(i, target)
+    }
+}
+
+meta allPass(x...) {
+    let result = true
+
+    for (const i in x) {
+        result = result && pass(i)
+    }
+
+    return result
 }
 ```
 
