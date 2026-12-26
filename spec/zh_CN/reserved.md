@@ -277,7 +277,7 @@ struct Vec3<T> {
 
 ### 泛型类型的实参推导指引
 
-在泛型类型声明中可以使用 `guide this` 上下文关键字定义一个实参推导指引，它的优先级高于基于构造器的默认推导：
+在泛型类型声明中可以使用 `guide this` 定义一个实参推导指引，它的优先级高于基于构造器的默认推导：
 
 ```vanillang
 struct Vec3<T> {
@@ -294,6 +294,22 @@ struct Vec3<T> {
 
     guide this(T, T, T) -> Vec3<T>
     guide this() -> Vec3<int>
+}
+
+# 指引可以声明自己的泛型参数，省略时使用类型声明中的泛型参数
+struct Pair<T, U> {
+    first: T
+    second: U
+
+    func init(first: this, second: this) {}
+    
+    guide this<T>(T, T) -> Pair<T, T>
+}
+
+struct FixedArray<T, N: int> {
+    func init(values: T...) {}
+
+    guide this<T, Rest...>(T, Rest...) -> FixedArray<T, countof(Rest) + 1>
 }
 ```
 
