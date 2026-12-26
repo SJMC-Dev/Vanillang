@@ -3163,7 +3163,7 @@ namespace vnlc {
         auto startExpr = std::move(startResult.expression);
 
         if (match(TokenKind::DOUBLE_DOT)) {
-            if (checkAny(expressionStarters)) {
+            if (!endsWithNewlineOrEof() && checkAny(expressionStarters)) {
                 auto endResult = parseShiftExpression();
                 auto endExpr = std::move(endResult.expression);
 
