@@ -18,6 +18,7 @@
 | `assert`         | 用于断言检查                                                                                        |
 | `typeof`         | 用于获取一个表达式的类型，只能放在类型注解上下文中，表达式不会被求值                                |
 | `typename`       | 返回一个类型的限定名字符串                                                                          |
+| `guide`          | 上下文关键字，用于定义泛型类型的实参推导指引                                                        |
 | `defer`          | 用于修饰一个在当前块级作用域结束时执行的语句                                                        |
 | `meta`           | 用于声明一个元函数，也就是编译期执行的函数                                                          |
 | `macro`          | 用于声明一个 AST 宏                                                                                 |
@@ -250,6 +251,50 @@ func someFunc(x...) {
 (foo(x) - ...)
 (1 * ... * foo(x))
 (foo(x) / ... / 1)
+```
+
+### 构造器赋值语法糖
+
+使用 `: this` 定义一个调用时立即赋值给同名且无初始化器的实例属性的构造器参数：
+
+```vanillang
+struct Vec3<T> {
+    x: T
+    y: T
+    z: T
+
+    func init(x: this, y: this, z: this) {}
+    #*
+        等价于
+        func init(x: T, y: T, z: T) {
+            this.x = x
+            this.y = y
+            this.z = z
+        }
+    *#
+}
+```
+
+### 泛型类型的实参推导指引
+
+在泛型类型声明中可以使用 `guide this` 上下文关键字定义一个实参推导指引，它的优先级高于基于构造器的默认推导：
+
+```vanillang
+struct Vec3<T> {
+    x: T
+    y: T
+    z: T
+    
+    func init(x: this, y: this, z: this) {}
+    func init() {
+        x = 0
+        y = 0
+        z = 0
+    }
+
+    guide this(T, T, T) -> Vec3<T>
+    guide this() -> Vec3<int>
+}
 ```
 
 ### 枚举成员与 record 的解构语法
@@ -551,3 +596,21 @@ myDialog.show(player)
 - 在语句上下文中，控制流始终优先解析为语句，仅在表达式上下文中解析为表达式
 - 循环表达式不支持使用标签，但块中可以使用 `break` 和 `continue`
 - 分支以 `{` 开头时，优先解析成块而不是复合标签字面量，需要解析成复合标签字面量时加括号
+
+### 开放不透明类型的继承与不透明类型的成员属性和构造器
+
+目前不透明类型只能由标准库定义，未来会开放自定义不透明类型，前提是它从标准库中继承。
+
+此外，计划支持不透明类型的成员属性，所有不透明类型都应该支持静态属性，部分不透明类型支持实例属性，它的语义由语言规范单独定义。例如，`Entity` 及其子类型的实例属性位于实体 NBT 的 `data` 字段中：
+
+```vanillang
+opaque Golem extends Entity {
+    bonus: int
+
+    func init(bonus: this, x: float, y: float, z: float) {
+        super(`minecraft:zombie`, x, y, z)
+    }
+}
+```
+
+其中，不透明类型的构造器可以让构造语法用于创建原生对象，但语言仍然不管理它的生命周期，因此不支持直接或间接包含引用类型。
