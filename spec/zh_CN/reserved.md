@@ -8,6 +8,8 @@
 | `ok`             | 上下文关键字，在表达式中表示 `Status<E>.Ok`，`E` 的类型取决于上下文                                 |
 | `error`          | 上下文关键字，在表达式中表示 `Result<T, E>.Error` 或 `Status<E>.Error`，`T`、`E` 的类型取决于上下文 |
 | `export`         | 原本用于导出一个标识符，现已不使用，暂时保留                                                        |
+| `out`            | 上下文关键字，用于声明一个协变的泛型类型参数                                                        |
+| `in`             | 用于声明一个逆变的泛型类型参数                                                                      |
 | `async`、`await` | 用于异步控制，`onLoad`、`onTick` 和 `onBuild` 不能是 `async` 的                                     |
 | `yield`、`from`  | 用于生成器语法，`yield` 也用于控制流块表达式产出值                                                  |
 | `abstract`       | 暂时不打算加入抽象类，但未来可能加入                                                                |
@@ -49,6 +51,32 @@ func process() -> Status<string> {
 ```
 
 这两个关键字都只在表达式中，且作为标识符进行名字查找失败时生效。
+
+### final 属性与方法
+
+可以使用 `final` 修饰实例属性与实例方法，修饰实例属性时表示不能被重新赋值，修饰实例方法时表示不能被重写。
+
+### 默认值参数的关键字传参和省略类型注解
+
+含有默认值的参数可以使用关键字传参以便跳过部分直接使用默认值的参数，该语法不适用于函数类型的值和可调用的匿名类型对象：
+
+```vanillang
+world.print(msg, target: @r)
+```
+
+声明默认值参数时，可以省略类型注解，靠类型推断来得到参数类型，推断失败时报错：
+
+```vanillang
+func print(value: string, target = @a) -> void {
+    command("26.3..") {
+        $tellraw $(target) $(value)
+    }
+}
+```
+
+### 接口方法的默认实现
+
+计划支持为接口方法编写默认实现，在部分场景下可以减少重复实现。
 
 ### 基本类型的内建方法语法糖
 
@@ -113,6 +141,130 @@ const myConcept<T: type>: Concept = call(arg) {
 计划支持为构造器和运算符重载提供泛型参数，带来更强大更灵活的语言内扩展能力。
 构造器与运算符重载的泛型实参只能自动推导，不能手动指定。
 
+### 引用类型的泛型型变
+
+在泛型参数声明中可以使用 `out` 和 `in` 表示协变和逆变的类型参数，只对 `class`、`interface` 和 `opaque` 开放型变，且含有型变参数的声明不支持手动继承和特化：
+
+```vanillang
+class Producer<T: out> where
+    requires() { T() } {
+    func produce() -> T {
+        return T()
+    }
+}
+
+class Consumer<T: in> {
+    func consume(x: T) -> void {
+        doSomething(x)
+    }
+}
+```
+
+型变仅在泛型实参是引用类型时发生，值类型仍然是不变的。
+`T?` 和 `Result<T, E>` 在 `T` 协变时是协变的。
+非私有、非 `final` 的实例属性只能是不变的。`get` 访问器可以是协变的，`set` 访问器可以是逆变的。
+非 `this` 的协变属性只能读，逆变属性只能写。
+`final` 属性只能是不变或协变的。
+协变类型不能作为参数（构造器除外），逆变类型不能作为返回值。
+同一个型变接口对同一类型或同一继承体系最多只能实现一次。
+泛型类型推断不考虑型变。
+
+### 参数包、解包语法及折叠表达式
+
+在泛型参数中使用 `参数名: 参数类别...` 的形式声明一个泛型参数包，它只能作为最后一个泛型参数声明，其中参数类别为 `type` 时可以省略不写。
+在函数参数中使用 `参数名: 参数包名...` 的形式声明一个函数参数包，它只能作为最后一个函数参数声明，在没有显式声明泛型类型参数包时，参数包名可以换成具体类型，此时相当于隐式声明了一个指定类型且不能显式传泛型实参的不变泛型类型参数包；参数包名也可以省略不写，此时如果没有显式声明泛型参数包，则由编译器隐式声明一个只能靠推断实例化的不变泛型类型参数包。
+
+```vanillang
+func accumulate<T: type...>(x: T...) {
+    return (x + ...)
+}
+
+# 等价写法
+# func accumulate<T...>(x: T...)
+# func accumulate<T...>(x...)
+# func accumulate<T: type...>(x...)
+# func accumulate(x...) # 不能显式指定类型实参
+
+func intAccumulate(x: int...) {
+    return (x + ...)
+}
+```
+
+泛型参数中也可以使用值泛型参数包，此时不能有函数参数包：
+
+```vanillang
+func genericIntAccumulate<N: int...>() {
+    return (N + ...)
+}
+```
+
+对参数包使用下标语法可以获取第 `i` 个元素，得到一个表达式或类型注解或表达式中的类型前缀（例如在构造语法中）：
+
+```vanillang
+func accum<x: int...>() {
+    let res = 0
+    for (const i in 0..(countof(x) - 1)) {
+        res += x[i]
+    }
+    return res
+}
+```
+
+解包语法是在包或含有包的表达式后跟 `...` 的写法，它生成一个逗号分隔的表达式或类型注解列表：
+
+```vanillang
+func someFunc(x...) {
+    doSomething(preprocess(x)...)
+}
+```
+
+折叠表达式是针对可结合运算中含有包的情况下的简写，分为一元左折叠，一元右折叠，二元左折叠，二元右折叠：
+
+```vanillang
+(... + x) # 一元左折叠
+(x - ...) # 一元右折叠
+(1 * ... * x) # 二元左折叠
+(x / ... / 1) # 二元右折叠
+```
+
+包也可以换成含有包的表达式：
+
+```vanillang
+(... + foo(x))
+(foo(x) - ...)
+(1 * ... * foo(x))
+(foo(x) / ... / 1)
+```
+
+### 枚举成员与 record 的解构语法
+
+在变量声明处可以对 `record` 使用解构语法：
+
+```vanillang
+record Vec3<T> where numeric<T> {
+    x: T
+    y: T
+    z: T
+}
+
+let Vec3<int>(x, y, z) = someFunc() # returns a Vec3<int>
+```
+
+在 `instanceof` 和 `switch-let` 类型匹配中，可以直接对枚举成员使用解构语法：
+
+```vanillang
+func proc() {
+    switch (let r = getResult()) {
+        case Ok(value) -> {
+            world.print(value)
+        }
+        case Error(message) -> {
+            world.print(f"error: $(message)")
+        }
+    }
+}
+```
+
 ### 元函数与编译期计算
 
 通过使用关键字 `meta` 来声明元函数，表示函数的执行是在编译期完成的，特性如下：
@@ -128,6 +280,30 @@ const myConcept<T: type>: Concept = call(arg) {
 签名为 `onBuild()` 的元函数会在构建时自动执行，它必须返回 `void`。
 
 通过使用关键字 `comp` 来声明编译期并行计算函数，它默认会在 GPU 上运行，标准库会提供 `Invocation` 类型，当函数的第一个参数为 `Invocation` 类型时，它可以作为核函数在编译期启动。
+
+### 异步 for 与编译期 for
+
+`AsyncIterable<T>` 表示一个可以异步迭代的对象，相应的迭代器是 `AsyncIterator<T>`，使用 `for await` 进行异步迭代：
+
+```vanillang
+async func iter<T>(x: AsyncIterable<T>) {
+    for await (let i in x) {
+        doSomething(i)
+    }
+}
+```
+
+被迭代对象是一个编译期常量时，可以使用 `for-const` 来实现常量迭代，编译期直接内联展开：
+
+```vanillang
+func acc() {
+    let res = 0
+    for (const i in 1..100) {
+        res += i
+    }
+    return res
+}
+```
 
 ### 函数表达式与尾随语法
 
@@ -200,7 +376,7 @@ meta max(x: int, y: int) -> int {
 
 ### 简化的泛型函数与泛型函数表达式
 
-计划支持省略参数列表中的类型注解，每省略一个类型注解，编译器就会自动新增一个隐含的泛型参数，在函数签名中，它们位于所有泛型参数之后，调用时只能自动推导，不能手动指定：
+计划支持省略参数列表中的非默认值参数类型注解，每省略一个类型注解，编译器就会自动新增一个隐含的泛型参数，在函数签名中，它们位于所有泛型参数之后，调用时只能自动推导，不能手动指定：
 
 ```vanillang
 func add(a, b) {
