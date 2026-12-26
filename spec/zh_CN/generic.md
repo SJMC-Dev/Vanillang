@@ -8,10 +8,10 @@
 泛型参数列表的基本语法如下：
 
 ```text
-<Param1: type[, Param2: type, ..., ParamN: type]>
+<Param1[: type][, Param2[: type], ..., ParamN[: type]]>
 ```
 
-可以声明一个或多个泛型参数，每个参数必须是一个合法的标识符，后面要跟上冒号和 `type` 关键字，这是因为语法上要为远期支持值泛型参数做准备。
+可以声明一个或多个泛型参数，每个参数必须是一个合法的标识符，后面的冒号和 `type` 关键字表示它是一个不变的类型泛型参数，可以省略，也可以显式写出，因为语法上要为远期支持值泛型参数和型变做准备。
 
 ---
 
@@ -19,5 +19,5 @@
 
 ```ebnf
 GenericParameterList ::= GenericParameter (',' GenericParameter)*;
-GenericParameter ::= Identifier ':' 'type';
+GenericParameter ::= Identifier [':' 'type'];
 ```
