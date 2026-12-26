@@ -88,7 +88,7 @@ func print(value: string, target = @a) -> void {
 
 以 `#**` 开头的注释会被视为文档注释，和多行注释一样以 `*#` 结尾，文档注释除首行外，每行应该以 `*` 开头，后面的内容视为 Markdown 文本。
 
-### 值泛型参数与泛型特化
+### 值泛型参数、泛型变量、泛型约束与泛型特化
 
 远期支持编译时的值泛型参数，可以使用以下语法声明：
 
@@ -112,17 +112,16 @@ struct Factorial<N: int> when N == 0 {
 
 其中，泛型约束和特化条件表达式的类型必须是 `Concept`，该类型在标准库模块 `vanillang.concept` 中，提供运算符 `&` 和 `|` 的重载，以及接收 `bool` 的构造器和到 `bool` 的类型转换运算符重载。
 
-`Concept` 与 `bool` 的相互转换都是 `implicit` 的
-
-### 泛型变量及常量声明与语言级泛型约束
+`Concept` 与 `bool` 的相互转换都是 `implicit` 的。
 
 计划支持为 `let` 和 `const` 提供泛型参数，带来更强大的泛型系统。
+计划加入 `extends` 和 `super` 运算符，它们都返回 `Concept`，用来检查继承和接口实现关系。
 计划加入 `requires` 表达式，它的类型是 `Concept`，用于合法性检查，参考以下用例：
 
 ```vanillang
 const addable<T: type> = requires(a: T, b: T) { a + b }
 
-func add<T: type>(a: T, b: T) where addable<T> -> T {
+func add<T: type>(a: T, b: T) -> T where addable<T> {
     return a + b
 }
 ```
@@ -139,6 +138,8 @@ const myConcept<T: type>: Concept = call(arg) {
 ```
 
 约束与特化子句的最外层不解析尾随函数表达式，防止歧义。
+
+对于带有大括号体的声明，泛型约束和特化子句始终在大括号开始之前最后解析；对于带有等号的声明，泛型约束和特化子句始终在等号之前最后解析。
 
 ### 泛型构造器与运算符重载
 
