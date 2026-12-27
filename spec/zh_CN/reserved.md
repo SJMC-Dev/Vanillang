@@ -279,7 +279,7 @@ struct Vec3<T> {
 
 ### 泛型类型的实参推导指引
 
-在泛型类型声明中可以使用 `guide this` 定义一个实参推导指引，它的优先级高于基于构造器的默认推导：
+在泛型类型声明中可以使用 `guide this` 定义一个实参推导指引：
 
 ```vanillang
 struct Vec3<T> {
@@ -294,20 +294,18 @@ struct Vec3<T> {
         z = 0
     }
 
-    guide this(T, T, T) -> Vec3<T>
     guide this() -> Vec3<int>
 }
 
-# 指引可以声明自己的泛型参数，省略时使用类型声明中的泛型参数
-struct Pair<T, U> {
-    first: T
-    second: U
+let v1 = Vec3() # Vec3<int>，类型实参匹配失败，推断失败，但指引可用
+let v2 = Vec3(1.0, 2.0, 3.0) # Vec3<float>，类型实参匹配失败，但推断可用
+let v3 = Vec3<bool>(true, true, false) # Vec3<bool>，类型实参匹配成功
+```
 
-    func init(first: this, second: this) {}
-    
-    guide this<T>(T, T) -> Pair<T, T>
-}
+指引可以声明自己的泛型参数，构造时优先匹配类型的泛型参数，匹配失败时尝试基于构造器的泛型类型推断，推断失败则尝试匹配指引的泛型参数。
+指引具有自己的作用域，根据内层作用域优先的原则，它会遮蔽类型的同名泛型参数：
 
+```vanillang
 struct FixedArray<T, N: int> {
     func init(values: T...) {}
 
