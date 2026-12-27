@@ -5,6 +5,7 @@
 namespace vnlc {
     enum class AccessModifier : std::uint8_t {
         PUBLIC,
+        PACKAGE,
         PROTECTED,
         PRIVATE,
     };

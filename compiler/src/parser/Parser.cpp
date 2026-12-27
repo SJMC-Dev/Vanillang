@@ -866,7 +866,9 @@ namespace vnlc {
             metadataItems = std::move(result.metadataItems);
         }
 
-        if (match(TokenKind::PRIVATE)) {
+        if (match(TokenKind::PACKAGE)) {
+            accessModifier = AccessModifier::PACKAGE;
+        } else if (match(TokenKind::PRIVATE)) {
             accessModifier = AccessModifier::PRIVATE;
         }
 

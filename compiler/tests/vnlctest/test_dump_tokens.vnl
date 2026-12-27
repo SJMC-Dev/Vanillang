@@ -13,7 +13,7 @@ func return if else for while label break continue switch case default when try 
 int long float double bool string list dict
 class struct interface type enum opaque extends implements this super private protected public static instanceof final override none op void weak
 true false
-import as self
+import as self package
 metadata
 
 # reserved words

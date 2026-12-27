@@ -74,6 +74,7 @@ namespace vnlc {
         IMPORT,
         AS,
         SELF,
+        PACKAGE,
 
         METADATA,
 

@@ -66,6 +66,7 @@ namespace vnlc {
             { "import", TokenKind::IMPORT },
             { "as", TokenKind::AS },
             { "self", TokenKind::SELF },
+            { "package", TokenKind::PACKAGE },
             { "metadata", TokenKind::METADATA },
             { "namespace", TokenKind::NAMESPACE },
             { "export", TokenKind::EXPORT },
@@ -153,6 +154,7 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::IMPORT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::AS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::SELF);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::PACKAGE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::METADATA);
             VNLC_MATCH_TOKEN_KIND(TokenKind::NAMESPACE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::EXPORT);
