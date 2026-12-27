@@ -747,3 +747,43 @@ let hit = regex<"[a-z]+[0-9]*">(input)
 ```vanillang
 import package.utils
 ```
+
+### 级联调用
+
+计划支持用箭头表示级联调用方法，并忽略返回值：
+
+```vanillang
+let bar = Bossbar("首领血量")
+    ->setColor("red")
+    ->setMax(100)
+    ->addPlayer(player)
+```
+
+`->` 与 `.` 的优先级相同，左结合，表达式的值是接收者本身。
+
+`case` 标签最外层不解析级联。
+
+### 逗号分隔的 case
+
+计划支持逗号分隔的 `case`，让多个 `case` 共用一条语句或一个表达式：
+
+```vanillang
+switch (day) {
+    case 1, 2, 3, 4, 5 -> world.print("工作日")
+    case 6, 7 -> world.print("周末")
+}
+
+let hostile = switch (let entity = target) {
+    case Zombie, Skeleton, Creeper -> true
+    default -> false
+}
+```
+
+类型匹配时，如果一组类型构成继承体系，则收窄到它们的公共类型，否则不收窄。
+`when` 守卫表达式只能写在最后，对整组生效。
+
+解构时每个分支必须绑定相同的名字和类型：
+
+```vanillang
+case Move(target), Attack(target) -> face(target)
+```
