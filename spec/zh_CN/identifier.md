@@ -9,7 +9,7 @@
 
 我们推荐开发者在使用 Vanillang 时遵循以下规范：
 
-- 类型名，例如类名、接口名等，使用 `PascalCase` 格式
+- 自定义类型名和泛型参数名使用 `PascalCase` 格式
 - 变量名、常量名和函数名使用 `camelCase` 格式
 - 包和模块名使用 `snake_case` 格式
 
