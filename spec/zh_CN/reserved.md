@@ -751,6 +751,7 @@ func someFunc(msg: string) -> void {
 }
 ```
 
+事实上，表达式中的 `self` 关键字表示的就是当前模块，可以通过 `self.foo` 这种语法访问模块下的标识符。
 
 ### 根包导入关键字
 
