@@ -9,9 +9,9 @@
 | `ok`             | 上下文关键字，在表达式中表示 `Status<E>.Ok`，`E` 的类型取决于上下文                                 |
 | `error`          | 上下文关键字，在表达式中表示 `Result<T, E>.Error` 或 `Status<E>.Error`，`T`、`E` 的类型取决于上下文 |
 | `export`         | 原本用于导出一个标识符，现已不使用，暂时保留                                                        |
-| `out`            | 上下文关键字，用于声明一个协变的泛型类型参数                                                        |
+| `out`            | 用于声明一个协变的泛型类型参数                                                                      |
 | `in`             | 用于声明一个逆变的泛型类型参数                                                                      |
-| `generic`        | 上下文关键字，用于声明一个泛型泛型参数                                                              |
+| `generic`        | 用于声明一个泛型泛型参数                                                                            |
 | `async`、`await` | 用于异步控制，`onLoad`、`onTick` 和 `onBuild` 不能是 `async` 的                                     |
 | `yield`、`from`  | 用于生成器语法，`yield` 也用于控制流块表达式产出值                                                  |
 | `abstract`       | 暂时不打算加入抽象类，但未来可能加入                                                                |
@@ -32,6 +32,8 @@
 | `when`           | 表示泛型特化的开始                                                                                  |
 | `countof`        | 用于获取一个参数包的参数个数                                                                        |
 | `requires`       | 用于表示一个基于语法与语义合法性的泛型约束常量表达式，类型为 `Concept`                              |
+| `sats`           | 显式将 `bool` 编译期常量表达式转换为 `Concept`                                                      |
+| `enhance`        | 上下文关键字，为 `requires` 表达式提供语句合法前提下值为真的额外条件                                |
 | `shad`           | 用于声明一个资源包着色器函数，`shader` 计划作为标准库的一个模块名，所以用 `shad`                    |
 | `uniform`        | 用于声明一个跨调用一致的变量，只能在着色器中使用                                                    |
 | `comp`           | 用于声明一个编译期执行的 GPU 函数，核函数不设专门的函数类别，由标准库实现                           |
@@ -108,14 +110,35 @@ struct Factorial<N: int> {
     static value: int = N * Factorial<N - 1>.value
 }
 
-struct Factorial<N: int> when N == 0 {
+struct Factorial<N: int> when
+    Concept(N == 0) {
     static value: int = 1
 }
 ```
 
-其中，泛型约束和特化条件表达式的类型必须是 `Concept`，该类型在标准库模块 `vanillang.concept` 中，提供运算符 `&` 和 `|` 的重载，以及接收 `bool` 的构造器和到 `bool` 的类型转换运算符重载。
+其中，泛型约束和特化条件表达式的类型必须是 `Concept`，该类型在标准库模块 `vanillang.concept` 中，提供运算符 `&` 和 `|` 的重载，以及到 `bool` 的类型转换运算符重载。
+`Concept` 到 `bool` 的转换是 `implicit` 的；反过来，`bool` 不能隐式转换到 `Concept`，需要时写显式构造：
 
-`Concept` 与 `bool` 的相互转换都是 `implicit` 的。
+```vanillang
+# 此处仅作示意，省略大多数实现细节
+struct Concept {
+    private value: bool
+
+    meta init(value: this) {}
+
+    metadata[implicit]
+    meta op(bool(this)) { return value }
+}
+```
+
+直接显式构造可能略显麻烦，所以也可以使用 `sats` 关键字来把 `bool` 转换成 `Concept`：
+
+```vanillang
+struct Factorial<N: int> when
+    sats(N == 0) {
+    static value: int = 1
+}
+```
 
 计划支持为 `let` 和 `const` 提供泛型参数，带来更强大的泛型系统。
 计划加入 `extends` 和 `super` 运算符，它们都返回 `Concept`，用来检查继承和接口实现关系。
@@ -124,7 +147,8 @@ struct Factorial<N: int> when N == 0 {
 ```vanillang
 const addable<T: type> = requires(a: T, b: T) { a + b }
 
-func add<T: type>(a: T, b: T) -> T where addable<T> {
+func add<T: type>(a: T, b: T) -> T where
+    addable<T> {
     return a + b
 }
 ```
@@ -142,7 +166,34 @@ const myConcept<T: type>: Concept = call(arg) {
 
 约束与特化子句的最外层不解析尾随函数表达式，防止歧义。
 
-对于带有大括号体的声明，泛型约束和特化子句始终在大括号开始之前最后解析；对于带有等号的声明，泛型约束和特化子句始终在整个声明的最后解析。
+对于带有大括号体的声明，泛型约束和特化子句始终在大括号开始之前最后解析；对于带有等号的声明，泛型约束和特化子句始终在整个声明的最后解析：
+
+```vanillang
+const anyOf<P: generic, Ts...>: Concept = (P<Ts> | ...) where
+    requires() { enhance (P<Ts> instanceof Concept && ...) }
+```
+
+当 `requires` 表达式合法时，可以使用 `enhance` 关键字增强它的值为真的条件，该关键字仅在 `requires` 表达式中解析。
+
+Vanillang 泛型没有类似于 C++ 模板那样声明级的 SFINAE，声明处泛型替换失败时是硬错误，约束或特化子句的表达式中不能出现待决名，除非它位于 `requires` 表达式内。泛型实参确定后会首先检查约束。
+
+可以把一个类型为 `Concept` 且能合法接收单个泛型参数的编译时常量泛型直接放在泛型类别位置，为整个泛型约束增加一个合取项，它的泛型类别就是接收者的类别，这是声明处约束的语法糖，不适用于特化，特化声明中相同泛型参数的类别和声明处约束必须与主泛型保持一致。用于泛型参数包时，对包中每个元素分别约束，增加的合取项为 `(约束名<参数包名> & ...)`，空包视为满足：
+
+```vanillang
+const addable<T> = requires(a: T, b: T) { a + b }
+const stringable<T> = requires(a: T) { string(a) }
+
+func add<T: addable>(a: T, b: T) {
+    return a + b
+}
+# 等价于
+func add<T: type>(a: T, b: T) where
+    addable<T> {
+    return a + b
+}
+
+func printAll<Ts: stringable...>(values: Ts..., target = @a) { ... }
+```
 
 ### 泛型构造器与运算符重载
 
