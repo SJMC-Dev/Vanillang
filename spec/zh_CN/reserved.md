@@ -5,17 +5,19 @@
 | 保留字           | 描述                                                                                                |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
 | `namespace`      | 当前命名空间，它始终等于构建的项目名，用于命名空间字面量，也可以作为一个编译时字符串常量            |
+| `package`        | 上下文关键字，在导入语法中表示当前模块所属的根包，只能位于导入路径的开头                            |
 | `ok`             | 上下文关键字，在表达式中表示 `Status<E>.Ok`，`E` 的类型取决于上下文                                 |
 | `error`          | 上下文关键字，在表达式中表示 `Result<T, E>.Error` 或 `Status<E>.Error`，`T`、`E` 的类型取决于上下文 |
 | `export`         | 原本用于导出一个标识符，现已不使用，暂时保留                                                        |
 | `out`            | 上下文关键字，用于声明一个协变的泛型类型参数                                                        |
 | `in`             | 用于声明一个逆变的泛型类型参数                                                                      |
+| `generic`        | 上下文关键字，用于声明一个泛型泛型参数                                                              |
 | `async`、`await` | 用于异步控制，`onLoad`、`onTick` 和 `onBuild` 不能是 `async` 的                                     |
 | `yield`、`from`  | 用于生成器语法，`yield` 也用于控制流块表达式产出值                                                  |
 | `abstract`       | 暂时不打算加入抽象类，但未来可能加入                                                                |
 | `decorate`       | 用于调用装饰器                                                                                      |
 | `record`         | 纯数据类型，是 `struct` 的语法糖，默认构造器的参数按成员声明顺序排列，构造时依次赋值给成员          |
-| `assert`         | 用于断言检查                                                                                        |
+| `assert`         | 用于断言检查，前面带有 `static` 时强制编译期断言，否则阶段取决于上下文                              |
 | `typeof`         | 用于获取一个表达式的类型，只能放在类型注解上下文中，表达式不会被求值                                |
 | `typename`       | 返回一个类型的限定名字符串                                                                          |
 | `guide`          | 上下文关键字，用于定义泛型类型的实参推导指引                                                        |
@@ -177,13 +179,13 @@ class Consumer<T: in> {
 
 ### 参数包、解包语法及折叠表达式
 
-在泛型参数中使用 `参数名: 参数类别...` 的形式声明一个泛型参数包，它只能作为最后一个泛型参数声明，其中参数类别为 `type` 时可以省略不写。
+在泛型参数中使用 `参数名: 参数类别...` 的形式声明一个泛型参数包，它只能作为最后一个非默认值泛型参数声明，其中参数类别为 `type` 时可以省略不写。
 在函数参数中使用 `参数名: 参数包名...` 的形式声明一个函数参数包，在没有显式声明泛型类型参数包时，参数包名可以换成具体类型，此时相当于隐式声明了一个指定类型且不能显式传泛型实参的不变泛型类型参数包；参数包名也可以省略不写，此时如果没有显式声明泛型类型参数包，则由编译器隐式声明一个只能靠推断实例化的不变泛型类型参数包。
 
 函数参数声明的顺序规则如下：
 
 - 参数包前面，非默认值参数在前，默认值参数在后
-- 参数包后面只能有默认值参数和最多一个非默认值参数，该非默认值参数只能通过尾随函数表达式语法传入
+- 参数包后面只能有默认值参数和最多一个非默认值参数，该非默认值参数如果存在则只能作为最后一个参数，只能通过尾随函数表达式语法传入；不存在时，尾随函数表达式可以匹配到参数包
 
 参考语法：
 
@@ -643,3 +645,105 @@ opaque Golem extends Entity {
 和类的两阶段初始化不同，不透明类型的构造器必须先调用 `super` 再执行其他操作，`: this` 语法糖对应的赋值语句移到 `super` 之后。
 
 `final` 关键字也将会支持修饰不透明类型，用于禁止继承某些特殊的类型，比如 `Player`。
+
+### 常量解包与常量匹配
+
+计划加入 `if-const` 解包和 `switch-const` 匹配，提供编译期展开，并在不满足时直接丢弃代码：
+
+```vanillang
+func parseColor<S: string>() -> int {
+    return switch (const result = color.parse(S)) {
+        case Ok(value) -> value
+        case Error(message) -> {
+            static assert(false, message)
+            yield 0
+        }
+    }
+}
+
+func showHud() {
+    if (const hud = shader.support()) {
+        showShaderHud(player, hud.version)
+    } else {
+        showBossbarHud(player)
+    }
+}
+```
+
+### 泛型泛型参数
+
+`: generic` 表示泛型泛型参数，此时不再区分它是类型还是值，在语义检查中当作待决名处理，需要区分时提供约束：
+
+```vanillang
+# 容器由调用方决定
+func collect<C: generic, T>(items: Iterable<T>) -> C<T> where
+    requires(result: C<T>, item: T) { result.append(item) } {
+    let result = C<T>()
+    for (let item in items) { result.append(item) }
+    return result
+}
+
+let names = collect<Array>(source)
+
+# 约束也能当作参数，和参数包配合
+const allOf<P: generic, Ts...>: Concept = (P<Ts> & ...)
+
+func printAll<Ts...>(values: Ts..., target = @a) where allOf<stringable, Ts...> {
+    for (let value in values) {
+        world.print(value, target)
+    }
+}
+```
+
+### 泛型默认值参数
+
+类似于函数默认值参数，泛型也可以有默认值参数，不同的是非默认值参数不能出现在参数包后面：
+
+```vanillang
+class HashSet<T, H = DefaultHash> { ... } # H is a generic
+
+struct RingBuffer<T, Capacity = 16> { ... }
+
+func broadcast<Ts..., Limit: int = 8>(values: Ts...) { ... }
+
+broadcast<int, string, Limit: 4>(1, "a")
+```
+
+省略类别时支持类别推断，推断失败时报错，泛型名始终推断为 `generic`，无论它是否携带默认值参数。
+型变不参与推断，需要时必须显式写出。
+
+### 模块级运算符重载
+
+支持为模块名提供调用和下标运算的重载，使用 `self` 而不是 `this` 在参数表达式中表示当前模块名：
+
+```vanillang
+# 语法示意，此处省略函数体
+func op(self(steps..., action: func() -> void)) # vanillang.execute
+
+# 调用方
+import vanillang.execute.{
+    self as exec,
+    *
+}
+
+exec(As(@a), At(@s), Align("xyz")) {
+    func() -> void
+    doSomething()
+}
+```
+
+与类型中的运算符重载不同，模块中的运算符重载是可以显式指定泛型实参的：
+
+```vanillang
+let hit = regex<"[a-z]+[0-9]*">(input)
+```
+
+关于泛型实参属于谁，可以使用这一条规则：实参总是优先属于它前面的名字，只有这个名字不可能有泛型参数时，才属于重载。
+
+### 根包导入关键字
+
+使用 `package` 关键字在导入路径开头表示当前模块所在的根包，与 `namespace` 不同，它与构建无关，只取决于模块所在的根包，也就是项目的名字：
+
+```vanillang
+import package.utils
+```
