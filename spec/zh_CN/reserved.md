@@ -740,6 +740,20 @@ let hit = regex<"[a-z]+[0-9]*">(input)
 
 关于泛型实参属于谁，可以使用这一条规则：实参总是优先属于它前面的名字，只有这个名字不可能有泛型参数时，才属于重载。
 
+在当前模块内部，可以使用 `self` 关键字来调用模块内的运算符重载函数：
+
+```vanillang
+# vanillang.execute
+
+func someFunc(msg: string) -> void {
+    self(As(@r)) {
+        func() -> void
+        world.print(msg, @s)
+    }
+}
+```
+
+
 ### 根包导入关键字
 
 使用 `package` 关键字在导入路径开头表示当前模块所在的根包，与 `namespace` 不同，它与构建无关，只取决于模块所在的根包，也就是项目的名字：
