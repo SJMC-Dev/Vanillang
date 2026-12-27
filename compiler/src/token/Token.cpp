@@ -70,6 +70,8 @@ namespace vnlc {
             { "metadata", TokenKind::METADATA },
             { "namespace", TokenKind::NAMESPACE },
             { "export", TokenKind::EXPORT },
+            { "out", TokenKind::OUT_KEYWORD },
+            { "generic", TokenKind::GENERIC },
             { "async", TokenKind::ASYNC },
             { "await", TokenKind::AWAIT },
             { "yield", TokenKind::YIELD },
@@ -86,6 +88,7 @@ namespace vnlc {
             { "where", TokenKind::WHERE },
             { "countof", TokenKind::COUNTOF },
             { "requires", TokenKind::REQUIRES },
+            { "sats", TokenKind::SATS },
             { "shad", TokenKind::SHAD },
             { "uniform", TokenKind::UNIFORM },
             { "comp", TokenKind::COMP },
@@ -158,6 +161,8 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::METADATA);
             VNLC_MATCH_TOKEN_KIND(TokenKind::NAMESPACE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::EXPORT);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::OUT_KEYWORD);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::GENERIC);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ASYNC);
             VNLC_MATCH_TOKEN_KIND(TokenKind::AWAIT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::YIELD);
@@ -174,6 +179,7 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::WHERE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::COUNTOF);
             VNLC_MATCH_TOKEN_KIND(TokenKind::REQUIRES);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::SATS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::SHAD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::UNIFORM);
             VNLC_MATCH_TOKEN_KIND(TokenKind::COMP);

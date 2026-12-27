@@ -80,6 +80,8 @@ namespace vnlc {
 
         NAMESPACE,
         EXPORT,
+        OUT_KEYWORD,
+        GENERIC,
         ASYNC,
         AWAIT,
         YIELD,
@@ -96,6 +98,7 @@ namespace vnlc {
         WHERE,
         COUNTOF,
         REQUIRES,
+        SATS,
         SHAD,
         UNIFORM,
         COMP,
