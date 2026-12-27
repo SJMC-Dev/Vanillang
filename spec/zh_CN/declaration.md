@@ -517,7 +517,7 @@ func init() {}
 **附：Vanillang 声明文法产生式**
 
 ```ebnf
-TopIdentifierDeclaration ::= [Metadata] ['private'] (VariableDeclaration | ConstantDeclaration | FunctionDeclaration | TypeDeclaration);
+TopIdentifierDeclaration ::= [Metadata] ['package' | 'private'] (VariableDeclaration | ConstantDeclaration | FunctionDeclaration | TypeDeclaration);
 
 ImportDeclaration ::= 'import' ImportPath;
 ImportPath ::= Identifier ('.' Identifier)* ['.' '*' | 'as' Identifier | '{' ImportPathList '}'];
