@@ -1,6 +1,6 @@
 # Vanillang 保留字及远期计划
 
-这些词在 Vanillang 中禁用或保留给未来使用，不能用作标识符：
+这些词在 Vanillang 中保留给未来使用：
 
 | 保留字           | 描述                                                                                                |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
@@ -8,13 +8,11 @@
 | `package`        | 在导入语法中表示当前模块所属的根包，只能位于导入路径的开头                                          |
 | `ok`             | 上下文关键字，在表达式中表示 `Status<E>.Ok`，`E` 的类型取决于上下文                                 |
 | `error`          | 上下文关键字，在表达式中表示 `Result<T, E>.Error` 或 `Status<E>.Error`，`T`、`E` 的类型取决于上下文 |
-| `export`         | 原本用于导出一个标识符，现已不使用，暂时保留                                                        |
 | `out`            | 用于声明一个协变的泛型类型参数                                                                      |
 | `in`             | 用于声明一个逆变的泛型类型参数                                                                      |
 | `generic`        | 用于声明一个泛型泛型参数                                                                            |
 | `async`、`await` | 用于异步控制，`onLoad`、`onTick` 和 `onBuild` 不能是 `async` 的                                     |
 | `yield`、`from`  | 用于生成器语法，`yield` 也用于控制流块表达式产出值                                                  |
-| `abstract`       | 暂时不打算加入抽象类，但未来可能加入                                                                |
 | `decorate`       | 用于调用装饰器                                                                                      |
 | `record`         | 纯数据类型，是 `struct` 的语法糖，默认构造器的参数按成员声明顺序排列，构造时依次赋值给成员          |
 | `assert`         | 用于断言检查，前面带有 `static` 时强制编译期断言，否则阶段取决于上下文                              |
@@ -38,6 +36,8 @@
 | `uniform`        | 用于声明一个跨调用一致的变量，只能在着色器中使用                                                    |
 | `comp`           | 用于声明一个编译期执行的 GPU 函数，核函数不设专门的函数类别，由标准库实现                           |
 | `get`、`set`     | 上下文关键字，用于声明访问器                                                                        |
+| `mixin`          | 上下文关键字，用于声明一个 Mixin                                                                    |
+| `with`           | 上下文关键字，用于引入一个 Mixin                                                                    |
 | `!`              | 非空断言运算符，用于获取 `Optional<T>` 包装的对象，如果对象为 `none` 则禁用数据包                   |
 | `...`            | 泛型参数或函数参数包与解包语法                                                                      |
 
@@ -80,10 +80,6 @@ func print(value: string, target = @a) -> void {
 ```
 
 位于参数包之后的默认值参数只能通过关键字传参来改变实参的值，在可调用匿名类型对象中，这样的值无法在调用时改变。
-
-### 接口方法的默认实现
-
-计划支持为接口方法编写默认实现，在部分场景下可以减少重复实现。
 
 ### 基本类型的内建方法语法糖
 
@@ -141,7 +137,7 @@ struct Factorial<N: int> when
 ```
 
 计划支持为 `let` 和 `const` 提供泛型参数，带来更强大的泛型系统。
-计划加入 `extends` 和 `super` 运算符，它们都返回 `Concept`，用来检查继承和接口实现关系。
+计划加入 `extends` 和 `super` 运算符，它们都返回 `Concept`，用来检查继承和接口实现关系，需要注意的是它们都只是普通的表达式，不能检查函数体。
 计划加入 `requires` 表达式，它的类型是 `Concept`，用于合法性检查，参考以下用例：
 
 ```vanillang
@@ -271,10 +267,10 @@ func genericIntAccumulate<N: int...>(x: int...) {
 对参数包使用下标语法可以获取第 `i` 个元素，得到一个表达式或类型注解或表达式中的类型前缀（例如在构造语法中）：
 
 ```vanillang
-func accum<x: int...>() {
+func accum<N: int...>() {
     let res = 0
-    for (const i in 0..(countof(x) - 1)) {
-        res += x[i]
+    for (const i in 0..(countof(N) - 1)) {
+        res += N[i]
     }
     return res
 }
@@ -623,7 +619,7 @@ func foo() {
 
 | 字面量      | 语法                     | 类型          | 含义                             |
 | ----------- | ------------------------ | ------------- | -------------------------------- |
-| 命名空间 ID | \`<命名空间>:<路径>\`    | `NamespaceID` | 表示一个原版命名空间 ID          |
+| 命名空间 ID | \`<命名空间>:<路径>\`    | `NamespaceId` | 表示一个原版命名空间 ID          |
 | 标签        | \`#<命名空间>:<标签名>\` | `Tag`         | 表示一个原版标签                 |
 | 三维坐标    | \`<x\> <y\> <z\>\`       | `Position3`   | 表示一个原版指令中的三维坐标格式 |
 | 二维坐标    | \`<x\> <z\>\`            | `Position2`   | 表示一个原版指令中的二维坐标格式 |
@@ -806,6 +802,8 @@ func someFunc(msg: string) -> void {
 
 事实上，表达式中的 `self` 关键字表示的就是当前模块，可以通过 `self.foo` 这种语法访问模块下的标识符。
 
+提供运算符重载的模块，尽量用单个单词命名，确实需要多个单词时，保持 `snake_case`，不建议让使用者用 `as` 改成 `camelCase`，比如 `import foo.loot_table as lootTable`。这样同一个模块在不同文件里会有两种写法，还会被误认成变量。
+
 ### 根包导入关键字
 
 使用 `package` 关键字在导入路径开头表示当前模块所在的根包，与 `namespace` 不同，它与构建无关，只取决于模块所在的根包，也就是项目的名字：
@@ -853,3 +851,33 @@ let hostile = switch (let entity = target) {
 ```vanillang
 case Move(target), Attack(target) -> face(target)
 ```
+
+### Mixin 语法
+
+使用 `mixin` 关键字声明一个可以混入自定义类型的实例方法、静态方法或运算符重载集合，使用 `with` 将其加入声明：
+
+```vanillang
+mixin IteratorOps<T> where typeof(this) extends Iterator<T> {
+    override func count() -> int {
+        let total = 0
+        while (let item = next()) { total += 1 }
+        return total
+    }
+}
+
+struct Countdown implements Iterator<int> with IteratorOps<int> {
+    left: int
+    func init(left: this) {}
+
+    override func next() -> int? {
+        if (left <= 0) { return none }
+        left -= 1
+        return left
+    }
+}
+```
+
+注：
+- Mixin 不是类型，但它遵循自定义类型的命名规范
+- 不能混入接口
+- 宿主自己声明了相同签名的方法时，以宿主为准；两个 Mixin 冲突时报错
