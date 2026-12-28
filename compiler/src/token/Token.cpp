@@ -69,14 +69,12 @@ namespace vnlc {
             { "package", TokenKind::PACKAGE },
             { "metadata", TokenKind::METADATA },
             { "namespace", TokenKind::NAMESPACE },
-            { "export", TokenKind::EXPORT },
             { "out", TokenKind::OUT_KEYWORD },
             { "generic", TokenKind::GENERIC },
             { "async", TokenKind::ASYNC },
             { "await", TokenKind::AWAIT },
             { "yield", TokenKind::YIELD },
             { "from", TokenKind::FROM },
-            { "abstract", TokenKind::ABSTRACT },
             { "decorate", TokenKind::DECORATE },
             { "record", TokenKind::RECORD },
             { "assert", TokenKind::ASSERT },
@@ -160,14 +158,12 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::PACKAGE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::METADATA);
             VNLC_MATCH_TOKEN_KIND(TokenKind::NAMESPACE);
-            VNLC_MATCH_TOKEN_KIND(TokenKind::EXPORT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::OUT_KEYWORD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::GENERIC);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ASYNC);
             VNLC_MATCH_TOKEN_KIND(TokenKind::AWAIT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::YIELD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::FROM);
-            VNLC_MATCH_TOKEN_KIND(TokenKind::ABSTRACT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::DECORATE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::RECORD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ASSERT);
