@@ -192,6 +192,8 @@ func add<T: type>(a: T, b: T)
 func printAll<Ts: stringable...>(values: Ts..., target = @a) { ... }
 ```
 
+泛型类型别名不能有特化，但是可以有约束。
+
 ### 泛型构造器与运算符重载
 
 计划支持为构造器和运算符重载提供泛型参数，带来更强大更灵活的语言内扩展能力。
@@ -741,6 +743,8 @@ func printAll<Ts...>(values: Ts..., target = @a) where allOf<stringable, Ts...> 
     }
 }
 ```
+
+泛型泛型参数可以是泛型类型和泛型值，但不能是泛型函数。
 
 ### 泛型默认值参数
 
