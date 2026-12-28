@@ -106,8 +106,8 @@ struct Factorial<N: int> {
     static value: int = N * Factorial<N - 1>.value
 }
 
-struct Factorial<N: int> when
-    Concept(N == 0) {
+struct Factorial<N: int>
+    when Concept(N == 0) {
     static value: int = 1
 }
 ```
@@ -130,8 +130,7 @@ struct Concept {
 直接显式构造可能略显麻烦，所以也可以使用 `sats` 关键字来把 `bool` 转换成 `Concept`：
 
 ```vanillang
-struct Factorial<N: int> when
-    sats(N == 0) {
+struct Factorial<N: int> when sats(N == 0) {
     static value: int = 1
 }
 ```
@@ -143,8 +142,8 @@ struct Factorial<N: int> when
 ```vanillang
 const addable<T: type> = requires(a: T, b: T) { a + b }
 
-func add<T: type>(a: T, b: T) -> T where
-    addable<T> {
+func add<T: type>(a: T, b: T) -> T
+    where addable<T> {
     return a + b
 }
 ```
@@ -165,8 +164,10 @@ const myConcept<T: type>: Concept = call(arg) {
 对于带有大括号体的声明，泛型约束和特化子句始终在大括号开始之前最后解析；对于带有等号的声明，泛型约束和特化子句始终在整个声明的最后解析：
 
 ```vanillang
-const anyOf<P: generic, Ts...>: Concept = (P<Ts> | ...) where
-    requires() { enhance (P<Ts> instanceof Concept && ...) }
+const anyOf<P: generic, Ts...>: Concept = (P<Ts> | ...)
+    where requires() {
+        enhance (P<Ts> instanceof Concept && ...)
+    }
 ```
 
 当 `requires` 表达式合法时，可以使用 `enhance` 关键字增强它的值为真的条件，该关键字仅在 `requires` 表达式中解析。
@@ -183,8 +184,8 @@ func add<T: addable>(a: T, b: T) {
     return a + b
 }
 # 等价于
-func add<T: type>(a: T, b: T) where
-    addable<T> {
+func add<T: type>(a: T, b: T)
+    where addable<T> {
     return a + b
 }
 
@@ -201,8 +202,7 @@ func printAll<Ts: stringable...>(values: Ts..., target = @a) { ... }
 在泛型参数声明中可以使用 `out` 和 `in` 表示协变和逆变的类型参数，只对 `class`、`interface` 和 `opaque` 开放型变，且含有型变参数的声明不支持手动继承和特化：
 
 ```vanillang
-class Producer<T: out> where
-    requires() { T() } {
+class Producer<T: out> where requires() { T() } {
     func produce() -> T {
         return T()
     }
@@ -723,8 +723,8 @@ func showHud() {
 
 ```vanillang
 # 容器由调用方决定
-func collect<C: generic, T>(items: Iterable<T>) -> C<T> where
-    requires(result: C<T>, item: T) { result.append(item) } {
+func collect<C: generic, T>(items: Iterable<T>) -> C<T>
+    where requires(result: C<T>, item: T) { result.append(item) } {
     let result = C<T>()
     for (let item in items) { result.append(item) }
     return result
