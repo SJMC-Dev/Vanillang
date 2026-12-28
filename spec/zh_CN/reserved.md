@@ -304,6 +304,19 @@ func someFunc(x...) {
 (foo(x) / ... / 1)
 ```
 
+在解构语法中，可以手动引入一个参数包：
+
+```vanillang
+func save<T>(data: T) -> void {
+    const names = reflect.memberNames<T>()
+    let T(fields...) = data
+    for (const i in 0..(countof(fields) - 1)) {
+        let name: string? = names[i]
+        writeField(name!, fields[i])
+    }
+}
+```
+
 ### 构造器赋值语法糖
 
 使用 `: this` 定义一个调用时立即赋值给同名且无初始化器的实例属性的构造器参数：
