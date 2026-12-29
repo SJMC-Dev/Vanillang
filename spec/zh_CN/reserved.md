@@ -192,8 +192,6 @@ func add<T: type>(a: T, b: T)
 func printAll<Ts: stringable...>(values: Ts..., target = @a) { ... }
 ```
 
-泛型类型别名不能有特化，但是可以有约束。
-
 开放值泛型参数后，泛型实参最外层不解析位移运算及更低优先级的运算符，需要时加括号，此时完整的解析规则是：
 
 - 先尝试解析泛型参数列表，其中 `>>` 和 `>>>` 可以拆分为多个 `>`，解析失败则回退
@@ -205,6 +203,18 @@ func printAll<Ts: stringable...>(values: Ts..., target = @a) { ... }
     - `>` 后面的 token 是 `(`、`[` 或 `{`
     - `>` 后面的 token 不能作为表达式的开头
 - 回退指回到 `<` 的位置，按照小于运算符解析
+
+所有泛型，包括类型别名，均可拥有特化，特化必须与主泛型在同一作用域：
+
+```vanillang
+type Conditional<B: bool, T, F> = F
+type Conditional<B: bool, T, F> = T when sats(B)
+
+type Store<T> = CommandStore<T>
+type Store<T> = EntityStore<T> when T extends Entity
+```
+
+函数特化不参与重载决议，它在重载决议之后进行。
 
 ### 泛型构造器与运算符重载
 
@@ -922,10 +932,8 @@ func exampleOf<T>() -> T { ... }
 
 const optionalType<T> = requires(x: T) { x! }
 
-private func unwrapOptional<T>(value: T) -> T { ... }
-private func unwrapOptional<T>(value: T) -> typeof(value!) when optionalType<T> { ... }
-
-type RemoveOptional<T> = typeof(unwrapOptional(exampleOf<T>()))
+type RemoveOptional<T> = T
+type RemoveOptional<T> = typeof(exampleOf<T>()!) when optionalType<T>
 ```
 
 在有特定元数据标注的情况下，它的语义取决于元数据，比如对于元函数来说可以是编译期原语：
