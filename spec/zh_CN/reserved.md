@@ -194,6 +194,18 @@ func printAll<Ts: stringable...>(values: Ts..., target = @a) { ... }
 
 泛型类型别名不能有特化，但是可以有约束。
 
+开放值泛型参数后，泛型实参最外层不解析位移运算及更低优先级的运算符，需要时加括号，此时完整的解析规则是：
+
+- 先尝试解析泛型参数列表，其中 `>>` 和 `>>>` 可以拆分为多个 `>`，解析失败则回退
+- 最外层的 `>` 由拆分得到且拆分后仍有剩余时，回退
+- 否则，满足以下任一条件时视为泛型参数，都不满足则回退：
+    - 尖括号内的最外层没有逗号和冒号，或当前位置不允许它们作为分隔符
+    - 实参中含有只能是类型的写法
+    - `>` 后面是换行符或文件结尾
+    - `>` 后面的 token 是 `(`、`[` 或 `{`
+    - `>` 后面的 token 不能作为表达式的开头
+- 回退指回到 `<` 的位置，按照小于运算符解析
+
 ### 泛型构造器与运算符重载
 
 计划支持为构造器和运算符重载提供泛型参数，带来更强大更灵活的语言内扩展能力。
@@ -412,7 +424,7 @@ func proc() {
 
 - 不能调用普通函数
 - 不支持内联命令块
-- 使用 `metadata[primitive(<等级>)]` 标注的元函数是编译期原语，它没有函数体，其中等级会影响到对原语调用的合法性检查
+- 使用 `metadata[primitive(<等级>)]` 标注的元函数是编译期原语，它只能使用函数体占位符，其中等级会影响到对原语调用的合法性检查
 - `const` 声明的变量在元函数中可计算
 - 普通函数调用时只接收常量表达式
 
@@ -898,3 +910,27 @@ struct Countdown implements Iterator<int> with IteratorOps<int> {
 - Mixin 不是类型，但它遵循自定义类型的命名规范
 - 不能混入接口
 - 宿主自己声明了相同签名的方法时，以宿主为准；两个 Mixin 冲突时报错
+
+### 函数体占位符
+
+计划支持对模块级函数引入 `{ ... }` 来表示函数体占位符，以区分一个没有语言内实现的函数和一个不应该有函数体的签名。（例如接口方法）
+
+默认情况下，这样的函数会被视为假函数，它只能在不求值的上下文中使用，例如 `typeof` 的内部，在求值的上下文中使用会报编译错误：
+
+```vanillang
+func exampleOf<T>() -> T { ... }
+
+const optionalType<T> = requires(x: T) { x! }
+
+private func unwrapOptional<T>(value: T) -> T { ... }
+private func unwrapOptional<T>(value: T) -> typeof(value!) when optionalType<T> { ... }
+
+type RemoveOptional<T> = typeof(unwrapOptional(exampleOf<T>()))
+```
+
+在有特定元数据标注的情况下，它的语义取决于元数据，比如对于元函数来说可以是编译期原语：
+
+```vanillang
+metadata[primitive(1)]
+meta readText(path: string) -> Result<string, string> { ... }
+```
