@@ -41,7 +41,6 @@ namespace vnlc {
         void collectDeclaration(const DeclarationNode& declaration, ModuleTreeIR& module);
 
         [[nodiscard]] bool checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIR& module); // true if there is no redeclaration
-        void checkEntryFunction(const FunctionDeclarationNode& function);
 
         void reportError(const SourceLocation& location, std::string&& message);
 

@@ -68,10 +68,6 @@ namespace vnlc {
         return true;
     }
 
-    void DeclarationCollector::checkEntryFunction(const FunctionDeclarationNode& function) {
-        // TODO
-    }
-
     void DeclarationCollector::reportError(const SourceLocation& location, std::string&& message) {
         errors.emplace_back(DiagnosticPhase::SEMANTIC, DiagnosticSeverity::ERROR, location, std::move(message));
     }
