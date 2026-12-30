@@ -40,6 +40,19 @@ namespace vnlc {
 
     DeclarationCollector::DeclarationCollector(const ModuleNode& ast) noexcept : ast(&ast) {}
 
+    void DeclarationCollector::collectDeclaration(const DeclarationNode& declaration, ModuleTreeIr& module) {
+        // TODO
+    }
+
+    bool DeclarationCollector::checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIr& module) {
+        // TODO
+        return true;
+    }
+
+    void DeclarationCollector::reportError(const SourceLocation& location, std::string&& message) {
+        errors.emplace_back(DiagnosticPhase::SEMANTIC, DiagnosticSeverity::ERROR, location, std::move(message));
+    }
+
     DeclarationCollectorResult DeclarationCollector::collect() {
         auto module = std::make_unique<ModuleTreeIr>(*ast);
 
@@ -57,18 +70,5 @@ namespace vnlc {
         collectAll(ast->getTopIdentifierDeclarations());
 
         return { std::move(module), std::move(errors), std::move(warnings), std::move(notes) };
-    }
-
-    void DeclarationCollector::collectDeclaration(const DeclarationNode& declaration, ModuleTreeIr& module) {
-        // TODO
-    }
-
-    bool DeclarationCollector::checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIr& module) {
-        // TODO
-        return true;
-    }
-
-    void DeclarationCollector::reportError(const SourceLocation& location, std::string&& message) {
-        errors.emplace_back(DiagnosticPhase::SEMANTIC, DiagnosticSeverity::ERROR, location, std::move(message));
     }
 } // namespace vnlc

@@ -43,24 +43,6 @@ namespace vnlc {
 
     BodyAnalyzer::BodyAnalyzer(std::unique_ptr<ModuleTreeIr>&& module) noexcept : module(std::move(module)) {}
 
-    BodyAnalyzerResult BodyAnalyzer::analyze() {
-        for (const auto& declaration : module->getDeclarations()) {
-            auto* function = TreeIr::cast<FunctionDeclarationTreeIr>(declaration.get());
-            if (!function) continue;
-
-            const auto* body = function->getAst().getBody();
-            if (!body) continue;
-
-            try {
-                function->setBody(analyzeBlockStatement(*body, *function));
-            } catch (const UnsupportedError& e) {
-                reportError(e.location, e.what());
-            }
-        }
-
-        return { std::move(module), std::move(errors), std::move(warnings), std::move(notes) };
-    }
-
     std::unique_ptr<StatementTreeIr> BodyAnalyzer::analyzeStatement(const StatementNode& statement, const TreeIr& parent) {
         if (const auto* block = AstNode::cast<const BlockStatementNode>(&statement)) {
             return analyzeBlockStatement(*block, parent);
@@ -85,5 +67,23 @@ namespace vnlc {
 
     void BodyAnalyzer::reportError(const SourceLocation& location, std::string&& message) {
         errors.emplace_back(DiagnosticPhase::SEMANTIC, DiagnosticSeverity::ERROR, location, std::move(message));
+    }
+
+    BodyAnalyzerResult BodyAnalyzer::analyze() {
+        for (const auto& declaration : module->getDeclarations()) {
+            auto* function = TreeIr::cast<FunctionDeclarationTreeIr>(declaration.get());
+            if (!function) continue;
+
+            const auto* body = function->getAst().getBody();
+            if (!body) continue;
+
+            try {
+                function->setBody(analyzeBlockStatement(*body, *function));
+            } catch (const UnsupportedError& e) {
+                reportError(e.location, e.what());
+            }
+        }
+
+        return { std::move(module), std::move(errors), std::move(warnings), std::move(notes) };
     }
 } // namespace vnlc
