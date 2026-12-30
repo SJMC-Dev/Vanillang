@@ -531,7 +531,7 @@ ConstantDeclaration ::= ConstPrimary '=' Expression;
 ConstPrimary ::= 'const' Identifier [':' Type];
 
 FunctionDeclaration ::= FunctionHeader FunctionBody;
-FunctionHeader ::= 'func' Identifier ['<' GenericParameterList '>'] '(' [ParameterList] ')' ['->' (Type | 'void')];
+FunctionHeader ::= 'func' Identifier ['<' GenericParameterList '>'] '(' [ParameterList] ')' ['->' Type];
 FunctionBody ::= '{' Statement* '}';
 ParameterList ::= Parameter (',' Parameter)*;
 Parameter ::= Identifier ':' Type ['=' Expression];
@@ -551,7 +551,7 @@ ClassProperty ::= [('static' ['const']) | 'weak'] Identifier [':' Type] ['=' Exp
 Method ::=  ['static' | 'override'] FunctionDeclaration;
 Constructor ::= 'func' 'init' '(' [ParameterList] ')' FunctionBody;
 Operator ::=  ['override'] OperatorHeader FunctionBody;
-OperatorHeader ::= 'func' 'op' '(' ParameterExpression ')' ['->' (Type | 'void')];
+OperatorHeader ::= 'func' 'op' '(' ParameterExpression ')' ['->' Type];
 
 InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] InterfaceBody;
 InterfaceBody ::= '{' InterfaceMember* '}';

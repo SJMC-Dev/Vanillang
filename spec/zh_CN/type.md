@@ -1,6 +1,7 @@
 # Vanillang 类型系统
 
 Vanillang 支持基本类型、函数类型和自定义类型，从语言层面上看，所有的基本类型和函数类型均为值类型，结构体、枚举、枚举成员是值类型，类和不透明类型是引用类型，引用本身也是特殊的值。
+无论是值类型还是引用类型，`this` 始终是原值，不是副本，将值类型的 `this` 赋值给其他值会导致副本创建。
 
 ## 类型注解
 
@@ -24,7 +25,6 @@ func(int, string?) -> Result<string, string>
 
 注：
 
-- `void` 只能用来标注函数返回值，不能出现在其他地方
 - `?` 是一种语法糖，它表示该类型可能为空值，`Foo?` 等价于 `vanillang.types.Optional<Foo>`
 - `?` 作用于整个函数类型时，需要使用括号包围，否则会认为是作用于返回值
 - 函数类型注解中，参数类型必须位于括号里面
@@ -72,7 +72,7 @@ Vanillang 类型收窄按照下列规则：
 
 ## 基本类型
 
-语言内置 8 个基本类型，它们直接抽象自 Minecraft 命令系统和 NBT 存储系统，具体信息如下：
+语言内置 9 个基本类型，它们直接抽象自 Minecraft 命令系统和 NBT 存储系统，具体信息如下：
 
 | 类型名   | 解释         | 取值范围                                       |
 | -------- | ------------ | ---------------------------------------------- |
@@ -84,14 +84,17 @@ Vanillang 类型收窄按照下列规则：
 | `string` | 字符串       | -                                              |
 | `list`   | 列表         | -                                              |
 | `dict`   | 复合标签     | -                                              |
+| `void`   | 表示无返回值 | 单值 `void`                                    |
 
 注：
 
 - `string` 是不可变的
-- `list` 和 `dict` 的元素都只能是基本类型
+- `list` 和 `dict` 的元素都只能是非 `void` 的基本类型
 - `list` 和 `dict` 可以使用 `[]` 获取单个元素，但它们的类型是不确定的，因此它们出现的位置必须期待一个 `T?` 类型，其中 `T` 是基本类型；此下标操作不属于类型转换，而是将原始 NBT 值当作特定的 Vanillang 基本类型解释，失败时得到 `none`
 - `list` 和 `dict` 可以使用 `[]` 将元素作为赋值目标
-- 对于 `list` 和 `dict`，语言保证使用下标操作读取一个通过下标操作写入的值时，读到的值与写入前的值是相等的，前提是用户不使用指令显式操作语言保留的命令存储
+- 对于 `list` 和 `dict`，语言保证使用下标操作读取一个通过下标操作写入的值时，读到的值与写入前的值是相等的，前提是用户不使用指令显式操作
+- `void` 不能标注在除了函数返回值以外的类型注解最外层，但可以标注在泛型实参位置
+- `void` 不能转换为其他基本类型
 
 ## 函数类型
 
@@ -164,7 +167,7 @@ Vanillang 类型收窄按照下列规则：
 枚举成员是定义在枚举中的一种具体的匹配模式，它是值类型，有 RTTI 标签，它的特性如下：
 
 - 可以拥有关联值，并在表达式中使用构造器语法实例化
-- 没有关联值时，该枚举成员类型的值是唯一的，因此在表达式上下文中可以直接使用类型表示值
+- 无参枚举成员既是类型也是值，在表达式中无需也不能使用构造语法
 - 枚举成员关联值是只读的，不能使用赋值操作修改
 - 枚举成员不能单独拥有方法，它可以使用所属枚举的方法
 - 枚举成员不能是泛型的
@@ -194,9 +197,8 @@ Vanillang 类型收窄按照下列规则：
 Type ::= FunctionType | NonFunctionType;
 NonFunctionType ::= UnwrappedType ['?'];
 UnwrappedType ::= PrimitiveType | CustomizedType | '(' Type ')';
-FunctionType ::= 'func' '(' [TypeList] ')' '->' ReturnType;
-ReturnType ::= Type | 'void';
-PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'list' | 'dict' ;
+FunctionType ::= 'func' '(' [TypeList] ')' '->' Type;
+PrimitiveType ::= 'int' | 'long' | 'float' | 'double' | 'bool' | 'string' | 'list' | 'dict' | 'void';
 CustomizedType ::= Identifier ['<' TypeList '>'] ('.' Identifier ['<' TypeList '>'])*;
 TypeList ::= Type (',' Type)*;
 ```
