@@ -9,6 +9,7 @@
 #include "common/SourceLocation.hpp"
 #include "treeir/DeclarationTreeIr.hpp"
 #include "treeir/ModuleTreeIr.hpp"
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -68,22 +69,35 @@ namespace vnlc {
 
     DeclarationCollector::DeclarationCollector(const ModuleNode& ast) noexcept : ast(&ast) {}
 
-    void DeclarationCollector::collectDeclaration(const DeclarationNode& declaration, ModuleTreeIr& module) {
-        const auto* function = AstNode::cast<const FunctionDeclarationNode>(&declaration);
-        if (!function) {
-            throw UnsupportedError("This declaration is not supported yet", declaration.locate());
+    void DeclarationCollector::collectDeclarations(ModuleTreeIr& module) {
+        for (const auto& declaration : ast->getImportDeclarations()) {
+            reportError(declaration->locate(), "This declaration is not supported yet");
         }
 
-        requireSupported(*function);
-        if (!checkRedeclaration(declaration, module)) return;
+        for (const auto& declaration : ast->getTopIdentifierDeclarations()) {
+            try {
+                const auto* function = AstNode::cast<const FunctionDeclarationNode>(declaration.get());
+                if (!function) {
+                    throw UnsupportedError("This declaration is not supported yet", declaration->locate());
+                }
 
-        const auto& node = module.addDeclaration(std::make_unique<FunctionDeclarationTreeIr>(*function, module));
-        module.bindSymbol(std::string(declaration.getName().getIdentifierString()), node);
+                requireSupported(*function);
+
+                const auto& node = module.addDeclaration(std::make_unique<FunctionDeclarationTreeIr>(*function, module));
+                module.bindSymbol(std::string(function->getName().getIdentifierString()), node);
+            } catch (const UnsupportedError& e) {
+                reportError(e.location, e.what());
+            }
+        }
     }
 
-    bool DeclarationCollector::checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIr& module) {
-        // TODO
-        return true;
+    void DeclarationCollector::checkRedeclaration(const ModuleTreeIr& module) {
+        for (const auto& declaration : module.getDeclarations()) {
+            const auto& name = declaration->getAst().getName();
+            if (module.lookupLocal(name.getIdentifierString()).size() == 1) continue;
+
+            reportError(name.locate(), std::format("Redeclaration of '{}'", name.getIdentifierString()));
+        }
     }
 
     void DeclarationCollector::reportError(const SourceLocation& location, std::string&& message) {
@@ -92,19 +106,8 @@ namespace vnlc {
 
     DeclarationCollectorResult DeclarationCollector::collect() {
         auto module = std::make_unique<ModuleTreeIr>(*ast);
-
-        const auto collectAll = [&](const auto& declarations) {
-            for (const auto& declaration : declarations) {
-                try {
-                    collectDeclaration(*declaration, *module);
-                } catch (const UnsupportedError& e) {
-                    reportError(e.location, e.what());
-                }
-            }
-        };
-
-        collectAll(ast->getImportDeclarations());
-        collectAll(ast->getTopIdentifierDeclarations());
+        collectDeclarations(*module);
+        checkRedeclaration(*module);
 
         return { std::move(module), std::move(errors), std::move(warnings), std::move(notes) };
     }

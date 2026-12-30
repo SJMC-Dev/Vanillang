@@ -1,6 +1,5 @@
 #pragma once
 
-#include "ast/DeclarationNode.hpp"
 #include "ast/ModuleNode.hpp"
 #include "common/Diagnostic.hpp"
 #include "common/SourceLocation.hpp"
@@ -38,9 +37,8 @@ namespace vnlc {
         std::vector<Diagnostic> warnings; // empty if no warning
         std::vector<Diagnostic> notes;    // empty if no note
 
-        void collectDeclaration(const DeclarationNode& declaration, ModuleTreeIr& module);
-
-        [[nodiscard]] bool checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIr& module); // true if there is no redeclaration
+        void collectDeclarations(ModuleTreeIr& module);
+        void checkRedeclaration(const ModuleTreeIr& module);
 
         void reportError(const SourceLocation& location, std::string&& message);
 
