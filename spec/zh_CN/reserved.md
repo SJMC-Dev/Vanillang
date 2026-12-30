@@ -435,7 +435,7 @@ func proc() {
 通过使用关键字 `meta` 来声明元函数，表示函数的执行是在编译期完成的，特性如下：
 
 - 不能调用普通函数
-- 不支持内联命令块
+- 不支持内联命令块语句，支持内联命令块表达式
 - 使用 `metadata[primitive(<等级>)]` 标注的元函数是编译期原语，它只能使用函数体占位符，其中等级会影响到对原语调用的合法性检查
 - `const` 声明的变量在元函数中可计算
 - 普通函数调用时只接收常量表达式
@@ -952,3 +952,30 @@ meta readText(path: string) -> Result<string, string> { ... }
 
 占位符中的名称必须指向一个基本类型的具名变量，可以是局部变量、函数参数、模块级变量或成员，成员可以逐级访问。
 如果路径要到运行时才确定，则将其编译为原版宏调用。
+
+### 内联命令块表达式
+
+和控制流表达式类似，内联命令块也可以成为表达式。它返回 `Command` 结构体类型，这是一个对字符串和宏参数捕获数组的封装，捕获的宏参数是 `string` 类型。它同样提供版本检查，它是延迟执行的，使用 `execute` 运行时实例方法执行，它可以成为常量表达式：
+
+```vanillang
+meta buildRow(count: int, block: string) -> Command {
+    let result = Command()
+    let i = 0
+    while (i < count) {
+        result += command("26.3..") {
+            $setblock ~$(i) ~ ~ $(block)
+        }
+        i += 1
+    }
+    return result
+}
+
+func placeRow() -> void {
+    buildRow(16, `minecraft:stone`).execute()
+}
+```
+
+同样地，它优先解析成语句。
+宏参数捕获按函数表达式的规则来就行，扩展占位符语法可以有限支持，但不能写变量路径。
+
+版本不匹配时得到空的 `Command`，等价于调用默认构造器，并且编译器给出警告。
