@@ -953,6 +953,17 @@ meta readText(path: string) -> Result<string, string> { ... }
 占位符中的名称必须指向一个基本类型的具名变量，可以是局部变量、函数参数、模块级变量或成员，成员可以逐级访问。
 如果路径要到运行时才确定，则将其编译为原版宏调用。
 
+### 表达式作为宏参数
+
+目前的内联命令块中的宏参数只能是变量名，计划支持任意表达式作为宏参数，就像写格式化字符串一样：
+
+```vanillang
+let x = 1
+command("26.3..") {
+    $tellraw @a $(x + 1)
+}
+```
+
 ### 内联命令块表达式
 
 和控制流表达式类似，内联命令块也可以成为表达式。它返回 `Command` 结构体类型，这是一个对字符串和宏参数捕获数组的封装，捕获的宏参数是 `string` 类型。它同样提供版本检查，它是延迟执行的，使用 `execute` 运行时实例方法执行，它可以成为常量表达式：
@@ -960,12 +971,8 @@ meta readText(path: string) -> Result<string, string> { ... }
 ```vanillang
 meta buildRow(count: int, block: string) -> Command {
     let result = Command()
-    let i = 0
-    while (i < count) {
-        result += command("26.3..") {
-            $setblock ~$(i) ~ ~ $(block)
-        }
-        i += 1
+    for (let i in 0..(count - 1)) result += command("26.3..") {
+        $setblock ~$(i) ~ ~ $(block)
     }
     return result
 }
