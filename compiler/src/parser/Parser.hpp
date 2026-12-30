@@ -9,18 +9,18 @@
 #include <vector>
 
 namespace vnlc {
-    class ParseResult {
+    class ParserResult {
     private:
         std::vector<std::unique_ptr<ModuleNode>> moduleNodes; // element is nullptr if the module has a syntax error
         std::vector<std::vector<Diagnostic>> errors;          // inner vector is empty if no error in the module
 
     public:
-        ParseResult(std::vector<std::unique_ptr<ModuleNode>>&& moduleNodes, std::vector<std::vector<Diagnostic>>&& errors) noexcept;
+        ParserResult(std::vector<std::unique_ptr<ModuleNode>>&& moduleNodes, std::vector<std::vector<Diagnostic>>&& errors) noexcept;
 
-        ParseResult(const ParseResult&) = delete;
-        ParseResult& operator=(const ParseResult&) = delete;
-        ParseResult(ParseResult&&) noexcept = default;
-        ParseResult& operator=(ParseResult&&) noexcept = default;
+        ParserResult(const ParserResult&) = delete;
+        ParserResult& operator=(const ParserResult&) = delete;
+        ParserResult(ParserResult&&) noexcept = default;
+        ParserResult& operator=(ParserResult&&) noexcept = default;
 
         [[nodiscard]] std::vector<std::unique_ptr<ModuleNode>> takeModuleNodes() noexcept;
         [[nodiscard]] std::vector<std::vector<Diagnostic>> takeErrors() noexcept;
@@ -36,6 +36,6 @@ namespace vnlc {
 
         Parser(std::span<const Module> modules, std::span<std::vector<Token>> tokens) noexcept;
 
-        [[nodiscard]] ParseResult parse();
+        [[nodiscard]] ParserResult parse();
     };
 } // namespace vnlc

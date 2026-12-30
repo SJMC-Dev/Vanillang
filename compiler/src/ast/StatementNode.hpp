@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ast/ASTItem.hpp"
-#include "ast/ASTNode.hpp"
+#include "ast/AstItem.hpp"
+#include "ast/AstNode.hpp"
 #include "ast/DeclarationNode.hpp"
 #include "ast/ExpressionNode.hpp"
 #include "ast/IdentifierNode.hpp"
@@ -14,7 +14,7 @@
 namespace vnlc {
     class ValueDeclarationNode;
 
-    class StatementNode : public ASTNode {
+    class StatementNode : public AstNode {
     protected:
         StatementNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
 

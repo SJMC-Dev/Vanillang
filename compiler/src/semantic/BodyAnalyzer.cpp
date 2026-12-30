@@ -1,13 +1,13 @@
 #include "BodyAnalyzer.hpp"
-#include "ast/ASTNode.hpp"
+#include "ast/AstNode.hpp"
 #include "ast/StatementNode.hpp"
 #include "common/Diagnostic.hpp"
 #include "common/Errors.hpp"
 #include "common/SourceLocation.hpp"
-#include "treeir/DeclarationTreeIR.hpp"
-#include "treeir/ModuleTreeIR.hpp"
-#include "treeir/StatementTreeIR.hpp"
-#include "treeir/TreeIR.hpp"
+#include "treeir/DeclarationTreeIr.hpp"
+#include "treeir/ModuleTreeIr.hpp"
+#include "treeir/StatementTreeIr.hpp"
+#include "treeir/TreeIr.hpp"
 #include <memory>
 #include <string>
 #include <utility>
@@ -15,7 +15,7 @@
 
 namespace vnlc {
     BodyAnalyzerResult::BodyAnalyzerResult(
-        std::unique_ptr<ModuleTreeIR>&& module,
+        std::unique_ptr<ModuleTreeIr>&& module,
         std::vector<Diagnostic>&& errors,
         std::vector<Diagnostic>&& warnings,
         std::vector<Diagnostic>&& notes
@@ -25,7 +25,7 @@ namespace vnlc {
           warnings(std::move(warnings)),
           notes(std::move(notes)) {}
 
-    std::unique_ptr<ModuleTreeIR> BodyAnalyzerResult::takeModule() noexcept {
+    std::unique_ptr<ModuleTreeIr> BodyAnalyzerResult::takeModule() noexcept {
         return std::exchange(module, nullptr);
     }
 
@@ -41,14 +41,14 @@ namespace vnlc {
         return std::exchange(notes, {});
     }
 
-    BodyAnalyzer::BodyAnalyzer(std::unique_ptr<ModuleTreeIR>&& module) noexcept : module(std::move(module)) {}
+    BodyAnalyzer::BodyAnalyzer(std::unique_ptr<ModuleTreeIr>&& module) noexcept : module(std::move(module)) {}
 
     BodyAnalyzerResult BodyAnalyzer::analyze() {
         for (const auto& declaration : module->getDeclarations()) {
-            auto* function = TreeIR::cast<FunctionDeclarationTreeIR>(declaration.get());
+            auto* function = TreeIr::cast<FunctionDeclarationTreeIr>(declaration.get());
             if (!function) continue;
 
-            const auto* body = function->getAST().getBody();
+            const auto* body = function->getAst().getBody();
             if (!body) continue;
 
             try {
@@ -61,24 +61,24 @@ namespace vnlc {
         return { std::move(module), std::move(errors), std::move(warnings), std::move(notes) };
     }
 
-    std::unique_ptr<StatementTreeIR> BodyAnalyzer::analyzeStatement(const StatementNode& statement, const TreeIR& parent) {
-        if (const auto* block = ASTNode::cast<const BlockStatementNode>(&statement)) {
+    std::unique_ptr<StatementTreeIr> BodyAnalyzer::analyzeStatement(const StatementNode& statement, const TreeIr& parent) {
+        if (const auto* block = AstNode::cast<const BlockStatementNode>(&statement)) {
             return analyzeBlockStatement(*block, parent);
         }
 
-        if (const auto* command = ASTNode::cast<const CommandStatementNode>(&statement)) {
+        if (const auto* command = AstNode::cast<const CommandStatementNode>(&statement)) {
             return analyzeCommandStatement(*command, parent);
         }
 
         throw UnsupportedError("This statement is not supported yet", statement.locate());
     }
 
-    std::unique_ptr<BlockStatementTreeIR> BodyAnalyzer::analyzeBlockStatement(const BlockStatementNode& block, const TreeIR& parent) {
+    std::unique_ptr<BlockStatementTreeIr> BodyAnalyzer::analyzeBlockStatement(const BlockStatementNode& block, const TreeIr& parent) {
         // TODO
         return nullptr;
     }
 
-    std::unique_ptr<CommandStatementTreeIR> BodyAnalyzer::analyzeCommandStatement(const CommandStatementNode& command, const TreeIR& parent) {
+    std::unique_ptr<CommandStatementTreeIr> BodyAnalyzer::analyzeCommandStatement(const CommandStatementNode& command, const TreeIr& parent) {
         // TODO
         return nullptr;
     }

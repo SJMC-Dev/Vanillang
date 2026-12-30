@@ -11,21 +11,21 @@
 #include <vector>
 
 namespace vnlc {
-    ParseResult::ParseResult(std::vector<std::unique_ptr<ModuleNode>>&& moduleNodes, std::vector<std::vector<Diagnostic>>&& errors) noexcept
+    ParserResult::ParserResult(std::vector<std::unique_ptr<ModuleNode>>&& moduleNodes, std::vector<std::vector<Diagnostic>>&& errors) noexcept
         : moduleNodes(std::move(moduleNodes)),
           errors(std::move(errors)) {}
 
-    std::vector<std::unique_ptr<ModuleNode>> ParseResult::takeModuleNodes() noexcept {
+    std::vector<std::unique_ptr<ModuleNode>> ParserResult::takeModuleNodes() noexcept {
         return std::exchange(moduleNodes, {});
     }
 
-    std::vector<std::vector<Diagnostic>> ParseResult::takeErrors() noexcept {
+    std::vector<std::vector<Diagnostic>> ParserResult::takeErrors() noexcept {
         return std::exchange(errors, {});
     }
 
     Parser::Parser(std::span<const Module> modules, std::span<std::vector<Token>> tokens) noexcept : modules(modules), tokens(tokens) {}
 
-    ParseResult Parser::parse() {
+    ParserResult Parser::parse() {
         std::vector<std::unique_ptr<ModuleNode>> moduleNodes(modules.size());
         std::vector<std::vector<Diagnostic>> errors(modules.size());
 

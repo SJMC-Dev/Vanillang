@@ -1,10 +1,10 @@
 #pragma once
 
-#include "TreeIR.hpp"
+#include "TreeIr.hpp"
 
 namespace vnlc {
-    template <treeIR To, treeIR From>
-    To* TreeIR::cast(From* from) noexcept {
+    template <treeIr To, treeIr From>
+    To* TreeIr::cast(From* from) noexcept {
         if (!from) return nullptr;
         const auto inside = [from]() { return from->tag >= To::minTag && from->tag <= To::maxTag; };
         return inside() ? static_cast<To*>(from) : nullptr;

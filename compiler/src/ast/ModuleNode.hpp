@@ -1,13 +1,13 @@
 #pragma once
 
-#include "ast/ASTNode.hpp"
+#include "ast/AstNode.hpp"
 #include "ast/DeclarationNode.hpp"
 #include "common/SourceLocation.hpp"
 #include <memory>
 #include <vector>
 
 namespace vnlc {
-    class ModuleNode : public ASTNode {
+    class ModuleNode : public AstNode {
     private:
         std::string name;
         std::string fullName;

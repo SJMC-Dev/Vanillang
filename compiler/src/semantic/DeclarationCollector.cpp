@@ -4,7 +4,7 @@
 #include "common/Diagnostic.hpp"
 #include "common/Errors.hpp"
 #include "common/SourceLocation.hpp"
-#include "treeir/ModuleTreeIR.hpp"
+#include "treeir/ModuleTreeIr.hpp"
 #include <memory>
 #include <string>
 #include <utility>
@@ -12,7 +12,7 @@
 
 namespace vnlc {
     DeclarationCollectorResult::DeclarationCollectorResult(
-        std::unique_ptr<ModuleTreeIR>&& module,
+        std::unique_ptr<ModuleTreeIr>&& module,
         std::vector<Diagnostic>&& errors,
         std::vector<Diagnostic>&& warnings,
         std::vector<Diagnostic>&& notes
@@ -22,7 +22,7 @@ namespace vnlc {
           warnings(std::move(warnings)),
           notes(std::move(notes)) {}
 
-    std::unique_ptr<ModuleTreeIR> DeclarationCollectorResult::takeModule() noexcept {
+    std::unique_ptr<ModuleTreeIr> DeclarationCollectorResult::takeModule() noexcept {
         return std::exchange(module, nullptr);
     }
 
@@ -41,7 +41,7 @@ namespace vnlc {
     DeclarationCollector::DeclarationCollector(const ModuleNode& ast) noexcept : ast(&ast) {}
 
     DeclarationCollectorResult DeclarationCollector::collect() {
-        auto module = std::make_unique<ModuleTreeIR>(*ast);
+        auto module = std::make_unique<ModuleTreeIr>(*ast);
 
         const auto collectAll = [&](const auto& declarations) {
             for (const auto& declaration : declarations) {
@@ -59,11 +59,11 @@ namespace vnlc {
         return { std::move(module), std::move(errors), std::move(warnings), std::move(notes) };
     }
 
-    void DeclarationCollector::collectDeclaration(const DeclarationNode& declaration, ModuleTreeIR& module) {
+    void DeclarationCollector::collectDeclaration(const DeclarationNode& declaration, ModuleTreeIr& module) {
         // TODO
     }
 
-    bool DeclarationCollector::checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIR& module) {
+    bool DeclarationCollector::checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIr& module) {
         // TODO
         return true;
     }

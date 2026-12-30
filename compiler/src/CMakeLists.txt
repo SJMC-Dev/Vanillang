@@ -11,20 +11,20 @@ add_library(
     common/Core.cpp
     common/Diagnostic.cpp
     common/Errors.cpp
-    ast/ASTNode.cpp
+    ast/AstNode.cpp
     ast/DeclarationNode.cpp
     ast/ExpressionNode.cpp
     ast/StatementNode.cpp
     ast/IdentifierNode.cpp
     ast/TypeAnnotationNode.cpp
     ast/ModuleNode.cpp
-    sema/BodyAnalyzer.cpp
-    sema/DeclarationCollector.cpp
-    sema/Sema.cpp
-    treeir/TreeIR.cpp
-    treeir/DeclarationTreeIR.cpp
-    treeir/ModuleTreeIR.cpp
-    treeir/StatementTreeIR.cpp
+    semantic/BodyAnalyzer.cpp
+    semantic/DeclarationCollector.cpp
+    semantic/SemanticAnalyzer.cpp
+    treeir/TreeIr.cpp
+    treeir/DeclarationTreeIr.cpp
+    treeir/ModuleTreeIr.cpp
+    treeir/StatementTreeIr.cpp
 )
 
 target_include_directories(

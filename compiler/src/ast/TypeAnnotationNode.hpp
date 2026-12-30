@@ -1,14 +1,14 @@
 #pragma once
 
-#include "ast/ASTItem.hpp"
-#include "ast/ASTNode.hpp"
+#include "ast/AstItem.hpp"
+#include "ast/AstNode.hpp"
 #include "common/Enums.hpp"
 #include "common/SourceLocation.hpp"
 #include <memory>
 #include <vector>
 
 namespace vnlc {
-    class TypeAnnotationNode : public ASTNode {
+    class TypeAnnotationNode : public AstNode {
     protected:
         TypeAnnotationNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 

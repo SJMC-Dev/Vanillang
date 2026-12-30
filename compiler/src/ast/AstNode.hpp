@@ -5,11 +5,11 @@
 #include <cstdint>
 
 namespace vnlc {
-    class ASTNode;
+    class AstNode;
     template <typename T>
-    concept astNode = std::derived_from<T, ASTNode>;
+    concept astNode = std::derived_from<T, AstNode>;
 
-    class ASTNode {
+    class AstNode {
     protected:
         enum class Tag : std::uint8_t { // should be in the pre order of the AST hierarchy
             AST,
@@ -73,7 +73,7 @@ namespace vnlc {
         SourceLocation location;
 
         // lastTokenLoc is the location of the following token after the end of this node
-        ASTNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
+        AstNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc);
 
     public:
         static constexpr Tag minTag = Tag::AST;
@@ -82,15 +82,15 @@ namespace vnlc {
         template <astNode To, astNode From>
         [[nodiscard]] static To* cast(From* node) noexcept;
 
-        ASTNode() = delete;
+        AstNode() = delete;
 
         [[nodiscard]] const SourceLocation& locate() const noexcept;
 
         void resetLocation(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
         void resetLocation(const SourceLocation& location) noexcept;
 
-        virtual ~ASTNode() = default;
+        virtual ~AstNode() = default;
     };
 } // namespace vnlc
 
-#include "ast/ASTNode.tpp"
+#include "ast/AstNode.tpp"

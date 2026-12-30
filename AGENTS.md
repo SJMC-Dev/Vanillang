@@ -16,6 +16,7 @@ Be sure that your working directory is the root directory of the repository befo
 ## Coding Standards
 For all subprojects:
 - Do not add comments unless you are explicitly instructed.
+- Treat an abbreviation as a single word in names, e.g. `AstNode` and `getAst` instead of `ASTNode` and `getAST`.
 - Refer to existing code for other coding standards.
 
 For C++ subprojects:
