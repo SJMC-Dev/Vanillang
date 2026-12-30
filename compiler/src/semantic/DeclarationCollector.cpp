@@ -1,9 +1,13 @@
 #include "DeclarationCollector.hpp"
+#include "ast/AstNode.hpp"
 #include "ast/DeclarationNode.hpp"
 #include "ast/ModuleNode.hpp"
+#include "ast/TypeAnnotationNode.hpp"
 #include "common/Diagnostic.hpp"
+#include "common/Enums.hpp"
 #include "common/Errors.hpp"
 #include "common/SourceLocation.hpp"
+#include "treeir/DeclarationTreeIr.hpp"
 #include "treeir/ModuleTreeIr.hpp"
 #include <memory>
 #include <string>
@@ -11,6 +15,30 @@
 #include <vector>
 
 namespace vnlc {
+    namespace {
+        void requireSupported(const FunctionDeclarationNode& function) {
+            if (!function.getMetadataItems().empty()) {
+                throw UnsupportedError("Metadata is not supported yet", function.getMetadataItems().front().key->locate());
+            }
+
+            if (!function.getGenericParameters().empty()) {
+                throw UnsupportedError("Generic parameters are not supported yet", function.getGenericParameters().front().name->locate());
+            }
+
+            if (!function.getParameters().empty()) {
+                throw UnsupportedError("Parameters are not supported yet", function.getParameters().front()->locate());
+            }
+
+            const auto* returnType = function.getReturnType();
+            if (!returnType) return;
+
+            const auto* primitiveType = AstNode::cast<const PrimitiveTypeAnnotationNode>(returnType);
+            if (!primitiveType || primitiveType->getKind() != PrimitiveTypeKind::VOID) {
+                throw UnsupportedError("Return types other than 'void' are not supported yet", returnType->locate());
+            }
+        }
+    } // namespace
+
     DeclarationCollectorResult::DeclarationCollectorResult(
         std::unique_ptr<ModuleTreeIr>&& module,
         std::vector<Diagnostic>&& errors,
@@ -41,7 +69,16 @@ namespace vnlc {
     DeclarationCollector::DeclarationCollector(const ModuleNode& ast) noexcept : ast(&ast) {}
 
     void DeclarationCollector::collectDeclaration(const DeclarationNode& declaration, ModuleTreeIr& module) {
-        // TODO
+        const auto* function = AstNode::cast<const FunctionDeclarationNode>(&declaration);
+        if (!function) {
+            throw UnsupportedError("This declaration is not supported yet", declaration.locate());
+        }
+
+        requireSupported(*function);
+        if (!checkRedeclaration(declaration, module)) return;
+
+        const auto& node = module.addDeclaration(std::make_unique<FunctionDeclarationTreeIr>(*function, module));
+        module.bindSymbol(std::string(declaration.getName().getIdentifierString()), node);
     }
 
     bool DeclarationCollector::checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIr& module) {

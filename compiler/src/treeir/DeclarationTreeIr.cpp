@@ -52,4 +52,6 @@ namespace vnlc {
     void FunctionDeclarationTreeIr::setBody(std::unique_ptr<BlockStatementTreeIr>&& body) noexcept {
         this->body = std::move(body);
     }
+
+    FunctionDeclarationTreeIr::~FunctionDeclarationTreeIr() = default;
 } // namespace vnlc

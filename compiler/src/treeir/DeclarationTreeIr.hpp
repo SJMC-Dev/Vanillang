@@ -55,5 +55,7 @@ namespace vnlc {
         [[nodiscard]] const BlockStatementTreeIr* getBody() const noexcept;
 
         void setBody(std::unique_ptr<BlockStatementTreeIr>&& body) noexcept;
+
+        ~FunctionDeclarationTreeIr() override;
     };
 } // namespace vnlc
