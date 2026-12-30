@@ -6,7 +6,6 @@
 #include "token/Token.hpp"
 #include <memory>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 namespace vnlc {
@@ -15,17 +14,17 @@ namespace vnlc {
         Config config;
         Payload payload;
 
-        std::unordered_map<std::string_view, std::string> sources;
-        std::unordered_map<std::string_view, std::vector<Token>> tokens;
-        std::unordered_map<std::string_view, std::unique_ptr<ModuleNode>> asts;
+        std::vector<std::string> sources;
+        std::vector<std::vector<Token>> tokens;
+        std::vector<std::unique_ptr<ModuleNode>> asts; // element is nullptr if the module has a syntax error
 
-        std::unordered_map<std::string_view, std::vector<Diagnostic>> diagnostics;
+        std::vector<std::vector<Diagnostic>> diagnostics; // inner vector is empty if no diagnostic in the module
 
         void read(const Module& module);
 
         // frontend
-        void scan(const Module& module);
-        void parse(const Module& module);
+        void scan();
+        void parse();
         void analyze(const Module& module);
         void geninstir(const Module& module);
 

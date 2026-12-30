@@ -101,8 +101,8 @@ namespace vnlc {
             }
             std::size_t size = ifs.tellg();
             ifs.seekg(0);
-            sources[view].resize(size);
-            ifs.read(sources[view].data(), static_cast<std::streamsize>(size));
+            auto& source = sources.emplace_back(size, '\0');
+            ifs.read(source.data(), static_cast<std::streamsize>(size));
         } catch (const SessionError& e) {
             throw e;
         } catch (const std::exception& e) {
@@ -110,19 +110,17 @@ namespace vnlc {
         }
     }
 
-    void Session::scan(const Module& module) {
-        std::string_view view = module.qualifiedName;
-        Lexer lexer(sources[view]);
+    void Session::scan() {
+        Lexer lexer(sources);
         auto result = lexer.scan();
-        tokens[view] = result.takeTokens();
+        tokens = result.takeTokens();
     }
 
-    void Session::parse(const Module& module) {
-        std::string_view view = module.qualifiedName;
-        Parser parser(tokens[view], view.substr(view.find_last_of('.') + 1), view);
+    void Session::parse() {
+        Parser parser(payload.modules, tokens);
         auto result = parser.parse();
-        asts[view] = result.takeModuleNode();
-        diagnostics[view].append_range(result.takeErrors());
+        asts = result.takeModuleNodes();
+        diagnostics = result.takeErrors();
     }
 
     void Session::analyze(const Module& module) {
@@ -143,20 +141,13 @@ namespace vnlc {
 
     void Session::run() { // multithreading will be supported later
         try {
-            for (const auto& module : payload.modules) {
-                read(module);
-                scan(module);
-                if (config.mode == RunningMode::LEXEME) continue;
-                parse(module);
-            }
+            for (const auto& module : payload.modules) read(module);
 
-            switch (config.mode) {
-                case RunningMode::LEXEME:
-                case RunningMode::SYNTAX:
-                    return;
-                default:
-                    break;
-            }
+            scan();
+            if (config.mode == RunningMode::LEXEME) return;
+
+            parse();
+            if (config.mode == RunningMode::SYNTAX) return;
 
             for (const auto& module : payload.modules) {
                 analyze(module);

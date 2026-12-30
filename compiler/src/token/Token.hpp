@@ -167,7 +167,7 @@ namespace vnlc {
         [[nodiscard]] bool isGeneralizedIdentifier(TokenKind kind) noexcept;
     } // namespace TokenKindUtil
 
-    class Lexer;
+    class ModuleLexer;
 
     class Token {
     private:
@@ -180,7 +180,7 @@ namespace vnlc {
         void setEndsWithNewlineOrEof(bool endsWithNewlineOrEof) noexcept;
         void setPrevComments(std::vector<std::string_view>&& prevComments) noexcept;
 
-        friend class Lexer;
+        friend class ModuleLexer;
 
     public:
         Token(TokenKind kind, std::string_view value, const SourceLocation& location);

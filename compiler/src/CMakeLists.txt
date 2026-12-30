@@ -1,6 +1,8 @@
 add_library(
     vnlc
     lexer/Lexer.cpp
+    lexer/ModuleLexer.cpp
+    parser/ModuleParser.cpp
     parser/Parser.cpp
     session/Session.cpp
     token/Token.cpp
