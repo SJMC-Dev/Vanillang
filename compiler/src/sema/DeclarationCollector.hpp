@@ -39,9 +39,8 @@ namespace vnlc {
         std::vector<Diagnostic> notes;    // empty if no note
 
         void collectDeclaration(const DeclarationNode& declaration, ModuleTreeIR& module);
-        void collectFunctionDeclaration(const FunctionDeclarationNode& function, ModuleTreeIR& module);
 
-        [[nodiscard]] bool checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIR& module);
+        [[nodiscard]] bool checkRedeclaration(const DeclarationNode& declaration, const ModuleTreeIR& module); // true if there is no redeclaration
         void checkEntryFunction(const FunctionDeclarationNode& function);
 
         void reportError(const SourceLocation& location, std::string&& message);

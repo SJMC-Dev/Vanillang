@@ -21,4 +21,11 @@ namespace vnlc {
     public:
         ReaderError(std::string_view message);
     };
+
+    struct UnsupportedError : public std::runtime_error {
+    public:
+        SourceLocation location;
+
+        UnsupportedError(std::string_view message, const SourceLocation& location);
+    };
 } // namespace vnlc

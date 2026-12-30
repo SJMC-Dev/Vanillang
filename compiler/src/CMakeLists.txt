@@ -18,6 +18,8 @@ add_library(
     ast/IdentifierNode.cpp
     ast/TypeAnnotationNode.cpp
     ast/ModuleNode.cpp
+    sema/BodyAnalyzer.cpp
+    sema/DeclarationCollector.cpp
     sema/Sema.cpp
     treeir/TreeIR.cpp
     treeir/DeclarationTreeIR.cpp

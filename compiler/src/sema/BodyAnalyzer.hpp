@@ -13,18 +13,20 @@
 namespace vnlc {
     class BodyAnalyzerResult {
     private:
+        std::unique_ptr<ModuleTreeIR> module;
         std::vector<Diagnostic> errors;   // empty if no error
         std::vector<Diagnostic> warnings; // empty if no warning
         std::vector<Diagnostic> notes;    // empty if no note
 
     public:
-        BodyAnalyzerResult(std::vector<Diagnostic>&& errors, std::vector<Diagnostic>&& warnings, std::vector<Diagnostic>&& notes) noexcept;
+        BodyAnalyzerResult(std::unique_ptr<ModuleTreeIR>&& module, std::vector<Diagnostic>&& errors, std::vector<Diagnostic>&& warnings, std::vector<Diagnostic>&& notes) noexcept;
 
         BodyAnalyzerResult(const BodyAnalyzerResult&) = delete;
         BodyAnalyzerResult& operator=(const BodyAnalyzerResult&) = delete;
         BodyAnalyzerResult(BodyAnalyzerResult&&) noexcept = default;
         BodyAnalyzerResult& operator=(BodyAnalyzerResult&&) noexcept = default;
 
+        [[nodiscard]] std::unique_ptr<ModuleTreeIR> takeModule() noexcept;
         [[nodiscard]] std::vector<Diagnostic> takeErrors() noexcept;
         [[nodiscard]] std::vector<Diagnostic> takeWarnings() noexcept;
         [[nodiscard]] std::vector<Diagnostic> takeNotes() noexcept;
@@ -32,10 +34,10 @@ namespace vnlc {
 
     class BodyAnalyzer {
     private:
-        ModuleTreeIR* module;
-        std::vector<Diagnostic> errors;   // empty if no error
-        std::vector<Diagnostic> warnings; // empty if no warning
-        std::vector<Diagnostic> notes;    // empty if no note
+        std::unique_ptr<ModuleTreeIR> module; // nullptr if already returned by analyze()
+        std::vector<Diagnostic> errors;       // empty if no error
+        std::vector<Diagnostic> warnings;     // empty if no warning
+        std::vector<Diagnostic> notes;        // empty if no note
 
         [[nodiscard]] std::unique_ptr<StatementTreeIR> analyzeStatement(const StatementNode& statement, const TreeIR& parent);
         [[nodiscard]] std::unique_ptr<BlockStatementTreeIR> analyzeBlockStatement(const BlockStatementNode& block, const TreeIR& parent);
@@ -46,7 +48,7 @@ namespace vnlc {
     public:
         BodyAnalyzer() = delete;
 
-        explicit BodyAnalyzer(ModuleTreeIR& module) noexcept;
+        explicit BodyAnalyzer(std::unique_ptr<ModuleTreeIR>&& module) noexcept;
 
         [[nodiscard]] BodyAnalyzerResult analyze();
     };
