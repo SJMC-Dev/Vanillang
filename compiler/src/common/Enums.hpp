@@ -184,4 +184,10 @@ namespace vnlc {
         SHIFT_RIGHT_ASSIGNMENT,          // >>=
         SHIFT_RIGHT_UNSIGNED_ASSIGNMENT, // >>>=
     };
+
+    enum class CommandPartKind : std::uint8_t {
+        TEXT,
+        MACRO_ARGUMENT, // $(...)
+        PLACEHOLDER,    // %(...)
+    };
 } // namespace vnlc

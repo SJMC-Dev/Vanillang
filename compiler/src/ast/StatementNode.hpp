@@ -8,8 +8,6 @@
 #include "common/Enums.hpp"
 #include "common/SourceLocation.hpp"
 #include <memory>
-#include <string>
-#include <unordered_set>
 #include <variant>
 #include <vector>
 
@@ -116,8 +114,7 @@ namespace vnlc {
     class CommandStatementNode : public StatementNode {
     private:
         std::unique_ptr<StringLiteralExpressionNode> version;
-        std::vector<std::string> commands;
-        std::unordered_set<std::string> macroArguments; // empty if no macro argument
+        std::vector<std::vector<CommandPartItem>> parts;
 
     public:
         static constexpr Tag minTag = Tag::COMMAND_STATEMENT;
@@ -127,15 +124,13 @@ namespace vnlc {
 
         CommandStatementNode(
             std::unique_ptr<StringLiteralExpressionNode>&& version,
-            std::vector<std::string>&& commands,
-            std::unordered_set<std::string>&& macroArguments,
+            std::vector<std::vector<CommandPartItem>>&& parts,
             const SourceLocation& firstTokenLoc,
             const SourceLocation& lastTokenLoc
         ) noexcept;
 
         [[nodiscard]] const StringLiteralExpressionNode& getVersion() const noexcept;
-        [[nodiscard]] const std::vector<std::string>& getCommands() const noexcept;
-        [[nodiscard]] const std::unordered_set<std::string>& getMacroArguments() const noexcept;
+        [[nodiscard]] const std::vector<std::vector<CommandPartItem>>& getParts() const noexcept;
     };
 
     class ControlFlowStatementNode : public StatementNode {

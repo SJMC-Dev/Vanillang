@@ -35,6 +35,7 @@ namespace vnlc {
             NUMBER_STARTS_WITH_DOT,
             INTERPOLATION_START,
             VANILLA_COMMAND,
+            VANILLA_COMMAND_PART,
         } mode = LexerMode::DEFAULT;
 
         std::string_view code; // UTF-8 encoded, CRLF or LF
@@ -56,6 +57,9 @@ namespace vnlc {
         bool exhausted = false;
         bool newlineSkipped = false;
 
+        bool macroArgumentsEnabled = false;
+        bool placeholdersEnabled = false;
+
         void advance();
         void rebase();
 
@@ -68,6 +72,8 @@ namespace vnlc {
         [[nodiscard]] bool newline(std::size_t index = 0) const noexcept;
         [[nodiscard]] bool eof(std::size_t index = 0) const noexcept;
         [[nodiscard]] bool separator(std::size_t index = 0) const noexcept;
+        [[nodiscard]] bool commandEnd() const noexcept;
+        [[nodiscard]] bool commandArgument() const noexcept;
 
         [[nodiscard]] char peek(std::size_t index = 0) const noexcept;
 
@@ -79,6 +85,7 @@ namespace vnlc {
         [[nodiscard]] Token scanFormatStringLiteral();
         [[nodiscard]] Token scanRawStringLiteral();
         [[nodiscard]] Token scanVanillaCommand();
+        [[nodiscard]] Token scanVanillaCommandArgument();
 
         void skipNewline();
         void collectComment();

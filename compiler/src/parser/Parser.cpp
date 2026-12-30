@@ -20,7 +20,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -276,6 +275,12 @@ namespace vnlc {
         constexpr std::array controlFlowStarters = {
             TokenKind::IF, TokenKind::SWITCH, TokenKind::LABEL, TokenKind::WHILE, TokenKind::FOR, TokenKind::RETURN, TokenKind::BREAK, TokenKind::CONTINUE, TokenKind::RELOAD,
         };
+
+        constexpr auto commandPartKindMap = std::to_array<std::pair<TokenKind, CommandPartKind>>({
+            { TokenKind::VANILLA_COMMAND, CommandPartKind::TEXT },
+            { TokenKind::VANILLA_MACRO_ARGUMENT, CommandPartKind::MACRO_ARGUMENT },
+            { TokenKind::EXPANDED_PLACEHOLDER, CommandPartKind::PLACEHOLDER },
+        });
 
         template <astNode To, astNode From>
         std::unique_ptr<To> uniqueCast(std::unique_ptr<From>&& node) {
@@ -3883,8 +3888,7 @@ namespace vnlc {
     }
 
     CommandStatementParsingResult Parser::parseCommandStatement() {
-        std::vector<std::string> commands;
-        std::unordered_set<std::string> macroArguments;
+        std::vector<std::vector<CommandPartItem>> commands;
 
         SourceLocation firstLoc = locate();
 
@@ -3915,24 +3919,19 @@ namespace vnlc {
         }
 
         while (check(TokenKind::VANILLA_COMMAND)) {
-            auto view = peek().getValue();
-            commands.emplace_back(view);
-            advance();
+            std::vector<CommandPartItem> command;
 
-            if (view.at(0) != '$') continue;
-
-            for (std::size_t i = 1; i < view.size() - 1; i++) {
-                if (view.at(i) == '$' && view.at(i + 1) == '(') {
-                    i += 2;
-                    std::string arg;
-
-                    while (i < view.size() && view.at(i) != ')') {
-                        arg.push_back(view.at(i));
-                        i++;
-                    }
-                    macroArguments.emplace(std::move(arg));
+            while (!match(TokenKind::COMMAND_END)) {
+                const auto found = std::ranges::find(commandPartKindMap, peek().getKind(), &std::pair<TokenKind, CommandPartKind>::first);
+                if (found == commandPartKindMap.end()) {
+                    throw SyntaxError("Expected ')'", locate());
                 }
+
+                command.push_back({ .kind = found->second, .value = std::string(peek().getValue()), .location = locate() });
+                advance();
             }
+
+            commands.emplace_back(std::move(command));
         }
 
         if (!match(TokenKind::RIGHT_BRACE)) {
@@ -3941,7 +3940,7 @@ namespace vnlc {
 
         SourceLocation lastLoc = locate();
 
-        auto node = std::make_unique<CommandStatementNode>(std::move(version), std::move(commands), std::move(macroArguments), firstLoc, lastLoc);
+        auto node = std::make_unique<CommandStatementNode>(std::move(version), std::move(commands), firstLoc, lastLoc);
         return { .statement = std::move(node) };
     }
 

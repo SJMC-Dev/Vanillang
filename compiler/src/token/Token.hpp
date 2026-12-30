@@ -171,6 +171,9 @@ namespace vnlc {
         INTERPOLATION_START, // $(
 
         VANILLA_COMMAND,
+        VANILLA_MACRO_ARGUMENT, // $(...)
+        EXPANDED_PLACEHOLDER,   // %(...)
+        COMMAND_END,
 
         LEXICAL_ERROR,
 

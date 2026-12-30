@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iostream>
 #include <string_view>
+#include <unordered_set>
 
 namespace vnlc {
     Session::Session(Config&& config, Payload&& payload) : config(std::move(config)), payload(std::move(payload)) {

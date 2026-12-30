@@ -240,6 +240,9 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::SELECTOR_PREFIX);
             VNLC_MATCH_TOKEN_KIND(TokenKind::INTERPOLATION_START);
             VNLC_MATCH_TOKEN_KIND(TokenKind::VANILLA_COMMAND);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::VANILLA_MACRO_ARGUMENT);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::EXPANDED_PLACEHOLDER);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::COMMAND_END);
             VNLC_MATCH_TOKEN_KIND(TokenKind::LEXICAL_ERROR);
             VNLC_MATCH_TOKEN_KIND(TokenKind::END_OF_FILE);
             default:

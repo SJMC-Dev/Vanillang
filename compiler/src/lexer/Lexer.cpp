@@ -57,6 +57,17 @@ namespace vnlc {
         return eof(index) || blank(index) || special(index) || newline(index);
     }
 
+    bool Lexer::commandEnd() const noexcept {
+        std::size_t index = 0;
+        while (blank(index)) index++;
+        return newline(index) || eof(index);
+    }
+
+    bool Lexer::commandArgument() const noexcept {
+        if (peek(1) != '(') return false;
+        return (macroArgumentsEnabled && peek() == '$') || (placeholdersEnabled && peek() == '%');
+    }
+
     void Lexer::advance() {
         if (eof()) {
             exhausted = true;
@@ -741,12 +752,16 @@ namespace vnlc {
     }
 
     Token Lexer::scanVanillaCommand() {
-        while (!newline()) {
-            if (eof()) {
-                mode = LexerMode::DEFAULT;
-                break;
-            }
+        if (mode == LexerMode::VANILLA_COMMAND) {
+            mode = LexerMode::VANILLA_COMMAND_PART;
 
+            placeholdersEnabled = peek() == '%';
+            if (placeholdersEnabled) advance();
+            macroArgumentsEnabled = peek() == '$';
+            if (macroArgumentsEnabled) advance();
+        }
+
+        while (!commandEnd() && !commandArgument()) {
             if (peek() == '\\') {
                 advance();
                 if (peek() == '\r') advance();
@@ -758,6 +773,23 @@ namespace vnlc {
         }
 
         return { TokenKind::VANILLA_COMMAND, value(), location() };
+    }
+
+    Token Lexer::scanVanillaCommandArgument() {
+        const auto kind = peek() == '$' ? TokenKind::VANILLA_MACRO_ARGUMENT : TokenKind::EXPANDED_PLACEHOLDER;
+        advance();
+        advance();
+
+        while (peek() != ')') {
+            if (commandEnd()) {
+                return { TokenKind::LEXICAL_ERROR, value(), location() };
+            }
+
+            advance();
+        }
+        advance();
+
+        return { kind, value().substr(2, value().size() - 3), location() };
     }
 
     void Lexer::skipNewline() {
@@ -847,6 +879,15 @@ namespace vnlc {
             }
 
             return scanVanillaCommand();
+        }
+
+        if (mode == LexerMode::VANILLA_COMMAND_PART) {
+            if (commandEnd()) {
+                mode = LexerMode::VANILLA_COMMAND;
+                return { TokenKind::COMMAND_END, value(), location() };
+            }
+
+            return commandArgument() ? scanVanillaCommandArgument() : scanVanillaCommand();
         }
 
         if (eof()) {

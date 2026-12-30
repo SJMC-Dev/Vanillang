@@ -1,6 +1,8 @@
 #pragma once
 
 #include "ast/IdentifierNode.hpp"
+#include "common/Enums.hpp"
+#include "common/SourceLocation.hpp"
 #include <memory>
 #include <string>
 #include <vector>
@@ -54,5 +56,11 @@ namespace vnlc {
     struct CustomizedTypePartItem {
         std::unique_ptr<IdentifierNode> name;
         std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments; // empty if no generic argument
+    };
+
+    struct CommandPartItem {
+        CommandPartKind kind;
+        std::string value;
+        SourceLocation location;
     };
 } // namespace vnlc
