@@ -37,6 +37,7 @@ namespace vnlc {
         auto path = std::filesystem::canonical(module->root);
 
         std::string_view remaining = module->qualifiedName;
+        remaining.remove_prefix(remaining.find('.') + 1);
         for (auto dot = remaining.find('.'); dot != std::string_view::npos; dot = remaining.find('.')) {
             const auto name = remaining.substr(0, dot);
             remaining.remove_prefix(dot + 1);

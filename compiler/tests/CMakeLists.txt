@@ -48,13 +48,13 @@ target_link_libraries(
 target_compile_definitions(
     vnlctest_dump_tokens
     PRIVATE
-    VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vnlctest"
 )
 
 target_compile_definitions(
     vnlctest_dump_asts
     PRIVATE
-    VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vnlctest"
 )
 
 include(GoogleTest)

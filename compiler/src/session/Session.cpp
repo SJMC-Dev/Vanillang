@@ -13,7 +13,7 @@
 
 namespace vnlc {
     Session::Session(Config&& config, Payload&& payload) : config(std::move(config)), payload(std::move(payload)) {
-        static constexpr auto regex = ctre::match<R"(^([a-z_][a-z0-9_]*)(\.[a-z_][a-z0-9_]*)*$)">;
+        static constexpr auto regex = ctre::match<R"(^([a-z_][a-z0-9_]*)(\.[a-z_][a-z0-9_]*)+$)">;
         for (const auto& module : this->payload.modules) {
             if (regex(module.qualifiedName)) continue;
             throw SessionError(std::format("Invalid module qualified name: {}", module.qualifiedName));
