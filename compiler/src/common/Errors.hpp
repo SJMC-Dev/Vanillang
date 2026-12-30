@@ -16,4 +16,9 @@ namespace vnlc {
     public:
         SessionError(std::string_view message);
     };
+
+    struct ReaderError : public std::runtime_error {
+    public:
+        ReaderError(std::string_view message);
+    };
 } // namespace vnlc

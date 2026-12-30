@@ -20,7 +20,7 @@ namespace vnlc {
 
         std::vector<std::vector<Diagnostic>> diagnostics; // inner vector is empty if no diagnostic in the module
 
-        void read(const Module& module);
+        void read();
 
         // frontend
         void scan();

@@ -1,5 +1,7 @@
 add_library(
     vnlc
+    reader/ModuleReader.cpp
+    reader/Reader.cpp
     lexer/Lexer.cpp
     lexer/ModuleLexer.cpp
     parser/ModuleParser.cpp

@@ -3,15 +3,13 @@
 #include "common/Errors.hpp"
 #include "lexer/Lexer.hpp"
 #include "parser/Parser.hpp"
-#include <algorithm>
-#include <cctype>
+#include "reader/Reader.hpp"
 #include <ctre.hpp>
-#include <filesystem>
 #include <format>
-#include <fstream>
 #include <iostream>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 
 namespace vnlc {
     Session::Session(Config&& config, Payload&& payload) : config(std::move(config)), payload(std::move(payload)) {
@@ -28,86 +26,10 @@ namespace vnlc {
         }
     }
 
-    void Session::read(const Module& module) {
-        const auto hasExtensionIgnoringCase = [](const std::filesystem::path& path, std::string_view extension) {
-            const auto toLower = [](unsigned char c) { return static_cast<char>(std::tolower(c)); };
-            return std::ranges::equal(path.extension().string(), extension, {}, toLower, toLower);
-        };
-
-        std::vector<std::string_view> packageNameParts;
-        std::string_view view = module.qualifiedName;
-        for (std::size_t begin = 0; begin < view.size(); begin++) {
-            std::size_t end = begin;
-            while (end < view.size() && view[end] != '.') end++;
-            packageNameParts.emplace_back(view.substr(begin, end - begin));
-            begin = end;
-        }
-        std::string_view moduleName = packageNameParts.back();
-        packageNameParts.pop_back();
-
-        try {
-            auto path = std::filesystem::canonical(module.root);
-            for (const auto& namePart : packageNameParts) {
-                bool packageFound = false;
-                bool moduleFound = false;
-                for (const auto& entry : std::filesystem::directory_iterator(path)) {
-                    if (entry.is_directory() && entry.path().filename() == namePart) {
-                        packageFound = true;
-                    }
-                    if (entry.is_regular_file() && entry.path().stem() == namePart && hasExtensionIgnoringCase(entry.path(), ".vnl")) {
-                        moduleFound = true;
-                    }
-                }
-                if (packageFound && moduleFound) {
-                    throw SessionError(std::format("Name conflict: {}", namePart));
-                }
-                if (moduleFound) {
-                    throw SessionError(std::format("Name {} is not a package name", namePart));
-                }
-                if (!packageFound) {
-                    throw SessionError(std::format("Package {} does not exist", namePart));
-                }
-
-                path /= namePart;
-            }
-
-            std::size_t moduleCnt = 0;
-            bool packageFound = false;
-            for (const auto& entry : std::filesystem::directory_iterator(path)) {
-                if (entry.is_directory() && entry.path().filename() == moduleName) {
-                    packageFound = true;
-                }
-                if (entry.is_regular_file() && entry.path().stem() == moduleName && hasExtensionIgnoringCase(entry.path(), ".vnl")) {
-                    moduleCnt++;
-                    path = std::filesystem::canonical(entry.path());
-                }
-            }
-            if (packageFound && moduleCnt > 0) {
-                throw SessionError(std::format("Name conflict: {}", moduleName));
-            }
-            if (packageFound) {
-                throw SessionError(std::format("Name {} is not a module name", moduleName));
-            }
-            if (moduleCnt == 0) {
-                throw SessionError(std::format("Module {} not found", moduleName));
-            }
-            if (moduleCnt > 1) {
-                throw SessionError(std::format("Found multiple module: {}", moduleName));
-            }
-
-            std::ifstream ifs(path, std::ios::binary | std::ios::ate);
-            if (!ifs) {
-                throw SessionError(std::format("Failed to open file: {}", path.string()));
-            }
-            std::size_t size = ifs.tellg();
-            ifs.seekg(0);
-            auto& source = sources.emplace_back(size, '\0');
-            ifs.read(source.data(), static_cast<std::streamsize>(size));
-        } catch (const SessionError& e) {
-            throw e;
-        } catch (const std::exception& e) {
-            throw SessionError(e.what());
-        }
+    void Session::read() {
+        Reader reader(payload.modules);
+        auto result = reader.read();
+        sources = result.takeSources();
     }
 
     void Session::scan() {
@@ -141,8 +63,7 @@ namespace vnlc {
 
     void Session::run() { // multithreading will be supported later
         try {
-            for (const auto& module : payload.modules) read(module);
-
+            read();
             scan();
             if (config.mode == RunningMode::LEXEME) return;
 
@@ -157,7 +78,7 @@ namespace vnlc {
                 optimize(module);
                 gencode(module);
             }
-        } catch (const SessionError& e) {
+        } catch (const ReaderError& e) {
             // TODO: replace std::cerr by refactored logger
             std::cerr << e.what() << '\n';
         }
