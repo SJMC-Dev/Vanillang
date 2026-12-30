@@ -31,4 +31,10 @@ namespace vnlc {
     StatementTreeIR& BlockStatementTreeIR::addStatement(std::unique_ptr<StatementTreeIR>&& statement) {
         return *statements.emplace_back(std::move(statement));
     }
+
+    CommandStatementTreeIR::CommandStatementTreeIR(const CommandStatementNode& ast, const TreeIR& parent) noexcept : StatementTreeIR(Tag::COMMAND_STATEMENT, ast, parent) {}
+
+    const CommandStatementNode& CommandStatementTreeIR::getAST() const noexcept {
+        return static_cast<const CommandStatementNode&>(StatementTreeIR::getAST());
+    }
 } // namespace vnlc

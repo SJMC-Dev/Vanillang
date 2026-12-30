@@ -22,6 +22,7 @@ namespace vnlc {
             FUNCTION_DECLARATION,
             STATEMENT,
             BLOCK_STATEMENT,
+            COMMAND_STATEMENT,
         } tag;
 
         SourceLocation location;
@@ -31,7 +32,7 @@ namespace vnlc {
 
     public:
         static constexpr Tag minTag = Tag::TREE_IR;
-        static constexpr Tag maxTag = Tag::BLOCK_STATEMENT;
+        static constexpr Tag maxTag = Tag::COMMAND_STATEMENT;
 
         template <treeIR To, treeIR From>
         static To* cast(From* from) noexcept;

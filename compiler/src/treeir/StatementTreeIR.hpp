@@ -17,7 +17,7 @@ namespace vnlc {
 
     public:
         static constexpr Tag minTag = Tag::STATEMENT;
-        static constexpr Tag maxTag = Tag::BLOCK_STATEMENT;
+        static constexpr Tag maxTag = Tag::COMMAND_STATEMENT;
 
         StatementTreeIR() = delete;
 
@@ -43,5 +43,17 @@ namespace vnlc {
         [[nodiscard]] const std::vector<std::unique_ptr<StatementTreeIR>>& getStatements() const noexcept;
 
         StatementTreeIR& addStatement(std::unique_ptr<StatementTreeIR>&& statement);
+    };
+
+    class CommandStatementTreeIR : public StatementTreeIR {
+    public:
+        static constexpr Tag minTag = Tag::COMMAND_STATEMENT;
+        static constexpr Tag maxTag = Tag::COMMAND_STATEMENT;
+
+        CommandStatementTreeIR() = delete;
+
+        CommandStatementTreeIR(const CommandStatementNode& ast, const TreeIR& parent) noexcept;
+
+        [[nodiscard]] const CommandStatementNode& getAST() const noexcept override;
     };
 } // namespace vnlc
