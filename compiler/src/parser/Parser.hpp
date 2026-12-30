@@ -71,7 +71,6 @@ namespace vnlc {
         [[nodiscard]] FunctionTypeParsingResult parseFunctionType();
         [[nodiscard]] NonFunctionTypeParsingResult parseNonFunctionType();
         [[nodiscard]] UnwrappedTypeParsingResult parseUnwrappedType();
-        [[nodiscard]] ReturnTypeParsingResult parseReturnType();
         [[nodiscard]] PrimitiveTypeParsingResult parsePrimitiveType();
         [[nodiscard]] CustomizedTypeParsingResult parseCustomizedType();
 

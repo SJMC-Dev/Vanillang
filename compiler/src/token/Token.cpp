@@ -40,6 +40,7 @@ namespace vnlc {
             { "string", TokenKind::STRING_TYPE },
             { "list", TokenKind::LIST_TYPE },
             { "dict", TokenKind::DICT_TYPE },
+            { "void", TokenKind::VOID_TYPE },
             { "class", TokenKind::CLASS },
             { "struct", TokenKind::STRUCT },
             { "interface", TokenKind::INTERFACE },
@@ -59,7 +60,6 @@ namespace vnlc {
             { "override", TokenKind::OVERRIDE },
             { "none", TokenKind::NONE },
             { "op", TokenKind::OP },
-            { "void", TokenKind::VOID_KEYWORD },
             { "weak", TokenKind::WEAK },
             { "true", TokenKind::TRUE_LITERAL },
             { "false", TokenKind::FALSE_LITERAL },
@@ -87,6 +87,7 @@ namespace vnlc {
             { "countof", TokenKind::COUNTOF },
             { "requires", TokenKind::REQUIRES },
             { "sats", TokenKind::SATS },
+            { "is", TokenKind::IS },
             { "shad", TokenKind::SHAD },
             { "uniform", TokenKind::UNIFORM },
             { "comp", TokenKind::COMP },
@@ -129,6 +130,7 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::STRING_TYPE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::LIST_TYPE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::DICT_TYPE);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::VOID_TYPE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::CLASS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::STRUCT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::INTERFACE);
@@ -148,7 +150,6 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::OVERRIDE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::NONE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::OP);
-            VNLC_MATCH_TOKEN_KIND(TokenKind::VOID_KEYWORD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::WEAK);
             VNLC_MATCH_TOKEN_KIND(TokenKind::TRUE_LITERAL);
             VNLC_MATCH_TOKEN_KIND(TokenKind::FALSE_LITERAL);
@@ -176,6 +177,7 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::COUNTOF);
             VNLC_MATCH_TOKEN_KIND(TokenKind::REQUIRES);
             VNLC_MATCH_TOKEN_KIND(TokenKind::SATS);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::IS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::SHAD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::UNIFORM);
             VNLC_MATCH_TOKEN_KIND(TokenKind::COMP);

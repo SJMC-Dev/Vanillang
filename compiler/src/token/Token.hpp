@@ -45,6 +45,7 @@ namespace vnlc {
         STRING_TYPE,
         LIST_TYPE,
         DICT_TYPE,
+        VOID_TYPE,
 
         CLASS,
         STRUCT,
@@ -65,7 +66,6 @@ namespace vnlc {
         OVERRIDE,
         NONE,
         OP,
-        VOID_KEYWORD,
         WEAK,
 
         TRUE_LITERAL,
@@ -97,6 +97,7 @@ namespace vnlc {
         COUNTOF,
         REQUIRES,
         SATS,
+        IS,
         SHAD,
         UNIFORM,
         COMP,

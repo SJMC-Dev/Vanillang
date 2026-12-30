@@ -17,9 +17,6 @@ namespace vnlc {
         return *unwrappedType;
     }
 
-    VoidTypeAnnotationNode::VoidTypeAnnotationNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
-        : TypeAnnotationNode(Tag::VOID_TYPE_ANNOTATION, firstTokenLoc, lastTokenLoc) {}
-
     PrimitiveTypeAnnotationNode::PrimitiveTypeAnnotationNode(PrimitiveTypeKind kind, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : TypeAnnotationNode(Tag::PRIMITIVE_TYPE_ANNOTATION, firstTokenLoc, lastTokenLoc),
           kind(kind) {}

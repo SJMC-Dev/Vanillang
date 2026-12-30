@@ -28,7 +28,8 @@
 namespace vnlc {
     namespace {
         constexpr std::array primitiveTypes = {
-            TokenKind::INT_TYPE, TokenKind::LONG_TYPE, TokenKind::FLOAT_TYPE, TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE, TokenKind::STRING_TYPE, TokenKind::LIST_TYPE, TokenKind::DICT_TYPE,
+            TokenKind::INT_TYPE,    TokenKind::LONG_TYPE, TokenKind::FLOAT_TYPE, TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE,
+            TokenKind::STRING_TYPE, TokenKind::LIST_TYPE, TokenKind::DICT_TYPE,  TokenKind::VOID_TYPE,
         };
 
         constexpr auto primitiveTypeKindMap = std::to_array<std::pair<TokenKind, PrimitiveTypeKind>>({
@@ -40,6 +41,7 @@ namespace vnlc {
             { TokenKind::STRING_TYPE, PrimitiveTypeKind::STRING },
             { TokenKind::LIST_TYPE, PrimitiveTypeKind::LIST },
             { TokenKind::DICT_TYPE, PrimitiveTypeKind::DICT },
+            { TokenKind::VOID_TYPE, PrimitiveTypeKind::VOID },
         });
 
         constexpr std::array rightAnglesWithoutEqual = {
@@ -138,10 +140,10 @@ namespace vnlc {
         });
 
         constexpr std::array expressionStarters = {
-            TokenKind::IDENTIFIER,  TokenKind::NUMBER,    TokenKind::STRING,      TokenKind::TRUE_LITERAL,     TokenKind::FALSE_LITERAL, TokenKind::THIS,        TokenKind::SUPER,
-            TokenKind::NONE,        TokenKind::CALLEE,    TokenKind::INT_TYPE,    TokenKind::LONG_TYPE,        TokenKind::FLOAT_TYPE,    TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE,
-            TokenKind::STRING_TYPE, TokenKind::LIST_TYPE, TokenKind::DICT_TYPE,   TokenKind::LEFT_PARENTHESIS, TokenKind::LEFT_BRACKET,  TokenKind::LEFT_BRACE,  TokenKind::PLUS,
-            TokenKind::MINUS,       TokenKind::TILDE,     TokenKind::EXCLAMATION, TokenKind::SELECTOR_PREFIX,
+            TokenKind::IDENTIFIER,  TokenKind::NUMBER,    TokenKind::STRING,    TokenKind::TRUE_LITERAL, TokenKind::FALSE_LITERAL,    TokenKind::THIS,         TokenKind::SUPER,
+            TokenKind::NONE,        TokenKind::CALLEE,    TokenKind::INT_TYPE,  TokenKind::LONG_TYPE,    TokenKind::FLOAT_TYPE,       TokenKind::DOUBLE_TYPE,  TokenKind::BOOL_TYPE,
+            TokenKind::STRING_TYPE, TokenKind::LIST_TYPE, TokenKind::DICT_TYPE, TokenKind::VOID_TYPE,    TokenKind::LEFT_PARENTHESIS, TokenKind::LEFT_BRACKET, TokenKind::LEFT_BRACE,
+            TokenKind::PLUS,        TokenKind::MINUS,     TokenKind::TILDE,     TokenKind::EXCLAMATION,  TokenKind::SELECTOR_PREFIX,
         };
 
         constexpr std::array shiftOperators = {
@@ -206,8 +208,8 @@ namespace vnlc {
         };
 
         constexpr std::array keywordExpressionStarters = {
-            TokenKind::INT_TYPE,  TokenKind::LONG_TYPE, TokenKind::FLOAT_TYPE, TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE, TokenKind::STRING_TYPE,
-            TokenKind::LIST_TYPE, TokenKind::DICT_TYPE, TokenKind::THIS,       TokenKind::SUPER,       TokenKind::NONE,      TokenKind::CALLEE,
+            TokenKind::INT_TYPE,  TokenKind::LONG_TYPE, TokenKind::FLOAT_TYPE, TokenKind::DOUBLE_TYPE, TokenKind::BOOL_TYPE, TokenKind::STRING_TYPE, TokenKind::LIST_TYPE,
+            TokenKind::DICT_TYPE, TokenKind::VOID_TYPE, TokenKind::THIS,       TokenKind::SUPER,       TokenKind::NONE,      TokenKind::CALLEE,
         };
 
         constexpr auto expressionKeywordMap = std::to_array<std::pair<TokenKind, ExpressionKeyword>>({
@@ -219,6 +221,7 @@ namespace vnlc {
             { TokenKind::STRING_TYPE, ExpressionKeyword::STRING },
             { TokenKind::LIST_TYPE, ExpressionKeyword::LIST },
             { TokenKind::DICT_TYPE, ExpressionKeyword::DICT },
+            { TokenKind::VOID_TYPE, ExpressionKeyword::VOID },
             { TokenKind::THIS, ExpressionKeyword::THIS },
             { TokenKind::SUPER, ExpressionKeyword::SUPER },
             { TokenKind::NONE, ExpressionKeyword::NONE },
@@ -567,7 +570,7 @@ namespace vnlc {
             throw SyntaxError("Expected '->'", locate());
         }
 
-        auto retResult = parseReturnType();
+        auto retResult = parseType();
         ret = std::move(retResult.type);
 
         SourceLocation lastLoc = locate();
@@ -611,19 +614,6 @@ namespace vnlc {
         }
 
         auto result = parseCustomizedType();
-
-        return { .type = std::move(result.type) };
-    }
-
-    ReturnTypeParsingResult Parser::parseReturnType() {
-        SourceLocation firstLoc = locate();
-
-        if (match(TokenKind::VOID_KEYWORD)) {
-            SourceLocation lastLoc = locate();
-            return { .type = std::make_unique<VoidTypeAnnotationNode>(firstLoc, lastLoc) };
-        }
-
-        auto result = parseType();
 
         return { .type = std::move(result.type) };
     }
@@ -1498,14 +1488,8 @@ namespace vnlc {
         }
 
         if (match(TokenKind::ARROW)) {
-            if (check(TokenKind::VOID_KEYWORD)) {
-                SourceLocation voidLoc = locate();
-                advance();
-                returnType = std::make_unique<VoidTypeAnnotationNode>(voidLoc, locate());
-            } else {
-                auto typeResult = parseType();
-                returnType = std::move(typeResult.type);
-            }
+            auto typeResult = parseType();
+            returnType = std::move(typeResult.type);
         }
 
         return {
@@ -2208,14 +2192,8 @@ namespace vnlc {
         }
 
         if (match(TokenKind::ARROW)) {
-            if (check(TokenKind::VOID_KEYWORD)) {
-                SourceLocation voidLoc = locate();
-                advance();
-                returnType = std::make_unique<VoidTypeAnnotationNode>(voidLoc, locate());
-            } else {
-                auto typeResult = parseType();
-                returnType = std::move(typeResult.type);
-            }
+            auto typeResult = parseType();
+            returnType = std::move(typeResult.type);
         }
 
         return { .name = std::move(result.name), .parameters = std::move(parameters), .returnType = std::move(returnType) };

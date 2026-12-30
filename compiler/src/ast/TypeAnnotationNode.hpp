@@ -34,16 +34,6 @@ namespace vnlc {
         [[nodiscard]] const TypeAnnotationNode& getUnwrappedType() const noexcept;
     };
 
-    class VoidTypeAnnotationNode : public TypeAnnotationNode {
-    public:
-        static constexpr Tag minTag = Tag::VOID_TYPE_ANNOTATION;
-        static constexpr Tag maxTag = Tag::VOID_TYPE_ANNOTATION;
-
-        VoidTypeAnnotationNode() = delete;
-
-        VoidTypeAnnotationNode(const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
-    };
-
     class PrimitiveTypeAnnotationNode : public TypeAnnotationNode {
     private:
         PrimitiveTypeKind kind;

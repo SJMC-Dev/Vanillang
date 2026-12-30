@@ -84,6 +84,7 @@ namespace vnlc {
         STRING,
         LIST,
         DICT,
+        VOID,
         THIS,
         SUPER,
         NONE,
@@ -139,6 +140,7 @@ namespace vnlc {
         STRING,
         LIST,
         DICT,
+        VOID,
     };
 
     enum class FunctionTypeKind : std::uint8_t {

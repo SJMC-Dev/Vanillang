@@ -496,10 +496,6 @@ namespace vnlc {
         std::unique_ptr<TypeAnnotationNode> type;
     };
 
-    struct ReturnTypeParsingResult {
-        std::unique_ptr<TypeAnnotationNode> type;
-    };
-
     struct PrimitiveTypeParsingResult {
         PrimitiveTypeKind typeKind;
     };

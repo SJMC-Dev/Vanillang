@@ -44,6 +44,7 @@ type Factory = func() -> func(int) -> int?
 type Nested = Holder<Holder<Holder<int>>>
 type Qualified = vnlctest.test_dump_tokens.Span<list, dict>
 type Primitives = func(int, long, float, double, bool, string, list, dict) -> void
+type Completion = func() -> Result<void, string>
 private type ImportedSpan = tokens.Span<int, string>
 metadata[experimental]
 type Experimental = TokenLexeme<NamespaceId>
@@ -349,6 +350,10 @@ func greet(name: string, times: int = 1, suffix: string? = none) -> void {
     for (let i in 0..times) {
         world.print(f"Hello, $(name)$(suffix ?? "")! #$(i + 1)")
     }
+}
+
+func complete() -> Result<void, string> {
+    return void
 }
 
 func identity<T: type>(value: T) -> T {

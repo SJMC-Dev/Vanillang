@@ -65,7 +65,6 @@ namespace vnlc {
             RELOAD_STATEMENT,
             TYPE_ANNOTATION,
             OPTIONAL_TYPE_ANNOTATION,
-            VOID_TYPE_ANNOTATION,
             PRIMITIVE_TYPE_ANNOTATION,
             FUNCTION_TYPE_ANNOTATION,
             CUSTOMIZED_TYPE_ANNOTATION,
