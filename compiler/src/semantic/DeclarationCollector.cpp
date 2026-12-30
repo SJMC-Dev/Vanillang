@@ -17,6 +17,7 @@
 
 namespace vnlc {
     namespace {
+        // TODO: remove each check once the feature is supported, and the function when no check is left
         void requireSupported(const FunctionDeclarationNode& function) {
             if (!function.getMetadataItems().empty()) {
                 throw UnsupportedError("Metadata is not supported yet", function.getMetadataItems().front().key->locate());
