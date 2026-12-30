@@ -74,9 +74,7 @@ world.print(msg, target: @r)
 
 ```vanillang
 func print(value: string, target = @a) -> void {
-    command("26.3..") {
-        $tellraw $(target) $(value)
-    }
+    command { $tellraw $(target) $(value) }
 }
 ```
 
@@ -740,7 +738,7 @@ func parseColor<S: string>() -> int {
 
 func showHud() {
     if (const hud = shader.support()) {
-        showShaderHud(player, hud.version)
+        showShaderHud(player, hud.gameVersion)
     } else {
         showBossbarHud(player)
     }
@@ -959,19 +957,17 @@ meta readText(path: string) -> Result<string, string> { ... }
 
 ```vanillang
 let x = 1
-command("26.3..") {
-    $tellraw @a $(x + 1)
-}
+command { $tellraw @a $(x + 1) }
 ```
 
 ### 内联命令块表达式
 
-和控制流表达式类似，内联命令块也可以成为表达式。它返回 `Command` 结构体类型，这是一个对字符串和宏参数捕获数组的封装，捕获的宏参数是 `string` 类型。它同样提供版本检查，它是延迟执行的，使用 `execute` 运行时实例方法执行，它可以成为常量表达式：
+和控制流表达式类似，内联命令块也可以成为表达式。它返回 `Command` 结构体类型，这是一个对字符串和宏参数捕获数组的封装，捕获的宏参数是 `string` 类型。它是延迟执行的，使用 `execute` 运行时实例方法执行，它可以成为常量表达式：
 
 ```vanillang
 meta buildRow(count: int, block: string) -> Command {
     let result = Command()
-    for (let i in 0..(count - 1)) result += command("26.3..") {
+    for (let i in 0..(count - 1)) result += command {
         $setblock ~$(i) ~ ~ $(block)
     }
     return result
@@ -984,5 +980,3 @@ func placeRow() -> void {
 
 同样地，它优先解析成语句。
 宏参数捕获按函数表达式的规则来就行，扩展占位符语法可以有限支持，但不能写变量路径。
-
-版本不匹配时得到空的 `Command`，等价于调用默认构造器，并且编译器给出警告。

@@ -104,6 +104,7 @@ const 常量名 [: 类型注解] = 合法的常量表达式
 - `true` 和 `false` 是合法的初始化表达式
 - 列表是合法初始化表达式，当且仅当它是空的，或每个元素都是一个合法初始化表达式
 - 复合标签字面量是合法初始化表达式，当且仅当它是空的，或每个值都是一个合法初始化表达式
+- 其他规定为常量表达式的情况
 
 这些都是合法的常量声明：
 
@@ -141,9 +142,7 @@ func 函数名[<泛型参数列表>]([参数: 参数类型注解]*) [-> 返回�
 ```vanillang
 func add(a: int, b: int) -> int { return a + b }
 func setTime(time: int) -> void {
-    command("26.3") {
-        $time set $(time)
-    }
+    command { $time set $(time) }
 }
 ```
 
