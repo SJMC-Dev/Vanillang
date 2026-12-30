@@ -68,6 +68,7 @@ namespace vnlc {
             { "self", TokenKind::SELF },
             { "package", TokenKind::PACKAGE },
             { "metadata", TokenKind::METADATA },
+            { "version", TokenKind::VERSION },
             { "namespace", TokenKind::NAMESPACE },
             { "out", TokenKind::OUT_KEYWORD },
             { "generic", TokenKind::GENERIC },
@@ -158,6 +159,7 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::SELF);
             VNLC_MATCH_TOKEN_KIND(TokenKind::PACKAGE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::METADATA);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::VERSION);
             VNLC_MATCH_TOKEN_KIND(TokenKind::NAMESPACE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::OUT_KEYWORD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::GENERIC);

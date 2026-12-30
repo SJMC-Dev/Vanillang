@@ -14,7 +14,7 @@ int long float double bool string list dict void
 class struct interface type enum opaque extends implements this super private protected public static instanceof final override none op weak
 true false
 import as self package
-metadata
+metadata version
 
 # reserved words
 namespace out generic async await yield from decorate record assert typeof typename defer meta macro where countof requires sats is shad uniform comp
@@ -63,7 +63,7 @@ cond?.5:.25 opt?.field 1.
 @e[type=!"minecraft:player"]
 
 # inline command block
-command("1.21.4..26.3") {
+command {
     say hello
 
     $tellraw @a {"text":"$(name)"}

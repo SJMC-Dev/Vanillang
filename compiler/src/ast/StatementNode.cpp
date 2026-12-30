@@ -83,19 +83,9 @@ namespace vnlc {
         return *declaration;
     }
 
-    CommandStatementNode::CommandStatementNode(
-        std::unique_ptr<StringLiteralExpressionNode>&& version,
-        std::vector<std::vector<CommandPartItem>>&& parts,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
+    CommandStatementNode::CommandStatementNode(std::vector<std::vector<CommandPartItem>>&& parts, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : StatementNode(Tag::COMMAND_STATEMENT, firstTokenLoc, lastTokenLoc),
-          version(std::move(version)),
           parts(std::move(parts)) {}
-
-    const StringLiteralExpressionNode& CommandStatementNode::getVersion() const noexcept {
-        return *version;
-    }
 
     const std::vector<std::vector<CommandPartItem>>& CommandStatementNode::getParts() const noexcept {
         return parts;

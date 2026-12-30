@@ -57,6 +57,8 @@ namespace vnlc {
         bool exhausted = false;
         bool newlineSkipped = false;
 
+        bool singleLineCommand = false;
+        bool singleLineCommandScanned = false;
         bool macroArgumentsEnabled = false;
         bool placeholdersEnabled = false;
 
@@ -72,6 +74,7 @@ namespace vnlc {
         [[nodiscard]] bool newline(std::size_t index = 0) const noexcept;
         [[nodiscard]] bool eof(std::size_t index = 0) const noexcept;
         [[nodiscard]] bool separator(std::size_t index = 0) const noexcept;
+        [[nodiscard]] bool commandBlockStart() const noexcept;
         [[nodiscard]] bool commandEnd() const noexcept;
         [[nodiscard]] bool commandArgument() const noexcept;
 

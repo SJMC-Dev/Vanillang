@@ -89,6 +89,7 @@ namespace vnlc {
         SUPER,
         NONE,
         CALLEE,
+        VERSION,
     };
 
     enum class UnaryExpressionKind : std::uint8_t {

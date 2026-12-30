@@ -113,7 +113,6 @@ namespace vnlc {
 
     class CommandStatementNode : public StatementNode {
     private:
-        std::unique_ptr<StringLiteralExpressionNode> version;
         std::vector<std::vector<CommandPartItem>> parts;
 
     public:
@@ -122,14 +121,8 @@ namespace vnlc {
 
         CommandStatementNode() = delete;
 
-        CommandStatementNode(
-            std::unique_ptr<StringLiteralExpressionNode>&& version,
-            std::vector<std::vector<CommandPartItem>>&& parts,
-            const SourceLocation& firstTokenLoc,
-            const SourceLocation& lastTokenLoc
-        ) noexcept;
+        CommandStatementNode(std::vector<std::vector<CommandPartItem>>&& parts, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept;
 
-        [[nodiscard]] const StringLiteralExpressionNode& getVersion() const noexcept;
         [[nodiscard]] const std::vector<std::vector<CommandPartItem>>& getParts() const noexcept;
     };
 
