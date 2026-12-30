@@ -33,7 +33,6 @@ namespace vnlc {
         [[nodiscard]] const std::unordered_map<std::string, std::vector<const DeclarationTreeIR*>>& getSymbols() const noexcept;
 
         [[nodiscard]] std::span<const DeclarationTreeIR* const> lookupLocal(std::string_view name) const override;
-        [[nodiscard]] std::span<const DeclarationTreeIR* const> lookup(std::string_view name) const override;
 
         DeclarationTreeIR& addDeclaration(std::unique_ptr<DeclarationTreeIR>&& declaration);
         void bindSymbol(std::string&& name, const DeclarationTreeIR& declaration);

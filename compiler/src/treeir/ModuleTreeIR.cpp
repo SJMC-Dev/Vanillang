@@ -10,7 +10,7 @@
 #include <vector>
 
 namespace vnlc {
-    ModuleTreeIR::ModuleTreeIR(const ModuleNode& ast) : TreeIR(Tag::MODULE, ast.locate()), ast(&ast), fullName(ast.getFullName()) {}
+    ModuleTreeIR::ModuleTreeIR(const ModuleNode& ast) : TreeIR(Tag::MODULE, ast.locate(), nullptr), ast(&ast), fullName(ast.getFullName()) {}
 
     const ModuleNode& ModuleTreeIR::getAST() const noexcept {
         return *ast;
@@ -32,10 +32,6 @@ namespace vnlc {
         const auto found = symbols.find(std::string(name));
         if (found == symbols.end()) return {};
         return found->second;
-    }
-
-    std::span<const DeclarationTreeIR* const> ModuleTreeIR::lookup(std::string_view name) const {
-        return lookupLocal(name);
     }
 
     DeclarationTreeIR& ModuleTreeIR::addDeclaration(std::unique_ptr<DeclarationTreeIR>&& declaration) {

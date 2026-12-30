@@ -19,25 +19,35 @@ namespace vnlc {
             TREE_IR,
             MODULE,
             DECLARATION,
+            FUNCTION_DECLARATION,
+            STATEMENT,
+            BLOCK_STATEMENT,
         } tag;
 
         SourceLocation location;
+        const TreeIR* parent; // nullptr if this is a module
 
-        TreeIR(Tag tag, const SourceLocation& location);
+        TreeIR(Tag tag, const SourceLocation& location, const TreeIR* parent);
 
     public:
         static constexpr Tag minTag = Tag::TREE_IR;
-        static constexpr Tag maxTag = Tag::DECLARATION;
+        static constexpr Tag maxTag = Tag::BLOCK_STATEMENT;
 
         template <treeIR To, treeIR From>
         static To* cast(From* from) noexcept;
 
+        TreeIR(const TreeIR&) = delete;
+        TreeIR(TreeIR&&) = delete;
+        TreeIR& operator=(const TreeIR&) = delete;
+        TreeIR& operator=(TreeIR&&) = delete;
+
         [[nodiscard]] const SourceLocation& locate() const noexcept;
+        [[nodiscard]] const TreeIR* getParent() const noexcept;
 
         [[nodiscard]] virtual const ASTNode& getAST() const noexcept = 0;
 
         [[nodiscard]] virtual std::span<const DeclarationTreeIR* const> lookupLocal(std::string_view name) const = 0;
-        [[nodiscard]] virtual std::span<const DeclarationTreeIR* const> lookup(std::string_view name) const = 0;
+        [[nodiscard]] virtual std::span<const DeclarationTreeIR* const> lookup(std::string_view name) const;
 
         virtual ~TreeIR() = default;
     };

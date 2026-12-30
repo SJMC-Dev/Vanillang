@@ -18,6 +18,7 @@ add_library(
     treeir/TreeIR.cpp
     treeir/DeclarationTreeIR.cpp
     treeir/ModuleTreeIR.cpp
+    treeir/StatementTreeIR.cpp
 )
 
 target_include_directories(
