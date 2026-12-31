@@ -93,4 +93,4 @@ namespace vnlc {
     };
 } // namespace vnlc
 
-#include "ast/AstNode.tpp"
+#include "ast/AstNode.ipp"

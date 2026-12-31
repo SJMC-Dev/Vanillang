@@ -27,7 +27,7 @@ For C++ subprojects:
 - Format code after editing.
 - Add comments after namespaces.
 - Add comments to variables that can represent a null or empty semantic value in type declarations instead of function bodies.
-- Separate declarations and definitions in different files including function template definitions which should be in the corresponding `.tpp` file.
+- Separate declarations and definitions in different files including function template definitions which should be in the corresponding `.ipp` file.
 - Use `.hpp` as the extension of header files instead of `.h`.
 
 For Vanillang subprojects:

@@ -54,4 +54,4 @@ namespace vnlc {
     };
 } // namespace vnlc
 
-#include "treeir/TreeIr.tpp"
+#include "treeir/TreeIr.ipp"
