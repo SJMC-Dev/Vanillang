@@ -1,0 +1,6 @@
+set(CMAKE_C_COMPILER gcc)
+set(CMAKE_CXX_COMPILER g++)
+
+if(CMAKE_HOST_WIN32)
+    set(CMAKE_EXE_LINKER_FLAGS_INIT "-static")
+endif()
