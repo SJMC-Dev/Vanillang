@@ -4,12 +4,15 @@
 #include "lexer/Lexer.hpp"
 #include "parser/Parser.hpp"
 #include "reader/Reader.hpp"
+#include "semantic/SemanticAnalyzer.hpp"
+#include <algorithm>
 #include <ctre.hpp>
 #include <format>
 #include <iostream>
 #include <string_view>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
 namespace vnlc {
     Session::Session(Config&& config, Payload&& payload) : config(std::move(config)), payload(std::move(payload)) {
@@ -24,6 +27,26 @@ namespace vnlc {
             if (visited.emplace(module.qualifiedName).second) continue;
             throw SessionError(std::format("Duplicated module qualified name: {}", module.qualifiedName));
         }
+    }
+
+    bool Session::hasErrors() const noexcept {
+        return std::ranges::any_of(errors, [](const auto& moduleErrors) { return !moduleErrors.empty(); });
+    }
+
+    void Session::printDiagnostics() const {
+        const auto print = [this](const auto& diagnostics, std::string_view severity) {
+            for (std::size_t i = 0; i < diagnostics.size(); i++) {
+                for (const auto& diagnostic : diagnostics[i]) {
+                    const auto& location = diagnostic.locate();
+                    // TODO: replace std::cerr by refactored logger
+                    std::cerr << std::format("{}:{}:{}: {}: {}\n", payload.modules[i].qualifiedName, location.line, location.column, severity, diagnostic.getMessage());
+                }
+            }
+        };
+
+        print(errors, "error");
+        print(warnings, "warning");
+        print(notes, "note");
     }
 
     void Session::read() {
@@ -42,11 +65,20 @@ namespace vnlc {
         Parser parser(payload.modules, tokens);
         auto result = parser.parse();
         asts = result.takeModuleNodes();
-        diagnostics = result.takeErrors();
+        errors = result.takeErrors();
     }
 
-    void Session::analyze(const Module& module) {
-        // TODO
+    void Session::analyze() {
+        std::vector<const ModuleNode*> modules;
+        modules.reserve(asts.size());
+        for (const auto& ast : asts) modules.emplace_back(ast.get());
+
+        SemanticAnalyzer analyzer(modules);
+        auto result = analyzer.analyze();
+        irs = result.takeModules();
+        errors = result.takeErrors();
+        warnings = result.takeWarnings();
+        notes = result.takeNotes();
     }
 
     void Session::geninstir(const Module& module) {
@@ -68,11 +100,16 @@ namespace vnlc {
             if (config.mode == RunningMode::LEXEME) return;
 
             parse();
-            if (config.mode == RunningMode::SYNTAX) return;
+            if (config.mode == RunningMode::SYNTAX || hasErrors()) {
+                printDiagnostics();
+                return;
+            }
+
+            analyze();
+            printDiagnostics();
+            if (config.mode == RunningMode::SEMANTIC || hasErrors()) return;
 
             for (const auto& module : payload.modules) {
-                analyze(module);
-                if (config.mode == RunningMode::SEMANTIC) continue;
                 geninstir(module);
                 if (config.mode == RunningMode::INSTIR) continue;
                 optimize(module);
