@@ -90,6 +90,8 @@ namespace vnlc {
         { "shad", TokenKind::SHAD },
         { "uniform", TokenKind::UNIFORM },
         { "comp", TokenKind::COMP },
+        { "metainfo", TokenKind::METAINFO },
+        { "runtimeinfo", TokenKind::RUNTIMEINFO },
     });
 
     inline constexpr std::span<const std::pair<std::string_view, TokenKind>> TokenKindUtil::keywords = keywordTable;
@@ -180,6 +182,8 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::SHAD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::UNIFORM);
             VNLC_MATCH_TOKEN_KIND(TokenKind::COMP);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::METAINFO);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::RUNTIMEINFO);
             VNLC_MATCH_TOKEN_KIND(TokenKind::PLUS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::MINUS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ASTERISK);

@@ -17,7 +17,7 @@ import as self package
 metadata version
 
 # reserved words
-namespace out generic async await yield from decorate record assert typeof typename defer meta macro where countof requires sats is shad uniform comp
+namespace out generic async await yield from decorate record assert typeof typename defer meta macro where countof requires sats is shad uniform comp metainfo runtimeinfo
 
 # integers
 0 5 1234 9i 9I 2147483648l 2147483648L

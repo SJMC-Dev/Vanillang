@@ -94,6 +94,8 @@ namespace vnlc {
         SHAD,
         UNIFORM,
         COMP,
+        METAINFO,
+        RUNTIMEINFO,
         PLUS,                         // +
         MINUS,                        // -
         ASTERISK,                     // *
