@@ -5,19 +5,19 @@
 #* contextual keywords and string prefixes
    without quotes lex as identifiers *#
 #**#
-foo Bar _ _private snake_case camelCase PascalCase x1 f r F R fString rawValue expr stmt decl shell
+foo Bar _ _private snake_case camelCase PascalCase x1 f r F R fString rawValue expr stmt decl ok error
 
 # keywords
 let const
 func return if else for while label break continue switch case default when try callee in reload init command
-int long float double bool string list dict
-class struct interface type enum opaque extends implements this super private protected public static instanceof final override none op void weak
+int long float double bool string list dict void
+class struct interface type enum opaque extends implements this super private protected public static instanceof final override none op weak
 true false
-import as self
-metadata
+import as self package
+metadata version
 
 # reserved words
-export async await yield from abstract decorate record assert typeof typename defer meta macro where countof requires shad uniform
+namespace out generic async await yield from decorate record assert typeof typename defer meta macro where countof requires sats is shad uniform comp
 
 # integers
 0 5 1234 9i 9I 2147483648l 2147483648L
@@ -63,7 +63,7 @@ cond?.5:.25 opt?.field 1.
 @e[type=!"minecraft:player"]
 
 # inline command block
-command("1.21.4..26.3") {
+command {
     say hello
 
     $tellraw @a {"text":"$(name)"}

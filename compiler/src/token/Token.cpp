@@ -40,6 +40,7 @@ namespace vnlc {
             { "string", TokenKind::STRING_TYPE },
             { "list", TokenKind::LIST_TYPE },
             { "dict", TokenKind::DICT_TYPE },
+            { "void", TokenKind::VOID_TYPE },
             { "class", TokenKind::CLASS },
             { "struct", TokenKind::STRUCT },
             { "interface", TokenKind::INTERFACE },
@@ -59,20 +60,22 @@ namespace vnlc {
             { "override", TokenKind::OVERRIDE },
             { "none", TokenKind::NONE },
             { "op", TokenKind::OP },
-            { "void", TokenKind::VOID_KEYWORD },
             { "weak", TokenKind::WEAK },
             { "true", TokenKind::TRUE_LITERAL },
             { "false", TokenKind::FALSE_LITERAL },
             { "import", TokenKind::IMPORT },
             { "as", TokenKind::AS },
             { "self", TokenKind::SELF },
+            { "package", TokenKind::PACKAGE },
             { "metadata", TokenKind::METADATA },
-            { "export", TokenKind::EXPORT },
+            { "version", TokenKind::VERSION },
+            { "namespace", TokenKind::NAMESPACE },
+            { "out", TokenKind::OUT_KEYWORD },
+            { "generic", TokenKind::GENERIC },
             { "async", TokenKind::ASYNC },
             { "await", TokenKind::AWAIT },
             { "yield", TokenKind::YIELD },
             { "from", TokenKind::FROM },
-            { "abstract", TokenKind::ABSTRACT },
             { "decorate", TokenKind::DECORATE },
             { "record", TokenKind::RECORD },
             { "assert", TokenKind::ASSERT },
@@ -84,8 +87,11 @@ namespace vnlc {
             { "where", TokenKind::WHERE },
             { "countof", TokenKind::COUNTOF },
             { "requires", TokenKind::REQUIRES },
+            { "sats", TokenKind::SATS },
+            { "is", TokenKind::IS },
             { "shad", TokenKind::SHAD },
             { "uniform", TokenKind::UNIFORM },
+            { "comp", TokenKind::COMP },
         });
     } // namespace
 
@@ -125,6 +131,7 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::STRING_TYPE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::LIST_TYPE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::DICT_TYPE);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::VOID_TYPE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::CLASS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::STRUCT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::INTERFACE);
@@ -144,20 +151,22 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::OVERRIDE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::NONE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::OP);
-            VNLC_MATCH_TOKEN_KIND(TokenKind::VOID_KEYWORD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::WEAK);
             VNLC_MATCH_TOKEN_KIND(TokenKind::TRUE_LITERAL);
             VNLC_MATCH_TOKEN_KIND(TokenKind::FALSE_LITERAL);
             VNLC_MATCH_TOKEN_KIND(TokenKind::IMPORT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::AS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::SELF);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::PACKAGE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::METADATA);
-            VNLC_MATCH_TOKEN_KIND(TokenKind::EXPORT);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::VERSION);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::NAMESPACE);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::OUT_KEYWORD);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::GENERIC);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ASYNC);
             VNLC_MATCH_TOKEN_KIND(TokenKind::AWAIT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::YIELD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::FROM);
-            VNLC_MATCH_TOKEN_KIND(TokenKind::ABSTRACT);
             VNLC_MATCH_TOKEN_KIND(TokenKind::DECORATE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::RECORD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ASSERT);
@@ -169,8 +178,11 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::WHERE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::COUNTOF);
             VNLC_MATCH_TOKEN_KIND(TokenKind::REQUIRES);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::SATS);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::IS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::SHAD);
             VNLC_MATCH_TOKEN_KIND(TokenKind::UNIFORM);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::COMP);
             VNLC_MATCH_TOKEN_KIND(TokenKind::PLUS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::MINUS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ASTERISK);
@@ -230,6 +242,9 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::SELECTOR_PREFIX);
             VNLC_MATCH_TOKEN_KIND(TokenKind::INTERPOLATION_START);
             VNLC_MATCH_TOKEN_KIND(TokenKind::VANILLA_COMMAND);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::VANILLA_MACRO_ARGUMENT);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::EXPANDED_PLACEHOLDER);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::COMMAND_END);
             VNLC_MATCH_TOKEN_KIND(TokenKind::LEXICAL_ERROR);
             VNLC_MATCH_TOKEN_KIND(TokenKind::END_OF_FILE);
             default:

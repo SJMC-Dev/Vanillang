@@ -62,18 +62,12 @@ namespace vnlc {
     }
 
     StringLiteralExpressionNode::StringLiteralExpressionNode(
-        StringLiteralKind kind,
         std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>>&& parts,
         const SourceLocation& firstTokenLoc,
         const SourceLocation& lastTokenLoc
     ) noexcept
         : LiteralExpressionNode(Tag::STRING_LITERAL_EXPRESSION, firstTokenLoc, lastTokenLoc),
-          kind(kind),
           parts(std::move(parts)) {}
-
-    StringLiteralKind StringLiteralExpressionNode::getKind() const noexcept {
-        return kind;
-    }
 
     const std::vector<std::variant<std::string, std::unique_ptr<ExpressionNode>>>& StringLiteralExpressionNode::getParts() const noexcept {
         return parts;

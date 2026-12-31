@@ -16,4 +16,16 @@ namespace vnlc {
     public:
         SessionError(std::string_view message);
     };
+
+    struct ReaderError : public std::runtime_error {
+    public:
+        ReaderError(std::string_view message);
+    };
+
+    struct UnsupportedError : public std::runtime_error {
+    public:
+        SourceLocation location;
+
+        UnsupportedError(std::string_view message, const SourceLocation& location);
+    };
 } // namespace vnlc

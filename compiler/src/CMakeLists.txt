@@ -1,6 +1,10 @@
 add_library(
     vnlc
+    reader/ModuleReader.cpp
+    reader/Reader.cpp
     lexer/Lexer.cpp
+    lexer/ModuleLexer.cpp
+    parser/ModuleParser.cpp
     parser/Parser.cpp
     session/Session.cpp
     token/Token.cpp
@@ -13,7 +17,15 @@ add_library(
     ast/StatementNode.cpp
     ast/IdentifierNode.cpp
     ast/TypeAnnotationNode.cpp
-    ast/ModuleNode.cpp)
+    ast/ModuleNode.cpp
+    semantic/BodyAnalyzer.cpp
+    semantic/DeclarationCollector.cpp
+    semantic/SemanticAnalyzer.cpp
+    treeir/TreeIr.cpp
+    treeir/DeclarationTreeIr.cpp
+    treeir/ModuleTreeIr.cpp
+    treeir/StatementTreeIr.cpp
+)
 
 target_include_directories(
     vnlc

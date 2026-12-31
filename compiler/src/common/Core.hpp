@@ -20,8 +20,8 @@ namespace vnlc {
     }
 
     struct Module {
-        std::filesystem::path root; // should be the parent path of the root package
-        std::string qualifiedName;  // file will be looked up automatically
+        std::filesystem::path root; // should be the directory of the root package
+        std::string qualifiedName;  // starts with the name of the root package, file will be looked up automatically
     };
 
     struct Payload {

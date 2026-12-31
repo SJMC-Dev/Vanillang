@@ -100,10 +100,11 @@ const 常量名 [: 类型注解] = 合法的常量表达式
 - 一个数值类字面量是合法的初始化表达式
 - 一个带有一元加减号的数值类字面量是合法的初始化表达式
 - 一个类型匹配的编译时常量是一个合法的初始化表达式
-- 一个非格式化的字符串字面量是合法的初始化表达式
+- 一个不含插值表达式的字符串字面量是合法的初始化表达式
 - `true` 和 `false` 是合法的初始化表达式
 - 列表是合法初始化表达式，当且仅当它是空的，或每个元素都是一个合法初始化表达式
 - 复合标签字面量是合法初始化表达式，当且仅当它是空的，或每个值都是一个合法初始化表达式
+- 其他规定为常量表达式的情况
 
 这些都是合法的常量声明：
 
@@ -131,7 +132,8 @@ func 函数名[<泛型参数列表>]([参数: 参数类型注解]*) [-> 返回�
 - 支持泛型参数
 - 接口中的函数声明不能带有实现
 - 实例方法带有隐含的 `this` 参数，用户无需也不能显式声明，编译器会为它分配第一个参数位
-- 重写基类型方法或实现接口方法后，子类型或实现类型中需要显式使用 `override` 标注，对于引用类型而言自动多态
+- 重写基类型方法或实现接口方法后，子类型或实现类型中需要显式使用 `override` 标注，对于引用类型而言自动多态，重写支持协变返回类型
+- 如果基类型的方法是泛型的，那么子类型的重写也必须提供相同的泛型参数，支持泛型约束后，它的约束是基类型的约束，不能有自己的约束
 - 函数签名由函数名、泛型参数个数和参数列表唯一确定，生成签名时，泛型参数会被替换为位置占位符
 - 函数声明支持重载，具有相同函数名、不同函数签名的函数可以共存
 
@@ -140,9 +142,7 @@ func 函数名[<泛型参数列表>]([参数: 参数类型注解]*) [-> 返回�
 ```vanillang
 func add(a: int, b: int) -> int { return a + b }
 func setTime(time: int) -> void {
-    command("26.3") {
-        $time set $(time)
-    }
+    command { $time set $(time) }
 }
 ```
 
@@ -342,6 +342,7 @@ enum Result<T: type, E: type> {
 
 - 只能位于枚举声明中
 - 可以带有任意多个关联值，需要注明关联值的类型
+- 自身不能定义泛型参数
 
 这些都是合法的枚举成员声明：
 
@@ -452,7 +453,7 @@ func op(参数表达式) [-> 返回类型注解] [函数体]
 - `this` 需要显式出现在参数表达式中，以表示它在表达式中的位置
 - 不支持泛型参数
 - 接口中的运算符重载声明不能带有实现
-- 重写基类型运算符或实现接口运算符后，子类型或实现类型中需要显式使用 `override` 标注，对于引用类型而言自动多态
+- 重写基类型运算符或实现接口运算符后，子类型或实现类型中需要显式使用 `override` 标注，对于引用类型而言自动多态，重写支持协变返回类型
 - 运算符签名由参数表达式唯一确定
 - 支持声明多个同名运算符重载，具有不同签名的运算符重载可以共存
 - 参数表达式参考[运算符部分](./operator.md)
@@ -515,7 +516,7 @@ func init() {}
 **附：Vanillang 声明文法产生式**
 
 ```ebnf
-TopIdentifierDeclaration ::= [Metadata] ['private'] (VariableDeclaration | ConstantDeclaration | FunctionDeclaration | TypeDeclaration);
+TopIdentifierDeclaration ::= [Metadata] ['package' | 'private'] (VariableDeclaration | ConstantDeclaration | FunctionDeclaration | TypeDeclaration);
 
 ImportDeclaration ::= 'import' ImportPath;
 ImportPath ::= Identifier ('.' Identifier)* ['.' '*' | 'as' Identifier | '{' ImportPathList '}'];
@@ -529,7 +530,7 @@ ConstantDeclaration ::= ConstPrimary '=' Expression;
 ConstPrimary ::= 'const' Identifier [':' Type];
 
 FunctionDeclaration ::= FunctionHeader FunctionBody;
-FunctionHeader ::= 'func' Identifier ['<' GenericParameterList '>'] '(' [ParameterList] ')' ['->' (Type | 'void')];
+FunctionHeader ::= 'func' Identifier ['<' GenericParameterList '>'] '(' [ParameterList] ')' ['->' Type];
 FunctionBody ::= '{' Statement* '}';
 ParameterList ::= Parameter (',' Parameter)*;
 Parameter ::= Identifier ':' Type ['=' Expression];
@@ -549,7 +550,7 @@ ClassProperty ::= [('static' ['const']) | 'weak'] Identifier [':' Type] ['=' Exp
 Method ::=  ['static' | 'override'] FunctionDeclaration;
 Constructor ::= 'func' 'init' '(' [ParameterList] ')' FunctionBody;
 Operator ::=  ['override'] OperatorHeader FunctionBody;
-OperatorHeader ::= 'func' 'op' '(' ParameterExpression ')' ['->' (Type | 'void')];
+OperatorHeader ::= 'func' 'op' '(' ParameterExpression ')' ['->' Type];
 
 InterfaceDeclaration ::= 'interface' Identifier ['<' GenericParameterList '>'] InterfaceBody;
 InterfaceBody ::= '{' InterfaceMember* '}';

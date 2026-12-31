@@ -100,7 +100,8 @@ r'This is also a raw string'
 | `r`  | 原始字符串   | 不支持转义符                               |
 
 注：
-- 前缀不区分大小写。
+- 前缀不区分大小写
+- 相邻的字符串字面量会自动拼接
 
 ## 列表字面量
 
@@ -123,7 +124,7 @@ r'This is also a raw string'
 
 ## 选择器字面量
 
-表示一个原版选择器字面常量，类型为 `Selector`，它实现了 `Stringable`，包含一个 `string` 类型的成员，存储一个可以放到命令中的选择器字符串，由编译器保证编译时或运行时给出表示。
+表示一个原版选择器字面常量，类型为 `Selector`，位于模块 `vanillang.selector` 中，它具有到 `string` 的隐式转换运算符重载，包含一个 `string` 类型的成员，存储一个可以放到命令中的选择器字符串，由编译器保证编译时或运行时给出表示。
 语法类似于原版选择器，但有细微的差异，不能简单地认为是原版指令中的目标选择器语法。
 这些都是合法的选择器字面量的写法：
 
@@ -141,11 +142,12 @@ r'This is also a raw string'
 ```
 
 注：
-- 选择器字面量不是版本无关的，目标版本没有对应的键时会报编译错误
+- 选择器字面量的键不进行版本检查，需要确保它在原版中存在
+- 嵌套选择器参数使用 `dict` 类型的值传入
 - 选择器参数的键与原版选择器直接对应，值必须能隐式转换为 `string`
 - 选择器参数的等号或不等号后面接收的是 Vanillang 表达式，如果需要接收字符串则要加双引号
 - 原版选择器部分等号或不等号右边允许留空，在 Vanillang 中使用空字符串 `""` 表示
-- 建议等号或不等号两边加上空格，以便和表达式前缀进行区分
+- 建议 `=` 或 `=!` 两边加上空格，`=!` 中间不加空格，以便和表达式前缀进行区分
 
 ---
 
@@ -153,7 +155,7 @@ r'This is also a raw string'
 
 ```ebnf
 Literal ::= Number | String | Boolean | ListLiteral | DictLiteral | Selector;
-String ::= StringLiteral [(StringLiteral | Interpolation)*];
+String ::= (StringLiteral | Interpolation)+;
 Interpolation ::= '$(' Expression ')';
 Boolean ::= 'true' | 'false';
 ListLiteral ::= '[' [Expression (',' Expression)*] ']';

@@ -5,6 +5,7 @@
 namespace vnlc {
     enum class AccessModifier : std::uint8_t {
         PUBLIC,
+        PACKAGE,
         PROTECTED,
         PRIVATE,
     };
@@ -83,10 +84,12 @@ namespace vnlc {
         STRING,
         LIST,
         DICT,
+        VOID,
         THIS,
         SUPER,
         NONE,
         CALLEE,
+        VERSION,
     };
 
     enum class UnaryExpressionKind : std::uint8_t {
@@ -138,12 +141,22 @@ namespace vnlc {
         STRING,
         LIST,
         DICT,
+        VOID,
     };
 
-    enum class StringLiteralKind : std::uint8_t {
-        STRING,
-        FORMAT_STRING,
-        RAW_STRING,
+    enum class FunctionTypeKind : std::uint8_t {
+        FUNC,
+        META,
+        SHAD,
+    };
+
+    enum class CustomizedTypeKind : std::uint8_t {
+        STRUCT,
+        CLASS,
+        INTERFACE,
+        ENUM,
+        ENUM_MEMBER,
+        OPAQUE,
     };
 
     enum class SelectorKind : std::uint8_t {
@@ -171,5 +184,11 @@ namespace vnlc {
         SHIFT_LEFT_ASSIGNMENT,           // <<=
         SHIFT_RIGHT_ASSIGNMENT,          // >>=
         SHIFT_RIGHT_UNSIGNED_ASSIGNMENT, // >>>=
+    };
+
+    enum class CommandPartKind : std::uint8_t {
+        TEXT,
+        MACRO_ARGUMENT, // $(...)
+        PLACEHOLDER,    // %(...)
     };
 } // namespace vnlc

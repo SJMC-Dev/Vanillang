@@ -3,18 +3,20 @@
 #include "common/Errors.hpp"
 #include "lexer/Lexer.hpp"
 #include "parser/Parser.hpp"
+#include "reader/Reader.hpp"
+#include "semantic/SemanticAnalyzer.hpp"
 #include <algorithm>
-#include <cctype>
 #include <ctre.hpp>
-#include <filesystem>
 #include <format>
-#include <fstream>
 #include <iostream>
 #include <string_view>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace vnlc {
     Session::Session(Config&& config, Payload&& payload) : config(std::move(config)), payload(std::move(payload)) {
-        static constexpr auto regex = ctre::match<R"(^([a-z_][a-z0-9_]*)(\.[a-z_][a-z0-9_]*)*$)">;
+        static constexpr auto regex = ctre::match<R"(^([a-z_][a-z0-9_]*)(\.[a-z_][a-z0-9_]*)+$)">;
         for (const auto& module : this->payload.modules) {
             if (regex(module.qualifiedName)) continue;
             throw SessionError(std::format("Invalid module qualified name: {}", module.qualifiedName));
@@ -27,105 +29,56 @@ namespace vnlc {
         }
     }
 
-    void Session::read(const Module& module) {
-        const auto hasExtensionIgnoringCase = [](const std::filesystem::path& path, std::string_view extension) {
-            const auto toLower = [](unsigned char c) { return static_cast<char>(std::tolower(c)); };
-            return std::ranges::equal(path.extension().string(), extension, {}, toLower, toLower);
+    bool Session::hasErrors() const noexcept {
+        return std::ranges::any_of(errors, [](const auto& moduleErrors) { return !moduleErrors.empty(); });
+    }
+
+    void Session::printDiagnostics() const {
+        const auto print = [this](const auto& diagnostics, std::string_view severity) {
+            for (std::size_t i = 0; i < diagnostics.size(); i++) {
+                for (const auto& diagnostic : diagnostics[i]) {
+                    const auto& location = diagnostic.locate();
+                    // TODO: replace std::cerr by refactored logger
+                    std::cerr << std::format("{}:{}:{}: {}: {}\n", payload.modules[i].qualifiedName, location.line, location.column, severity, diagnostic.getMessage());
+                }
+            }
         };
 
-        std::vector<std::string_view> packageNameParts;
-        std::string_view view = module.qualifiedName;
-        for (std::size_t begin = 0; begin < view.size(); begin++) {
-            std::size_t end = begin;
-            while (end < view.size() && view[end] != '.') end++;
-            packageNameParts.emplace_back(view.substr(begin, end - begin));
-            begin = end;
-        }
-        std::string_view moduleName = packageNameParts.back();
-        packageNameParts.pop_back();
-
-        try {
-            auto path = std::filesystem::canonical(module.root);
-            for (const auto& namePart : packageNameParts) {
-                bool packageFound = false;
-                bool moduleFound = false;
-                for (const auto& entry : std::filesystem::directory_iterator(path)) {
-                    if (entry.is_directory() && entry.path().filename() == namePart) {
-                        packageFound = true;
-                    }
-                    if (entry.is_regular_file() && entry.path().stem() == namePart && hasExtensionIgnoringCase(entry.path(), ".vnl")) {
-                        moduleFound = true;
-                    }
-                }
-                if (packageFound && moduleFound) {
-                    throw SessionError(std::format("Name conflict: {}", namePart));
-                }
-                if (moduleFound) {
-                    throw SessionError(std::format("Name {} is not a package name", namePart));
-                }
-                if (!packageFound) {
-                    throw SessionError(std::format("Package {} does not exist", namePart));
-                }
-
-                path /= namePart;
-            }
-
-            std::size_t moduleCnt = 0;
-            bool packageFound = false;
-            for (const auto& entry : std::filesystem::directory_iterator(path)) {
-                if (entry.is_directory() && entry.path().filename() == moduleName) {
-                    packageFound = true;
-                }
-                if (entry.is_regular_file() && entry.path().stem() == moduleName && hasExtensionIgnoringCase(entry.path(), ".vnl")) {
-                    moduleCnt++;
-                    path = std::filesystem::canonical(entry.path());
-                }
-            }
-            if (packageFound && moduleCnt > 0) {
-                throw SessionError(std::format("Name conflict: {}", moduleName));
-            }
-            if (packageFound) {
-                throw SessionError(std::format("Name {} is not a module name", moduleName));
-            }
-            if (moduleCnt == 0) {
-                throw SessionError(std::format("Module {} not found", moduleName));
-            }
-            if (moduleCnt > 1) {
-                throw SessionError(std::format("Found multiple module: {}", moduleName));
-            }
-
-            std::ifstream ifs(path, std::ios::binary | std::ios::ate);
-            if (!ifs) {
-                throw SessionError(std::format("Failed to open file: {}", path.string()));
-            }
-            std::size_t size = ifs.tellg();
-            ifs.seekg(0);
-            sources[view].resize(size);
-            ifs.read(sources[view].data(), static_cast<std::streamsize>(size));
-        } catch (const SessionError& e) {
-            throw e;
-        } catch (const std::exception& e) {
-            throw SessionError(e.what());
-        }
+        print(errors, "error");
+        print(warnings, "warning");
+        print(notes, "note");
     }
 
-    void Session::scan(const Module& module) {
-        std::string_view view = module.qualifiedName;
-        Lexer lexer(sources[view]);
+    void Session::read() {
+        Reader reader(payload.modules);
+        auto result = reader.read();
+        sources = result.takeSources();
+    }
+
+    void Session::scan() {
+        Lexer lexer(sources);
         auto result = lexer.scan();
-        tokens[view] = result.takeTokens();
+        tokens = result.takeTokens();
     }
 
-    void Session::parse(const Module& module) {
-        std::string_view view = module.qualifiedName;
-        Parser parser(tokens[view], view.substr(view.find_last_of('.') + 1), view);
+    void Session::parse() {
+        Parser parser(payload.modules, tokens);
         auto result = parser.parse();
-        asts[view] = result.takeModuleNode();
-        diagnostics[view].append_range(result.takeErrors());
+        asts = result.takeModuleNodes();
+        errors = result.takeErrors();
     }
 
-    void Session::analyze(const Module& module) {
-        // TODO
+    void Session::analyze() {
+        std::vector<const ModuleNode*> modules;
+        modules.reserve(asts.size());
+        for (const auto& ast : asts) modules.emplace_back(ast.get());
+
+        SemanticAnalyzer analyzer(modules);
+        auto result = analyzer.analyze();
+        irs = result.takeModules();
+        errors = result.takeErrors();
+        warnings = result.takeWarnings();
+        notes = result.takeNotes();
     }
 
     void Session::geninstir(const Module& module) {
@@ -142,30 +95,27 @@ namespace vnlc {
 
     void Session::run() { // multithreading will be supported later
         try {
-            for (const auto& module : payload.modules) {
-                read(module);
-                scan(module);
-                if (config.mode == RunningMode::LEXEME) continue;
-                parse(module);
+            read();
+            scan();
+            if (config.mode == RunningMode::LEXEME) return;
+
+            parse();
+            if (config.mode == RunningMode::SYNTAX || hasErrors()) {
+                printDiagnostics();
+                return;
             }
 
-            switch (config.mode) {
-                case RunningMode::LEXEME:
-                case RunningMode::SYNTAX:
-                    return;
-                default:
-                    break;
-            }
+            analyze();
+            printDiagnostics();
+            if (config.mode == RunningMode::SEMANTIC || hasErrors()) return;
 
             for (const auto& module : payload.modules) {
-                analyze(module);
-                if (config.mode == RunningMode::SEMANTIC) continue;
                 geninstir(module);
                 if (config.mode == RunningMode::INSTIR) continue;
                 optimize(module);
                 gencode(module);
             }
-        } catch (const SessionError& e) {
+        } catch (const ReaderError& e) {
             // TODO: replace std::cerr by refactored logger
             std::cerr << e.what() << '\n';
         }

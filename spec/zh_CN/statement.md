@@ -6,6 +6,8 @@
 
 - `break`、`continue` 和 `return` 后面直接跟换行符时视为一条完整的语句
 - 函数调用和下标访问两个后缀表达式不允许换行使用，新行开头的小括号或中括号视为新语句的部分
+- 新行开头的 `super` 视为新语句的开头
+- 带有左操作数的 `..` 后面直接跟换行符时，视为省略右操作数
 
 ## 块语句
 
@@ -35,9 +37,9 @@ metadata[experimental] {
 
 相关特性：
 
-- 赋值语句右边的表达式必须有值
-- 除 `??=` 先计算左边再计算右边以外，其余赋值语句都是先计算右边再计算左边
+- 普通赋值先计算右边再计算左边，复合赋值先计算左边再计算右边
 - `try` 不能用于 `??=`
+- 复合赋值在语义上等价于二元运算再普通赋值，但左操作数不会重复求值
 
 其中，赋值符号有这些，除了 `=` 是普通赋值以外，其余均为复合赋值：
 
@@ -166,9 +168,14 @@ if (let entity = Entity.fromSelector(@e[limit = 1, type = "minecraft:creeper"]))
 }
 ```
 
+注：
+
+- 条件是编译期常量时，不匹配的分支在编译时直接丢弃，不会进入目标代码中，但仍然会做编译期的检查
+
 ## switch 语句
 
 switch 语句是 if 语句的语法糖，有两种类别：表达式匹配和类型匹配，表达式匹配使用普通 switch 语法，类型匹配使用 switch-let 语法。
+常量表达式的分支丢弃机制也适用于 switch 语句。
 
 ### 表达式匹配
 
@@ -361,7 +368,7 @@ reload
 示例：
 
 ```vanillang
-command("26.3") {
+command {
     execute as @a[gamemode=creative] run gamemode survival
 }
 ```
@@ -386,7 +393,7 @@ BlockStatement ::= [Metadata] '{' Statement* '}';
 
 ControlFlowStatement ::= IfStatement | SwitchStatement | [ 'label' Identifier ] WhileStatement | [ 'label' Identifier ] ForStatement | ReturnStatement | BreakStatement | ContinueStatement | ReloadStatement;
 
-CommandStatement ::= 'command' '(' StringLiteral ')' '{' Command* '}';
+CommandStatement ::= 'command' '{' Command* '}';
 
 IfStatement ::= 'if' '(' (Expression | VariableDeclaration) ')' Statement [ 'else' Statement ];
 

@@ -1,0 +1,43 @@
+# entry functions
+func onLoad() -> void {
+    command { say Vanillang loaded }
+    command { %say namespace: %(namespace) }
+}
+
+func onTick() {
+    command {
+        time add 1
+
+        execute as @a at @s \
+            run particle minecraft:flame ~ ~ ~
+        %execute as @a run function %(namespace):tick
+    }
+}
+
+# access modifiers
+private func hidden() -> void {
+    command { say hidden }
+}
+
+package func shared() -> void {
+    command { say shared }
+}
+
+# blocks
+func empty() {
+}
+
+func nested() -> void {
+    {
+        command { say inner }
+
+        {
+            command { tellraw @a {"text":"你好，Vanillang"} }
+        }
+
+        {
+        }
+    }
+
+    command {}
+}

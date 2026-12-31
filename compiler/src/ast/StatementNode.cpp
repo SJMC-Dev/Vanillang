@@ -83,28 +83,12 @@ namespace vnlc {
         return *declaration;
     }
 
-    CommandStatementNode::CommandStatementNode(
-        std::unique_ptr<StringLiteralExpressionNode>&& version,
-        std::vector<std::string>&& commands,
-        std::unordered_set<std::string>&& macroArguments,
-        const SourceLocation& firstTokenLoc,
-        const SourceLocation& lastTokenLoc
-    ) noexcept
+    CommandStatementNode::CommandStatementNode(std::vector<std::vector<CommandPartItem>>&& parts, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : StatementNode(Tag::COMMAND_STATEMENT, firstTokenLoc, lastTokenLoc),
-          version(std::move(version)),
-          commands(std::move(commands)),
-          macroArguments(std::move(macroArguments)) {}
+          parts(std::move(parts)) {}
 
-    const StringLiteralExpressionNode& CommandStatementNode::getVersion() const noexcept {
-        return *version;
-    }
-
-    const std::vector<std::string>& CommandStatementNode::getCommands() const noexcept {
-        return commands;
-    }
-
-    const std::unordered_set<std::string>& CommandStatementNode::getMacroArguments() const noexcept {
-        return macroArguments;
+    const std::vector<std::vector<CommandPartItem>>& CommandStatementNode::getParts() const noexcept {
+        return parts;
     }
 
     ControlFlowStatementNode::ControlFlowStatementNode(Tag tag, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
