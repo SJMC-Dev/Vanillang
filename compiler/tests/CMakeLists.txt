@@ -19,6 +19,11 @@ add_executable(
     TestDumpAsts.cpp
 )
 
+add_executable(
+    vnlctest_dump_tree_irs
+    TestDumpTreeIrs.cpp
+)
+
 target_include_directories(
     vnlctest_dump_tokens
     PRIVATE
@@ -27,6 +32,12 @@ target_include_directories(
 
 target_include_directories(
     vnlctest_dump_asts
+    PRIVATE
+    $<TARGET_PROPERTY:vnlc,SOURCE_DIR>
+)
+
+target_include_directories(
+    vnlctest_dump_tree_irs
     PRIVATE
     $<TARGET_PROPERTY:vnlc,SOURCE_DIR>
 )
@@ -40,6 +51,13 @@ target_link_libraries(
 
 target_link_libraries(
     vnlctest_dump_asts
+    PRIVATE
+    vnlc
+    GTest::gtest_main
+)
+
+target_link_libraries(
+    vnlctest_dump_tree_irs
     PRIVATE
     vnlc
     GTest::gtest_main
@@ -53,6 +71,12 @@ target_compile_definitions(
 
 target_compile_definitions(
     vnlctest_dump_asts
+    PRIVATE
+    VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vnlctest"
+)
+
+target_compile_definitions(
+    vnlctest_dump_tree_irs
     PRIVATE
     VNLC_TEST_PACKAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vnlctest"
 )
@@ -60,3 +84,4 @@ target_compile_definitions(
 include(GoogleTest)
 gtest_discover_tests(vnlctest_dump_tokens)
 gtest_discover_tests(vnlctest_dump_asts)
+gtest_discover_tests(vnlctest_dump_tree_irs)
