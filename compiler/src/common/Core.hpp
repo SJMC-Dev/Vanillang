@@ -16,7 +16,7 @@ namespace vnlc {
     };
 
     namespace RunningModeUtil {
-        [[nodiscard]] std::string_view toString(RunningMode mode) noexcept;
+        [[nodiscard]] constexpr std::string_view toString(RunningMode mode) noexcept;
     }
 
     struct Module {
@@ -35,3 +35,5 @@ namespace vnlc {
         std::filesystem::path outputDirectory; // empty if not specified
     };
 } // namespace vnlc
+
+#include "Core.ipp"

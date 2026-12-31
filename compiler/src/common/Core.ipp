@@ -1,3 +1,5 @@
+#pragma once
+
 #include "Core.hpp"
 #include <string_view>
 
@@ -6,7 +8,7 @@
         return "vnlc::" #mode ""
 
 namespace vnlc {
-    std::string_view RunningModeUtil::toString(RunningMode mode) noexcept {
+    constexpr std::string_view RunningModeUtil::toString(RunningMode mode) noexcept {
         switch (mode) {
             VNLC_MATCH_RUNNING_MODE(RunningMode::FULL);
             VNLC_MATCH_RUNNING_MODE(RunningMode::LEXEME);
@@ -18,3 +20,5 @@ namespace vnlc {
         }
     }
 } // namespace vnlc
+
+#undef VNLC_MATCH_RUNNING_MODE

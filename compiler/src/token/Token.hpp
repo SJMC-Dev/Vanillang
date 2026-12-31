@@ -163,9 +163,9 @@ namespace vnlc {
     namespace TokenKindUtil {
         extern const std::span<const std::pair<std::string_view, TokenKind>> keywords;
 
-        [[nodiscard]] std::string_view toString(TokenKind kind) noexcept;
-        [[nodiscard]] bool isKeyword(TokenKind kind) noexcept;
-        [[nodiscard]] bool isGeneralizedIdentifier(TokenKind kind) noexcept;
+        [[nodiscard]] constexpr std::string_view toString(TokenKind kind) noexcept;
+        [[nodiscard]] constexpr bool isKeyword(TokenKind kind) noexcept;
+        [[nodiscard]] constexpr bool isGeneralizedIdentifier(TokenKind kind) noexcept;
     } // namespace TokenKindUtil
 
     class ModuleLexer;
@@ -199,3 +199,5 @@ namespace vnlc {
         [[nodiscard]] const std::vector<std::string_view>& getPrevComments() const noexcept;
     };
 } // namespace vnlc
+
+#include "Token.ipp"
