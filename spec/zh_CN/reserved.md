@@ -391,10 +391,10 @@ let v3 = Vec3<bool>(true, true, false) # Vec3<bool>，类型实参匹配成功
 指引具有自己的作用域，根据内层作用域优先的原则，它会遮蔽类型的同名泛型参数：
 
 ```vanillang
-struct FixedArray<T, N: int> {
+struct Array<T, N: int> {
     func init(values: T...) {}
 
-    guide this<T, Rest...>(T, Rest...) -> FixedArray<T, countof(Rest) + 1>
+    guide this<T, Rest...>(T, Rest...) -> Array<T, countof(Rest) + 1>
 }
 ```
 
@@ -468,6 +468,8 @@ func acc() {
     return res
 }
 ```
+
+`for-const` 中不允许使用作用于该循环的 `break` 和 `continue`，无论是在语句还是在表达式中。
 
 函数参数包也可以迭代：
 
@@ -658,13 +660,13 @@ struct Quest {
 
 在表达式上下文中使用 `if`、`switch`、`while` 和 `for`，返回特定的值，具体参考下表：
 
-| 控制流                  | 返回值类型            |
-| ----------------------- | --------------------- |
-| `if` 无 `else`          | `T?`                  |
-| `if` 有 `else`          | `T`，两个分支类型相同 |
-| `for` 和 `while`        | `Array<T>`            |
-| `switch` 覆盖全部情况   | `T`                   |
-| `switch` 未覆盖全部情况 | `T?`                  |
+| 控制流                  | 返回值类型                                     |
+| ----------------------- | ---------------------------------------------- |
+| `if` 无 `else`          | `T?`                                           |
+| `if` 有 `else`          | `T`，两个分支类型相同                          |
+| `for` 和 `while`        | `Vector<T>`，`for-const` 为 `Array<T, N: int>` |
+| `switch` 覆盖全部情况   | `T`                                            |
+| `switch` 未覆盖全部情况 | `T?`                                           |
 
 语法类似于语句，但分支体不再是语句，而是普通表达式或控制流专用的块表达式。其中，块表达式可以执行语句，块可以在结束时使用一个单一的表达式语句表示值，也可以使用 `yield` 在任意位置结束块并产出值，块里面不能直接写 `return` 和 `try`，在控制流表达式中 `yield` 也不再是生成器语法。
 
@@ -758,7 +760,7 @@ func collect<C: generic, T>(items: Iterable<T>) -> C<T>
     return result
 }
 
-let names = collect<Array>(source)
+let names = collect<Vector>(source)
 ```
 
 泛型泛型参数视为泛型类别的非待决名，在表达式中参与合法性检查，例如 `is` 表达式。
