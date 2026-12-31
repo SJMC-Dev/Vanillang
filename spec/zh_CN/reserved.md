@@ -159,16 +159,19 @@ const myConcept<T: type>: Concept = call(arg) {
 
 约束与特化子句的最外层不解析尾随函数表达式，防止歧义。
 
-对于带有大括号体的声明，泛型约束和特化子句始终在大括号开始之前最后解析；对于带有等号的声明，泛型约束和特化子句始终在整个声明的最后解析：
+对于带有大括号体的声明，泛型约束和特化子句始终在大括号开始之前最后解析；对于带有等号的声明，泛型约束和特化子句始终在整个声明的最后解析。
+
+当 `requires` 表达式合法时，可以使用 `enhance` 关键字增强它的值为真的条件，该关键字仅在 `requires` 表达式中解析。`enhance` 表达式会求值：
 
 ```vanillang
-const anyOf<P: generic, Ts...>: Concept = (P<Ts> | ...)
-    where requires() {
-        enhance (P<Ts> instanceof Concept && ...)
-    }
+const sameCloneableReferenceType<T, U> = requires(x: T, y: U) {
+    x === x
+    y === y
+    x.clone()
+    y.clone()
+    enhance T is U
+}
 ```
-
-当 `requires` 表达式合法时，可以使用 `enhance` 关键字增强它的值为真的条件，该关键字仅在 `requires` 表达式中解析。
 
 Vanillang 泛型没有类似于 C++ 模板那样声明级的 SFINAE，声明处泛型替换失败时是硬错误，约束与特化子句中，待决的部分只能出现在 `requires` 表达式内。泛型实参确定后会首先检查约束，是否满足约束不影响名字或表达式是否待决，例如 `Vec3<T>` 不会因为 `Vec3` 带有约束而成为待决的。
 
@@ -744,7 +747,7 @@ func showHud() {
 
 ### 泛型泛型参数
 
-`: generic` 表示泛型泛型参数，此时不再区分它是类型还是值，需要区分时提供约束：
+`: generic` 表示泛型泛型参数，泛型泛型参数只能是泛型类型：
 
 ```vanillang
 # 容器由调用方决定
@@ -756,20 +759,30 @@ func collect<C: generic, T>(items: Iterable<T>) -> C<T>
 }
 
 let names = collect<Array>(source)
+```
 
-# 约束也能当作参数，和参数包配合
-const allOf<P: generic, Ts...>: Concept = (P<Ts> & ...)
+泛型泛型参数视为泛型类别的非待决名，在表达式中参与合法性检查，例如 `is` 表达式。
+注意：`extends` 和 `super` 属于具体的类型关系，泛型不存在继承关系。
 
-func printAll<Ts...>(values: Ts..., target = @a) where allOf<stringable, Ts...> {
+函数本身就不支持作为泛型参数，因此泛型泛型参数也不接收泛型函数；同理，值泛型参数只能是基本类型中的一部分，泛型变量的类型又不一定在实例化之前已知，所以泛型泛型参数也不接收泛型变量。
+约束运算可以使用元函数来实现：
+
+```vanillang
+meta allOf(concept: Concept...) {
+    return (concept & ...)
+}
+
+meta anyOf(concept: Concept...) {
+    return (concept | ...)
+}
+
+func printAll<Ts...>(values: Ts..., target = @a)
+    where allOf(stringable<Ts>...) {
     for (let value in values) {
         world.print(value, target)
     }
 }
 ```
-
-泛型泛型参数可以是泛型类型和泛型值，但不能是泛型函数。
-泛型泛型参数视为泛型类别的非待决名，在表达式中参与合法性检查，例如 `is` 表达式。
-注意：`extends` 和 `super` 属于具体的类型关系，泛型不存在继承关系。
 
 ### 泛型默认值参数
 
