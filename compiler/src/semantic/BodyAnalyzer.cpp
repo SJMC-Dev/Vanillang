@@ -2,6 +2,7 @@
 #include "ast/AstNode.hpp"
 #include "ast/StatementNode.hpp"
 #include "common/Diagnostic.hpp"
+#include "common/Enums.hpp"
 #include "common/Errors.hpp"
 #include "common/SourceLocation.hpp"
 #include "treeir/DeclarationTreeIr.hpp"
@@ -56,13 +57,38 @@ namespace vnlc {
     }
 
     std::unique_ptr<BlockStatementTreeIr> BodyAnalyzer::analyzeBlockStatement(const BlockStatementNode& block, const TreeIr& parent) {
-        // TODO
-        return nullptr;
+        if (!block.getMetadataItems().empty()) {
+            throw UnsupportedError("Metadata is not supported yet", block.getMetadataItems().front().key->locate());
+        }
+
+        auto ir = std::make_unique<BlockStatementTreeIr>(block, parent);
+
+        for (const auto& statement : block.getStatements()) {
+            try {
+                ir->addStatement(analyzeStatement(*statement, *ir));
+            } catch (const UnsupportedError& e) {
+                reportError(e.location, e.what());
+            }
+        }
+
+        return ir;
     }
 
     std::unique_ptr<CommandStatementTreeIr> BodyAnalyzer::analyzeCommandStatement(const CommandStatementNode& command, const TreeIr& parent) {
-        // TODO
-        return nullptr;
+        auto ir = std::make_unique<CommandStatementTreeIr>(command, parent);
+
+        for (const auto& parts : command.getParts()) {
+            for (const auto& part : parts) {
+                if (part.kind == CommandPartKind::MACRO_ARGUMENT) {
+                    throw UnsupportedError("Macro arguments are not supported yet", part.location);
+                }
+                if (part.kind == CommandPartKind::PLACEHOLDER && part.value != "namespace") {
+                    throw UnsupportedError("This placeholder is not supported yet", part.location);
+                }
+            }
+        }
+
+        return ir;
     }
 
     void BodyAnalyzer::reportError(const SourceLocation& location, std::string&& message) {
