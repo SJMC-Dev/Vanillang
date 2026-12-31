@@ -1,6 +1,8 @@
 #include "SemanticAnalyzer.hpp"
 #include "ast/ModuleNode.hpp"
 #include "common/Diagnostic.hpp"
+#include "semantic/BodyAnalyzer.hpp"
+#include "semantic/DeclarationCollector.hpp"
 #include "treeir/ModuleTreeIr.hpp"
 #include <memory>
 #include <span>
@@ -38,7 +40,29 @@ namespace vnlc {
     SemanticAnalyzer::SemanticAnalyzer(std::span<const ModuleNode* const> modules) noexcept : modules(modules) {}
 
     SemanticAnalyzerResult SemanticAnalyzer::analyze() {
-        // TODO
-        return { {}, {}, {}, {} };
+        std::vector<std::unique_ptr<ModuleTreeIr>> irs(modules.size());
+        std::vector<std::vector<Diagnostic>> errors(modules.size());
+        std::vector<std::vector<Diagnostic>> warnings(modules.size());
+        std::vector<std::vector<Diagnostic>> notes(modules.size());
+
+        for (std::size_t i = 0; i < modules.size(); i++) {
+            DeclarationCollector collector(*modules[i]);
+            auto result = collector.collect();
+            irs[i] = result.takeModule();
+            errors[i] = result.takeErrors();
+            warnings[i] = result.takeWarnings();
+            notes[i] = result.takeNotes();
+        }
+
+        for (std::size_t i = 0; i < modules.size(); i++) {
+            BodyAnalyzer analyzer(std::move(irs[i]));
+            auto result = analyzer.analyze();
+            irs[i] = result.takeModule();
+            errors[i].append_range(result.takeErrors());
+            warnings[i].append_range(result.takeWarnings());
+            notes[i].append_range(result.takeNotes());
+        }
+
+        return { std::move(irs), std::move(errors), std::move(warnings), std::move(notes) };
     }
 } // namespace vnlc
