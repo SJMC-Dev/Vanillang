@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SourceLocation.hpp"
+#include <cstdint>
 #include <string>
 #include <string_view>
 
