@@ -447,11 +447,11 @@ func proc() {
 
 ### 异步 for、编译期 for 与参数包 for
 
-`AsyncIterable<T>` 表示一个可以异步迭代的对象，相应的迭代器是 `AsyncIterator<T>`，使用 `for await` 进行异步迭代：
+`AsyncIterable<T>` 表示一个可以异步迭代的对象，相应的迭代器是 `AsyncIterator<T>`，使用 `for-await` 进行异步迭代：
 
 ```vanillang
 async func iter<T>(x: AsyncIterable<T>) {
-    for await (let i in x) {
+    for (await let i in x) {
         doSomething(i)
     }
 }
