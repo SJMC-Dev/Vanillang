@@ -12,7 +12,7 @@
 | `in`             | 用于声明一个逆变的泛型类型参数                                                                      |
 | `generic`        | 用于声明一个泛型泛型参数                                                                            |
 | `async`、`await` | 用于异步控制，`onLoad`、`onTick` 和 `onBuild` 不能是 `async` 的                                     |
-| `yield`、`from`  | 用于生成器语法，`yield` 也用于控制流块表达式产出值                                                  |
+| `yield`、`from`  | 生成器语法，`yield` 也用于控制流块表达式产出值，`from` 配合调用语法也用于从 `MetaInfo` 构造语言元素 |
 | `decorate`       | 用于调用装饰器                                                                                      |
 | `record`         | 纯数据类型，是 `struct` 的语法糖，默认构造器的参数按成员声明顺序排列，构造时依次赋值给成员          |
 | `assert`         | 用于断言检查，前面带有 `static` 时强制编译期断言，否则阶段取决于上下文                              |
@@ -21,11 +21,7 @@
 | `guide`          | 上下文关键字，用于定义泛型类型的实参推导指引                                                        |
 | `defer`          | 用于修饰一个在当前块级作用域结束时执行的语句                                                        |
 | `meta`           | 用于声明一个元函数，也就是编译期执行的函数                                                          |
-| `macro`          | 用于声明一个 AST 宏                                                                                 |
-| `expr`           | 上下文关键字，在宏声明中表示一个 AST 层面上的表达式                                                 |
-| `stmt`           | 上下文关键字，在宏声明中表示一个 AST 层面上的语句                                                   |
-| `decl`           | 上下文关键字，在宏声明中表示一个 AST 层面上的声明                                                   |
-| `type`           | 上下文关键字，在宏声明中表示一个 AST 层面上的类型注解                                               |
+| `macro`          | 原计划用于声明一个 AST 宏，现暂时不打算加入该特性                                                   |
 | `where`          | 表示泛型约束的开始                                                                                  |
 | `when`           | 表示泛型特化的开始                                                                                  |
 | `countof`        | 用于获取一个参数包的参数个数                                                                        |
@@ -39,6 +35,8 @@
 | `get`、`set`     | 上下文关键字，用于声明访问器                                                                        |
 | `mixin`          | 上下文关键字，用于声明一个 Mixin                                                                    |
 | `with`           | 上下文关键字，用于引入一个 Mixin                                                                    |
+| `metainfo`       | 用于静态反射，获取一个类型为 `MetaInfo` 的常量表达式，该类型位于标准库模块 `vanillang.reflect`      |
+| `runtimeinfo`    | 用于动态反射，获取一个类型为 `RuntimeInfo` 的值，该类型位于标准库模块 `vanillang.reflect`           |
 | `!`              | 非空断言运算符，用于获取 `Optional<T>` 包装的对象，如果对象为 `none` 则禁用数据包                   |
 | `...`            | 泛型参数或函数参数包与解包语法                                                                      |
 
@@ -611,21 +609,9 @@ struct Interval {
 
 访问器不能是泛型的。
 
-### 宏
-
-和原版的函数宏不同，Vanillang 宏是一种 AST 宏，它有自己的符号，可以像函数调用一样使用，但实际上进行的是 AST 替换，语法检查在替换后进行。
-
-示例：
-
-```vanillang
-macro square(x: expr) {
-    x * x
-}
-```
-
 ### 装饰器
 
-分为函数装饰器和宏装饰器，都用于装饰声明，其中类型声明只能使用宏装饰器，函数声明和变量声明可以使用宏装饰器或函数装饰器。
+是一个普通函数或元函数，用于装饰声明，其中类型声明只能使用元函数装饰，要求第一个参数始终是 `MetaInfo`，函数声明和变量声明可以使用普通函数装饰。
 
 示例：
 
@@ -638,6 +624,15 @@ func debugOutput(f: func() -> void, msg: string) -> func() -> void {
 decorate[debugOutput("Calling")]
 func foo() {
     doSomething()
+}
+
+meta withId(info: MetaInfo) -> MetaInfo {
+    return info.addProperty("id", metainfo(int))
+}
+
+decorate[withId]
+struct Quest {
+    title: string
 }
 ```
 
@@ -980,3 +975,30 @@ func placeRow() -> void {
 
 同样地，它优先解析成语句。
 宏参数捕获按函数表达式的规则来就行，扩展占位符语法可以有限支持，但不能写变量路径。
+
+### 反射
+
+语言计划提供 `metainfo` 和 `runtimeinfo` 关键字分别获取静态反射和动态反射的信息，其中静态反射信息还可以通过 `from(...)` 语法转换回语言元素：
+
+```vanillang
+const metaInfo = metainfo(int)
+static assert(metaInfo.isPrimitiveType()) # true
+static assert(from(metaInfo) is int) # true
+
+metadata[runtimeinfo]
+class RuntimeClass {
+    runtimeMember: int = 0
+}
+
+func runReflect() -> void {
+    let runtimeObj = RuntimeClass()
+    let runtimeInfo = runtimeinfo(runtimeObj)
+    if (runtimeInfo.hasInstanceProperty("runtimeMember")) {
+        world.print("Yes")
+    }
+}
+```
+
+其中，动态反射需要显式使用元数据 `runtimeinfo` 标注，否则编译器不会为它生成反射信息，基类标注后子类无需再标注。
+`yield from` 按生成器语法解析，后面的括号是表达式的一部分。
+`from` 可以写在成员访问处。
