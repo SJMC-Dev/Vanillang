@@ -198,6 +198,33 @@ func save(data: serializable) {
 
 类型或泛型类别处的具名简单约束计入函数签名，可用于重载决议。
 
+约束还可以放在允许自动类型推断的上下文中，比如函数返回值类型、默认值参数、泛型默认值参数或变量的类型注解，约束不参与反向类型推导：
+
+```vanillang
+let x: numeric = 1
+let data: serializable = PlayerData()
+const resource: resourceId = `minecraft:stone`
+
+func add(a: numeric, b: numeric) -> numeric {
+    return a + b
+}
+
+func loadData(path: string) -> serializable {
+    return PlayerData.load(path)
+}
+
+func makeAdder(offset: numeric) -> callable {
+    return func(x) {
+        return x + offset
+    }
+}
+
+# 推断失败
+# let x: numeric = none
+# let x: numeric = data["value"]
+# typeof(data) is dict
+```
+
 开放值泛型参数后，泛型实参最外层不解析位移运算及更低优先级的运算符，需要时加括号，此时完整的解析规则是：
 
 - 先尝试解析泛型参数列表，其中 `>>` 和 `>>>` 可以拆分为多个 `>`，解析失败则回退
