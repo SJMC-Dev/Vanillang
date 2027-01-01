@@ -147,6 +147,46 @@ namespace vnlc {
             TokenKind::EXCLAMATION,  TokenKind::SELECTOR_PREFIX,
         };
 
+        constexpr std::array identifierFollowers = {
+            TokenKind::DOT,
+            TokenKind::QUESTION_DOT,
+            TokenKind::LEFT_PARENTHESIS,
+            TokenKind::LEFT_BRACKET,
+            TokenKind::DOUBLE_ASTERISK,
+            TokenKind::ASTERISK,
+            TokenKind::SLASH,
+            TokenKind::DOUBLE_SLASH,
+            TokenKind::PERCENT,
+            TokenKind::PLUS,
+            TokenKind::MINUS,
+            TokenKind::DOUBLE_LEFT_ANGLE,
+            TokenKind::DOUBLE_RIGHT_ANGLE,
+            TokenKind::TRIPLE_RIGHT_ANGLE,
+            TokenKind::DOUBLE_DOT,
+            TokenKind::LEFT_ANGLE,
+            TokenKind::LEFT_ANGLE_EQUAL,
+            TokenKind::RIGHT_ANGLE,
+            TokenKind::RIGHT_ANGLE_EQUAL,
+            TokenKind::LEFT_ANGLE_EQUAL_RIGHT_ANGLE,
+            TokenKind::INSTANCEOF,
+            TokenKind::DOUBLE_EQUAL,
+            TokenKind::TRIPLE_EQUAL,
+            TokenKind::EXCLAMATION_EQUAL,
+            TokenKind::EXCLAMATION_DOUBLE_EQUAL,
+            TokenKind::AMPERSAND,
+            TokenKind::CARET,
+            TokenKind::PIPE,
+            TokenKind::DOUBLE_AMPERSAND,
+            TokenKind::DOUBLE_PIPE,
+            TokenKind::DOUBLE_QUESTION,
+            TokenKind::QUESTION,
+            TokenKind::COLON,
+            TokenKind::COMMA,
+            TokenKind::RIGHT_PARENTHESIS,
+            TokenKind::RIGHT_BRACKET,
+            TokenKind::RIGHT_BRACE,
+        };
+
         constexpr std::array shiftOperators = {
             TokenKind::DOUBLE_LEFT_ANGLE,
             TokenKind::DOUBLE_RIGHT_ANGLE,
@@ -534,7 +574,7 @@ namespace vnlc {
             types.emplace_back(std::move(result.type));
         } while (match(TokenKind::COMMA));
 
-        return { .types = std::move(types) };
+        return { .commaSeparated = types.size() > 1, .types = std::move(types) };
     }
 
     TypeParsingResult ModuleParser::parseType() {
@@ -1562,7 +1602,7 @@ namespace vnlc {
         type = std::move(typeResult.type);
 
         if (consumeEqual()) {
-            auto result = parseExpression();
+            auto result = parseExpression({ .allowCommaAsSeparator = true });
             initializer = std::move(result.expression);
         }
 
@@ -2924,16 +2964,16 @@ namespace vnlc {
         return { .declaration = std::move(node) };
     }
 
-    ExpressionParsingResult ModuleParser::parseExpression() {
-        auto result = parseConditionalExpression();
+    ExpressionParsingResult ModuleParser::parseExpression(ExpressionParsingContext context) {
+        auto result = parseConditionalExpression(context);
 
         return { .expression = std::move(result.expression) };
     }
 
-    ConditionalExpressionParsingResult ModuleParser::parseConditionalExpression() {
+    ConditionalExpressionParsingResult ModuleParser::parseConditionalExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseNullishCoalescingExpression();
+        auto leftResult = parseNullishCoalescingExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         if (match(TokenKind::QUESTION)) {
@@ -2944,7 +2984,7 @@ namespace vnlc {
                 throw SyntaxError("Expected ':'", locate());
             }
 
-            auto rightResult = parseExpression();
+            auto rightResult = parseExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -2957,14 +2997,14 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    NullishCoalescingExpressionParsingResult ModuleParser::parseNullishCoalescingExpression() {
+    NullishCoalescingExpressionParsingResult ModuleParser::parseNullishCoalescingExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseLogicalOrExpression();
+        auto leftResult = parseLogicalOrExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         if (match(TokenKind::DOUBLE_QUESTION)) {
-            auto rightResult = parseNullishCoalescingExpression();
+            auto rightResult = parseNullishCoalescingExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -2977,14 +3017,14 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    LogicalOrExpressionParsingResult ModuleParser::parseLogicalOrExpression() {
+    LogicalOrExpressionParsingResult ModuleParser::parseLogicalOrExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseLogicalAndExpression();
+        auto leftResult = parseLogicalAndExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::DOUBLE_PIPE)) {
-            auto rightResult = parseLogicalAndExpression();
+            auto rightResult = parseLogicalAndExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -2995,14 +3035,14 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    LogicalAndExpressionParsingResult ModuleParser::parseLogicalAndExpression() {
+    LogicalAndExpressionParsingResult ModuleParser::parseLogicalAndExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseBitwiseOrExpression();
+        auto leftResult = parseBitwiseOrExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::DOUBLE_AMPERSAND)) {
-            auto rightResult = parseBitwiseOrExpression();
+            auto rightResult = parseBitwiseOrExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3013,14 +3053,14 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    BitwiseOrExpressionParsingResult ModuleParser::parseBitwiseOrExpression() {
+    BitwiseOrExpressionParsingResult ModuleParser::parseBitwiseOrExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseBitwiseXorExpression();
+        auto leftResult = parseBitwiseXorExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::PIPE)) {
-            auto rightResult = parseBitwiseXorExpression();
+            auto rightResult = parseBitwiseXorExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3031,14 +3071,14 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    BitwiseXorExpressionParsingResult ModuleParser::parseBitwiseXorExpression() {
+    BitwiseXorExpressionParsingResult ModuleParser::parseBitwiseXorExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseBitwiseAndExpression();
+        auto leftResult = parseBitwiseAndExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::CARET)) {
-            auto rightResult = parseBitwiseAndExpression();
+            auto rightResult = parseBitwiseAndExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3049,14 +3089,14 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    BitwiseAndExpressionParsingResult ModuleParser::parseBitwiseAndExpression() {
+    BitwiseAndExpressionParsingResult ModuleParser::parseBitwiseAndExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseEqualityExpression();
+        auto leftResult = parseEqualityExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         while (match(TokenKind::AMPERSAND)) {
-            auto rightResult = parseEqualityExpression();
+            auto rightResult = parseEqualityExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3067,16 +3107,16 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    EqualityExpressionParsingResult ModuleParser::parseEqualityExpression() {
+    EqualityExpressionParsingResult ModuleParser::parseEqualityExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseInstanceofExpression();
+        auto leftResult = parseInstanceofExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         if (checkAny(equalityOperators)) {
             BinaryExpressionKind operatorKind = std::ranges::find(equalityExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
-            auto rightResult = parseInstanceofExpression();
+            auto rightResult = parseInstanceofExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3089,10 +3129,10 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    InstanceofExpressionParsingResult ModuleParser::parseInstanceofExpression() {
+    InstanceofExpressionParsingResult ModuleParser::parseInstanceofExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto operandResult = parseRelationalExpression();
+        auto operandResult = parseRelationalExpression(context);
         auto operand = std::move(operandResult.expression);
 
         if (match(TokenKind::INSTANCEOF)) {
@@ -3109,16 +3149,16 @@ namespace vnlc {
         return { .expression = std::move(operand) };
     }
 
-    RelationalExpressionParsingResult ModuleParser::parseRelationalExpression() {
+    RelationalExpressionParsingResult ModuleParser::parseRelationalExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseRangeExpression();
+        auto leftResult = parseRangeExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         if (checkAny(relationalOperators)) {
             BinaryExpressionKind operatorKind = std::ranges::find(relationalExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
-            auto rightResult = parseRangeExpression();
+            auto rightResult = parseRangeExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3131,11 +3171,11 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    RangeExpressionParsingResult ModuleParser::parseRangeExpression() {
+    RangeExpressionParsingResult ModuleParser::parseRangeExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
         if (match(TokenKind::DOUBLE_DOT)) {
-            auto endResult = parseShiftExpression();
+            auto endResult = parseShiftExpression(context);
             auto endExpr = std::move(endResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3145,12 +3185,12 @@ namespace vnlc {
             return { .expression = std::move(node) };
         }
 
-        auto startResult = parseShiftExpression();
+        auto startResult = parseShiftExpression(context);
         auto startExpr = std::move(startResult.expression);
 
         if (match(TokenKind::DOUBLE_DOT)) {
             if (!endsWithNewlineOrEof() && checkAny(expressionStarters)) {
-                auto endResult = parseShiftExpression();
+                auto endResult = parseShiftExpression(context);
                 auto endExpr = std::move(endResult.expression);
 
                 SourceLocation lastLoc = locate();
@@ -3170,16 +3210,16 @@ namespace vnlc {
         return { .expression = std::move(startExpr) };
     }
 
-    ShiftExpressionParsingResult ModuleParser::parseShiftExpression() {
+    ShiftExpressionParsingResult ModuleParser::parseShiftExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseAdditiveExpression();
+        auto leftResult = parseAdditiveExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(shiftOperators)) {
             BinaryExpressionKind operatorKind = std::ranges::find(shiftExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
-            auto rightResult = parseAdditiveExpression();
+            auto rightResult = parseAdditiveExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3190,16 +3230,16 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    AdditiveExpressionParsingResult ModuleParser::parseAdditiveExpression() {
+    AdditiveExpressionParsingResult ModuleParser::parseAdditiveExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseMultiplicativeExpression();
+        auto leftResult = parseMultiplicativeExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(additiveOperators)) {
             BinaryExpressionKind operatorKind = std::ranges::find(additiveExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
-            auto rightResult = parseMultiplicativeExpression();
+            auto rightResult = parseMultiplicativeExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3210,16 +3250,16 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    MultiplicativeExpressionParsingResult ModuleParser::parseMultiplicativeExpression() {
+    MultiplicativeExpressionParsingResult ModuleParser::parseMultiplicativeExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parseUnaryExpression();
+        auto leftResult = parseUnaryExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         while (checkAny(multiplicativeOperators)) {
             BinaryExpressionKind operatorKind = std::ranges::find(multiplicativeExpressionKinds, peek().getKind(), &std::pair<TokenKind, BinaryExpressionKind>::first)->second;
             advance();
-            auto rightResult = parseUnaryExpression();
+            auto rightResult = parseUnaryExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3230,13 +3270,13 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    UnaryExpressionParsingResult ModuleParser::parseUnaryExpression() {
+    UnaryExpressionParsingResult ModuleParser::parseUnaryExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
         if (checkAny(unaryOperators)) {
             UnaryExpressionKind operatorKind = std::ranges::find(unaryExpressionKinds, peek().getKind(), &std::pair<TokenKind, UnaryExpressionKind>::first)->second;
             advance();
-            auto operandResult = parseExponentialExpression();
+            auto operandResult = parseExponentialExpression(context);
             auto operand = std::move(operandResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3246,20 +3286,20 @@ namespace vnlc {
             return { .expression = std::move(node) };
         }
 
-        auto result = parseExponentialExpression();
+        auto result = parseExponentialExpression(context);
         auto expr = std::move(result.expression);
 
         return { .expression = std::move(expr) };
     }
 
-    ExponentialExpressionParsingResult ModuleParser::parseExponentialExpression() {
+    ExponentialExpressionParsingResult ModuleParser::parseExponentialExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto leftResult = parsePostfixExpression();
+        auto leftResult = parsePostfixExpression(context);
         auto leftExpr = std::move(leftResult.expression);
 
         if (match(TokenKind::DOUBLE_ASTERISK)) {
-            auto rightResult = parseUnaryExpression();
+            auto rightResult = parseUnaryExpression(context);
             auto rightExpr = std::move(rightResult.expression);
 
             SourceLocation lastLoc = locate();
@@ -3272,21 +3312,21 @@ namespace vnlc {
         return { .expression = std::move(leftExpr) };
     }
 
-    PostfixExpressionParsingResult ModuleParser::parsePostfixExpression() {
+    PostfixExpressionParsingResult ModuleParser::parsePostfixExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
-        auto firstResult = parsePrimaryExpression();
+        auto firstResult = parsePrimaryExpression(context);
         auto firstExpr = std::move(firstResult.expression);
 
         while (checkAny(postfixOperators)) {
             if (check(TokenKind::DOT)) {
-                auto followResult = parseMemberAccessPostfix();
+                auto followResult = parseMemberAccessPostfix(context);
                 auto followExpr = std::move(followResult.expression);
 
                 SourceLocation lastLoc = locate();
                 firstExpr = std::make_unique<MemberAccessExpressionNode>(MemberAccessKind::MEMBER_ACCESS, std::move(firstExpr), std::move(followExpr), firstLoc, lastLoc);
             } else if (check(TokenKind::QUESTION_DOT)) {
-                auto followResult = parseOptionalChainPostfix();
+                auto followResult = parseOptionalChainPostfix(context);
                 auto followExpr = std::move(followResult.expression);
 
                 SourceLocation lastLoc = locate();
@@ -3311,7 +3351,7 @@ namespace vnlc {
         return { .expression = std::move(firstExpr) };
     }
 
-    PrimaryExpressionParsingResult ModuleParser::parsePrimaryExpression() {
+    PrimaryExpressionParsingResult ModuleParser::parsePrimaryExpression(ExpressionParsingContext context) {
         SourceLocation firstLoc = locate();
 
         if (match(TokenKind::LEFT_PARENTHESIS)) {
@@ -3354,13 +3394,14 @@ namespace vnlc {
             return { .expression = std::move(node) };
         }
 
-        auto result = parseGenericExpression();
+        auto result = parseGenericExpression(context);
 
         return { .expression = std::move(result.expression) };
     }
 
-    GenericExpressionParsingResult ModuleParser::parseGenericExpression() {
+    GenericExpressionParsingResult ModuleParser::parseGenericExpression(ExpressionParsingContext context) {
         std::vector<std::unique_ptr<TypeAnnotationNode>> genericArguments;
+        bool commaSeparated = false;
         SourceLocation firstLoc = locate();
 
         auto result = parseIdentifierExpression();
@@ -3372,6 +3413,7 @@ namespace vnlc {
 
         try {
             auto result = parseTypeList();
+            commaSeparated = result.commaSeparated;
             genericArguments = std::move(result.types);
 
             if (!consumeRightAngle()) {
@@ -3387,7 +3429,10 @@ namespace vnlc {
             return { .expression = std::move(result.expression) };
         }
 
-        if (endsWithNewlineOrEof() || check(TokenKind::LEFT_PARENTHESIS) || check(TokenKind::LEFT_BRACKET) || check(TokenKind::LEFT_BRACE) || !checkAny(expressionStarters)) {
+        bool crossesLine = endsWithNewlineOrEof() && (check(TokenKind::LEFT_PARENTHESIS) || check(TokenKind::LEFT_BRACKET));
+        bool canFollowIdentifier = checkAny(identifierFollowers) && !crossesLine;
+
+        if (!commaSeparated || !context.allowCommaAsSeparator || canFollowIdentifier || !checkAny(expressionStarters)) {
             SourceLocation lastLoc = locate();
 
             auto node = std::make_unique<GenericExpressionNode>(std::move(result.expression), std::move(genericArguments), firstLoc, lastLoc);
@@ -3412,21 +3457,21 @@ namespace vnlc {
         return { .expression = std::move(node) };
     }
 
-    MemberAccessPostfixParsingResult ModuleParser::parseMemberAccessPostfix() {
+    MemberAccessPostfixParsingResult ModuleParser::parseMemberAccessPostfix(ExpressionParsingContext context) {
         if (!match(TokenKind::DOT)) {
             throw SyntaxError("Expected '.'", locate());
         }
 
-        auto result = parseGenericExpression();
+        auto result = parseGenericExpression(context);
         return { .expression = std::move(result.expression) };
     }
 
-    OptionalChainPostfixParsingResult ModuleParser::parseOptionalChainPostfix() {
+    OptionalChainPostfixParsingResult ModuleParser::parseOptionalChainPostfix(ExpressionParsingContext context) {
         if (!match(TokenKind::QUESTION_DOT)) {
             throw SyntaxError("Expected '?.'", locate());
         }
 
-        auto result = parseGenericExpression();
+        auto result = parseGenericExpression(context);
         return { .expression = std::move(result.expression) };
     }
 
@@ -3467,7 +3512,7 @@ namespace vnlc {
         std::vector<std::unique_ptr<ExpressionNode>> args;
 
         do {
-            auto result = parseExpression();
+            auto result = parseExpression({ .allowCommaAsSeparator = true });
             args.emplace_back(std::move(result.expression));
         } while (match(TokenKind::COMMA));
 
@@ -3557,7 +3602,7 @@ namespace vnlc {
 
         if (!check(TokenKind::RIGHT_BRACKET)) {
             do {
-                auto result = parseExpression();
+                auto result = parseExpression({ .allowCommaAsSeparator = true });
                 elements.emplace_back(std::move(result.expression));
             } while (match(TokenKind::COMMA));
         }
@@ -3651,7 +3696,7 @@ namespace vnlc {
             throw SyntaxError("Expected ':'", locate());
         }
 
-        auto valueResult = parseExpression();
+        auto valueResult = parseExpression({ .allowCommaAsSeparator = true });
 
         return { .key = std::move(key), .value = std::move(valueResult.expression) };
     }
@@ -3685,7 +3730,7 @@ namespace vnlc {
             negated = true;
         }
 
-        auto result = parseExpression();
+        auto result = parseExpression({ .allowCommaAsSeparator = true });
 
         SelectorArgumentItem item{ .key = std::move(key), .value = std::move(result.expression), .negated = negated };
         return { .argument = std::move(item) };

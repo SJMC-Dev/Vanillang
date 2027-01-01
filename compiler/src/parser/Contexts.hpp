@@ -113,4 +113,8 @@ namespace vnlc {
     struct WhileStatementParsingContext {
         std::unique_ptr<IdentifierNode> label; // nullptr if no label
     };
+
+    struct ExpressionParsingContext {
+        bool allowCommaAsSeparator = false;
+    };
 } // namespace vnlc

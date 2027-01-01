@@ -477,6 +477,7 @@ namespace vnlc {
     };
 
     struct TypeListParsingResult {
+        bool commaSeparated;
         std::vector<std::unique_ptr<TypeAnnotationNode>> types;
     };
 
