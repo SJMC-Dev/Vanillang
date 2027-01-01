@@ -29,8 +29,8 @@ namespace vnlc {
     };
 
     struct Config {
-        std::string vanillangVersion;
         std::string minecraftVersion;
+        std::string currentNamespace;
         RunningMode mode;
         std::filesystem::path outputDirectory; // empty if not specified
     };
