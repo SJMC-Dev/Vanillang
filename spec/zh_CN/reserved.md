@@ -159,6 +159,12 @@ const myConcept<T: type>: Concept = call(arg) {
 
 约束与特化子句的最外层不解析尾随函数表达式，防止歧义。
 
+对于只有单个表达式的简单合法性检查，可以使用 `requires(expr)` 简写：
+
+```vanillang
+const defaultConstructable<T> = requires(T())
+```
+
 对于带有大括号体的声明，泛型约束和特化子句始终在大括号开始之前最后解析；对于带有等号的声明，泛型约束和特化子句始终在整个声明的最后解析。
 
 当 `requires` 表达式合法时，可以使用 `enhance` 关键字增强它的值为真的条件，该关键字仅在 `requires` 表达式中解析。`enhance` 表达式会求值：
@@ -171,6 +177,12 @@ const sameCloneableReferenceType<T, U> = requires(x: T, y: U) {
     y.clone()
     enhance T is U
 }
+```
+
+`enhance` 也可以写在简写 `requires` 内部的表达式之前：
+
+```vanillang
+const sameType<T, U> = requires(enhance T is U)
 ```
 
 泛型实参确定后首先检查约束。约束不满足，或函数体以外的待决部分替换失败时，泛型函数不参与重载决议，而不是报硬错误，但返回类型推断失败时仍然是硬错误。约束与特化子句中，待决的部分只能出现在 `requires` 表达式内。
