@@ -240,6 +240,32 @@ switch (let gamemode = player.getGamemode().valueOr(Gamemode.Survival)) {
 }
 ```
 
+## unless 语句
+
+unless 语句判断给定的条件表达式是否为假，或给定的变量声明是否为空值，如果是则执行分支中的语句。分支必须离开 unless 语句所在的作用域（例如使用 `return`、`break` 或 `continue`），不能执行到作用域内的后续代码。
+
+基本语法：
+
+```text
+unless (表达式或变量声明) 语句
+```
+
+与 if-let 不同的是，unless-let 的变量声明属于 unless 语句自身所在的作用域，而不是为假的分支所在的作用域。
+
+示例：
+
+```vanillang
+unless(value >= 0) {
+    return
+}
+
+unless(let player = Player.fromSelector(@p[name = "Steve"])) {
+    return
+}
+
+let playerData = player.getData()
+```
+
 ## while 语句
 
 while 语句有两种写法：普通 while 语句和 while-let 语句。
@@ -391,11 +417,12 @@ ConstantDeclarationStatement ::= ConstantDeclaration;
 
 BlockStatement ::= [Metadata] '{' Statement* '}';
 
-ControlFlowStatement ::= IfStatement | SwitchStatement | [ 'label' Identifier ] WhileStatement | [ 'label' Identifier ] ForStatement | ReturnStatement | BreakStatement | ContinueStatement | ReloadStatement;
+ControlFlowStatement ::= IfStatement | UnlessStatement | SwitchStatement | [ 'label' Identifier ] WhileStatement | [ 'label' Identifier ] ForStatement | ReturnStatement | BreakStatement | ContinueStatement | ReloadStatement;
 
 CommandStatement ::= 'command' '{' Command* '}';
 
 IfStatement ::= 'if' '(' (Expression | VariableDeclaration) ')' Statement [ 'else' Statement ];
+UnlessStatement ::= 'unless' '(' (Expression | VariableDeclaration) ')' Statement;
 
 SwitchStatement ::= 'switch' (ExpressionMatch | TypeMatch);
 ExpressionMatch ::= '(' Expression ')' '{' ExpressionCase+ [DefaultCase] '}';

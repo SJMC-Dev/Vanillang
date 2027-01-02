@@ -826,7 +826,7 @@ opaque Golem extends Entity {
 
 ### 常量解包与常量匹配
 
-计划加入 `if-const` 解包和 `switch-const` 匹配，在泛型代码中，实例化时不满足的分支会被直接丢弃，不会报错：
+计划加入 `if-const`、`unless-const` 解包和 `switch-const` 匹配，在泛型代码中，实例化时不满足的分支会被直接丢弃，不会报错：
 
 ```vanillang
 func parseColor<S: string>() -> int {
@@ -848,6 +848,22 @@ func showHud() {
 }
 ```
 
+对于 `unless-const`，泛型实例化过程中如果解包常量为空值则丢弃 unless 语句所在作用域中的后续语句，否则丢弃自身的分支：
+
+```vanillang
+meta makeValue<T>() -> T? {
+    return someMetaFunction<T>()
+}
+
+func testValue<T>() -> bool {
+    unless (const value = makeValue<T>()) {
+        return false
+    }
+
+    return true
+}
+```
+
 `switch-let` 中实例化后不可能匹配到的分支也是如此：
 
 ```vanillang
@@ -860,6 +876,7 @@ func printArgument(value: stringable) {
 ```
 
 `if` 语句和表达式也类似，条件表达式是编译期常量时，泛型实例化过程中不满足的分支会被直接丢弃。
+`unless` 语句的条件表达式是编译期常量时，泛型实例化过程中同样会丢弃自身的分支或所在作用域中的后续语句。
 
 ### 泛型泛型参数
 
