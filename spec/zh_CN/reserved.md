@@ -752,6 +752,13 @@ struct Quest {
 
 - 命名空间写 `namespace` 时，表示当前构建的命名空间名，不是 'namespace' 这个字面名字
 
+反引号字面量也可以是格式化的：
+
+```vanillang
+let blockName = "stone"
+let namespaceId = f`minecraft:$(blockName)`
+```
+
 ### 控制流表达式
 
 在表达式上下文中使用 `if`、`switch`、`while` 和 `for`，返回特定的值，具体参考下表：
