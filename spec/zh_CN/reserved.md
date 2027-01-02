@@ -848,6 +848,17 @@ func showHud() {
 }
 ```
 
+`switch-let` 中实例化后不可能匹配到的分支也是如此：
+
+```vanillang
+func printArgument(value: stringable) {
+    switch (let v = value) {
+        case string -> world.print(v)
+        default -> world.print(f"$(v)")
+    }
+}
+```
+
 `if` 语句和表达式也类似，条件表达式是编译期常量时，泛型实例化过程中不满足的分支会被直接丢弃。
 
 ### 泛型泛型参数
