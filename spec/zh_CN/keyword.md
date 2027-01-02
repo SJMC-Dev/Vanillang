@@ -13,6 +13,7 @@ Vanillang 关键字具有特殊用途，不可用作标识符，下面的表格�
 | `else`       | 表示上一条件不满足                                         | `else return 0`、`else if (world.checkBlockState([-11, 63, 2], "minecraft:grass_block"))`              |
 | `for`        | 变量循环控制                                               | `for (let i in 0..99)`、`for (let player: Player in players)`                                          |
 | `while`      | 条件循环控制                                               | `while (n >= 1)`、`while (let entity = Entity.fromSelector(@n[sort = "random"]))`                      |
+| `do`         | do-while 语句开头                                          | `do count += 1 while (count <= 100)`                                                                   |
 | `label`      | 定义循环控制流的标签                                       | `label outerLoop`、`label innerLoop`                                                                   |
 | `break`      | 跳出当前循环或跳出循环到标签处                             | `break`、`break outerLoop`                                                                             |
 | `continue`   | 跳出本轮循环迭代                                           | `continue`                                                                                             |

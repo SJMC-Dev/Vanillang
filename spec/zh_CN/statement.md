@@ -1,7 +1,7 @@
 # Vanillang 语句
 
 语句是 Vanillang 函数体中的执行单元，Vanillang 支持多种语句。
-语句不以分号结尾，默认采用最长前缀匹配原则，当不能再向前匹配时，期望一个换行符、`}` 或 `else`。
+语句不以分号结尾，默认采用最长前缀匹配原则，当不能再向前匹配时，期望一个换行符、`}`、`else` 或 `while`。
 以下是特殊的完整性规则：
 
 - `break`、`continue` 和 `return` 后面直接跟换行符时视为一条完整的语句
@@ -308,6 +308,25 @@ while (let player = Player.fromSelector(@r)) {
 }
 ```
 
+## do-while 语句
+
+do-while 语句在循环结尾判断条件，基本语法如下：
+
+```text
+[label 标签] do 语句 while (表达式)
+```
+
+do-while 语句可以拥有一个标签，用于指定 `break` 和 `continue` 的跳出点。标签是一种标识符，因此不能和作用域内的其他标识符重名。
+
+示例：
+
+```vanillang
+do {
+    world.print(count, @a)
+    count += 1
+} while (count <= 100)
+```
+
 ## for 语句
 
 for 语句是 while 语句的语法糖，用于循环遍历一个可迭代对象，基本语法如下：
@@ -417,7 +436,7 @@ ConstantDeclarationStatement ::= ConstantDeclaration;
 
 BlockStatement ::= [Metadata] '{' Statement* '}';
 
-ControlFlowStatement ::= IfStatement | UnlessStatement | SwitchStatement | [ 'label' Identifier ] WhileStatement | [ 'label' Identifier ] ForStatement | ReturnStatement | BreakStatement | ContinueStatement | ReloadStatement;
+ControlFlowStatement ::= IfStatement | UnlessStatement | SwitchStatement | [ 'label' Identifier ] WhileStatement | [ 'label' Identifier ] ForStatement | ['label' Identifier] DoWhileStatement | ReturnStatement | BreakStatement | ContinueStatement | ReloadStatement;
 
 CommandStatement ::= 'command' '{' Command* '}';
 
@@ -432,6 +451,7 @@ TypeCase ::= 'case' Type ['when' Expression] '->' Statement;
 DefaultCase ::= 'default' '->' Statement;
 
 WhileStatement ::= 'while' '(' (Expression | VariableDeclaration) ')' Statement;
+DoWhileStatement ::= 'do' Statement 'while' '(' Expression ')';
 
 ForStatement ::= 'for' '(' LetPrimary 'in' Expression ')' Statement;
 
