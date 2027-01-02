@@ -245,7 +245,7 @@ final class Box<T: type> {
     value: T
 
     func get() -> T {
-        return T
+        return value
     }
 
     func op(this == other: Box<T>) -> bool {
