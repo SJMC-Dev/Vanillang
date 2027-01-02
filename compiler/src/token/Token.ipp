@@ -14,6 +14,7 @@ namespace vnlc {
         { "func", TokenKind::FUNC },
         { "return", TokenKind::RETURN },
         { "if", TokenKind::IF },
+        { "unless", TokenKind::UNLESS },
         { "else", TokenKind::ELSE },
         { "for", TokenKind::FOR },
         { "while", TokenKind::WHILE },
@@ -106,6 +107,7 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::FUNC);
             VNLC_MATCH_TOKEN_KIND(TokenKind::RETURN);
             VNLC_MATCH_TOKEN_KIND(TokenKind::IF);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::UNLESS);
             VNLC_MATCH_TOKEN_KIND(TokenKind::ELSE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::FOR);
             VNLC_MATCH_TOKEN_KIND(TokenKind::WHILE);

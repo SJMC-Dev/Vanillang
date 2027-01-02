@@ -176,6 +176,7 @@ namespace vnlc {
         [[nodiscard]] ControlFlowStatementParsingResult parseControlFlowStatement();
         [[nodiscard]] CommandStatementParsingResult parseCommandStatement();
         [[nodiscard]] IfStatementParsingResult parseIfStatement();
+        [[nodiscard]] UnlessStatementParsingResult parseUnlessStatement();
         [[nodiscard]] SwitchStatementParsingResult parseSwitchStatement();
         [[nodiscard]] WhileStatementParsingResult parseWhileStatement(WhileStatementParsingContext context);
         [[nodiscard]] ForStatementParsingResult parseForStatement(ForStatementParsingContext context);

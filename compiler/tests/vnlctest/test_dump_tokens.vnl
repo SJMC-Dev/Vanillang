@@ -9,7 +9,7 @@ foo Bar _ _private snake_case camelCase PascalCase x1 f r F R fString rawValue e
 
 # keywords
 let const
-func return if else for while label break continue switch case default when try callee in reload init command
+func return if unless else for while label break continue switch case default when try callee in reload init command
 int long float double bool string list dict void
 class struct interface type enum opaque extends implements this super private protected public static instanceof final override none op weak
 true false

@@ -517,6 +517,10 @@ namespace vnlc {
         std::unique_ptr<ValueDeclarationStatementNode> statement;
     };
 
+    struct UnlessStatementParsingResult {
+        std::unique_ptr<UnlessStatementNode> statement;
+    };
+
     struct WhileStatementParsingResult {
         std::unique_ptr<WhileStatementNode> statement;
     };

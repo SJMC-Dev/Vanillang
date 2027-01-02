@@ -130,6 +130,34 @@ namespace vnlc {
         return elseBranch.get();
     }
 
+    UnlessStatementNode::UnlessStatementNode(
+        std::unique_ptr<ExpressionNode>&& conditionExpression,
+        std::unique_ptr<StatementNode>&& branch,
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
+    ) noexcept
+        : ControlFlowStatementNode(Tag::UNLESS_STATEMENT, firstTokenLoc, lastTokenLoc),
+          condition(std::move(conditionExpression)),
+          branch(std::move(branch)) {}
+
+    UnlessStatementNode::UnlessStatementNode(
+        std::unique_ptr<ValueDeclarationNode>&& conditionDeclaration,
+        std::unique_ptr<StatementNode>&& branch,
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
+    ) noexcept
+        : ControlFlowStatementNode(Tag::UNLESS_STATEMENT, firstTokenLoc, lastTokenLoc),
+          condition(std::move(conditionDeclaration)),
+          branch(std::move(branch)) {}
+
+    const UnlessStatementNode::Condition& UnlessStatementNode::getCondition() const noexcept {
+        return condition;
+    }
+
+    const StatementNode& UnlessStatementNode::getBranch() const noexcept {
+        return *branch;
+    }
+
     LoopStatementNode::LoopStatementNode(Tag tag, std::unique_ptr<IdentifierNode>&& label, const SourceLocation& firstTokenLoc, const SourceLocation& lastTokenLoc) noexcept
         : ControlFlowStatementNode(tag, firstTokenLoc, lastTokenLoc),
           label(std::move(label)) {}

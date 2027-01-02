@@ -55,6 +55,7 @@ namespace vnlc {
             COMMAND_STATEMENT,
             CONTROL_FLOW_STATEMENT,
             IF_STATEMENT,
+            UNLESS_STATEMENT,
             LOOP_STATEMENT,
             FOR_STATEMENT,
             WHILE_STATEMENT,

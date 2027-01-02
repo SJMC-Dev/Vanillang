@@ -172,6 +172,37 @@ namespace vnlc {
         [[nodiscard]] const StatementNode* getElseBranch() const noexcept;
     };
 
+    class UnlessStatementNode : public ControlFlowStatementNode {
+    private:
+        using Condition = std::variant<std::unique_ptr<ExpressionNode>, std::unique_ptr<ValueDeclarationNode>>;
+
+        Condition condition;
+        std::unique_ptr<StatementNode> branch;
+
+    public:
+        static constexpr Tag minTag = Tag::UNLESS_STATEMENT;
+        static constexpr Tag maxTag = Tag::UNLESS_STATEMENT;
+
+        UnlessStatementNode() = delete;
+
+        UnlessStatementNode(
+            std::unique_ptr<ExpressionNode>&& conditionExpression,
+            std::unique_ptr<StatementNode>&& branch,
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
+        ) noexcept;
+
+        UnlessStatementNode(
+            std::unique_ptr<ValueDeclarationNode>&& conditionDeclaration,
+            std::unique_ptr<StatementNode>&& branch,
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
+        ) noexcept;
+
+        [[nodiscard]] const Condition& getCondition() const noexcept;
+        [[nodiscard]] const StatementNode& getBranch() const noexcept;
+    };
+
     class LoopStatementNode : public ControlFlowStatementNode {
     private:
         std::unique_ptr<IdentifierNode> label; // nullptr if no label

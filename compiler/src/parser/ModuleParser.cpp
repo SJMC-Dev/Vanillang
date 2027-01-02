@@ -316,7 +316,8 @@ namespace vnlc {
         });
 
         constexpr std::array controlFlowStarters = {
-            TokenKind::IF, TokenKind::SWITCH, TokenKind::LABEL, TokenKind::WHILE, TokenKind::FOR, TokenKind::RETURN, TokenKind::BREAK, TokenKind::CONTINUE, TokenKind::RELOAD,
+            TokenKind::IF,  TokenKind::UNLESS, TokenKind::SWITCH, TokenKind::LABEL,    TokenKind::WHILE,
+            TokenKind::FOR, TokenKind::RETURN, TokenKind::BREAK,  TokenKind::CONTINUE, TokenKind::RELOAD,
         };
 
         constexpr auto commandPartKindMap = std::to_array<std::pair<TokenKind, CommandPartKind>>({
@@ -3872,6 +3873,11 @@ namespace vnlc {
             return { .statement = std::move(result.statement) };
         }
 
+        if (check(TokenKind::UNLESS)) {
+            auto result = parseUnlessStatement();
+            return { .statement = std::move(result.statement) };
+        }
+
         if (check(TokenKind::SWITCH)) {
             auto result = parseSwitchStatement();
             return { .statement = std::move(result.statement) };
@@ -4020,6 +4026,51 @@ namespace vnlc {
             node = std::make_unique<IfStatementNode>(std::move(conditionDeclaration), std::move(thenBranch), std::move(elseBranch), firstLoc, lastLoc);
         } else {
             node = std::make_unique<IfStatementNode>(std::move(condition), std::move(thenBranch), std::move(elseBranch), firstLoc, lastLoc);
+        }
+
+        return { .statement = std::move(node) };
+    }
+
+    UnlessStatementParsingResult ModuleParser::parseUnlessStatement() {
+        std::unique_ptr<ExpressionNode> condition;                  // nullptr if the condition is a variable declaration
+        std::unique_ptr<ValueDeclarationNode> conditionDeclaration; // nullptr if the condition is an expression
+
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::UNLESS)) {
+            throw SyntaxError("Expected 'unless' keyword", locate());
+        }
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        if (check(TokenKind::LET)) {
+            VariableDeclarationParsingContext context{
+                .context = Context::UNLESS_STMT,
+                .accessModifier = AccessModifier::PRIVATE,
+                .metadataItems = std::vector<MetadataItem>{},
+            };
+            auto result = parseVariableDeclaration(std::move(context));
+            conditionDeclaration = std::move(result.declaration);
+        } else {
+            auto result = parseExpression();
+            condition = std::move(result.expression);
+        }
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')'", locate());
+        }
+
+        auto branchResult = parseStatement();
+
+        SourceLocation lastLoc = locate();
+
+        std::unique_ptr<UnlessStatementNode> node;
+        if (conditionDeclaration) {
+            node = std::make_unique<UnlessStatementNode>(std::move(conditionDeclaration), std::move(branchResult.statement), firstLoc, lastLoc);
+        } else {
+            node = std::make_unique<UnlessStatementNode>(std::move(condition), std::move(branchResult.statement), firstLoc, lastLoc);
         }
 
         return { .statement = std::move(node) };

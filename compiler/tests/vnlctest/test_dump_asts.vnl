@@ -479,6 +479,12 @@ func statements(player: Player, values: list, info: dict) -> int {
 
     if (total == 0) return 0
 
+    unless (total > 0) return 0
+
+    unless (let first = find(values)) {
+        return total
+    }
+
     switch (total) {
         case 1 -> compute(1)
         case -1 -> {

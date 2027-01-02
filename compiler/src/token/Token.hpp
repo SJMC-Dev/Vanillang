@@ -18,6 +18,7 @@ namespace vnlc {
         FUNC,
         RETURN,
         IF,
+        UNLESS,
         ELSE,
         FOR,
         WHILE,
