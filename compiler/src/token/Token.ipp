@@ -18,6 +18,7 @@ namespace vnlc {
         { "else", TokenKind::ELSE },
         { "for", TokenKind::FOR },
         { "while", TokenKind::WHILE },
+        { "do", TokenKind::DO },
         { "label", TokenKind::LABEL },
         { "break", TokenKind::BREAK },
         { "continue", TokenKind::CONTINUE },
@@ -111,6 +112,7 @@ namespace vnlc {
             VNLC_MATCH_TOKEN_KIND(TokenKind::ELSE);
             VNLC_MATCH_TOKEN_KIND(TokenKind::FOR);
             VNLC_MATCH_TOKEN_KIND(TokenKind::WHILE);
+            VNLC_MATCH_TOKEN_KIND(TokenKind::DO);
             VNLC_MATCH_TOKEN_KIND(TokenKind::LABEL);
             VNLC_MATCH_TOKEN_KIND(TokenKind::BREAK);
             VNLC_MATCH_TOKEN_KIND(TokenKind::CONTINUE);

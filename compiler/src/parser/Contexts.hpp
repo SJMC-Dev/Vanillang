@@ -73,6 +73,7 @@ namespace vnlc {
 
     struct ForStatementParsingContext {
         std::unique_ptr<IdentifierNode> label; // nullptr if no label
+        bool allowWhileAsTerminator;
     };
 
     struct OperatorParsingContext {
@@ -112,6 +113,15 @@ namespace vnlc {
 
     struct WhileStatementParsingContext {
         std::unique_ptr<IdentifierNode> label; // nullptr if no label
+        bool allowWhileAsTerminator;
+    };
+
+    struct DoWhileStatementParsingContext {
+        std::unique_ptr<IdentifierNode> label; // nullptr if no label
+    };
+
+    struct StatementParsingContext {
+        bool allowWhileAsTerminator = false;
     };
 
     struct ExpressionParsingContext {

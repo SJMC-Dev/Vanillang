@@ -212,7 +212,7 @@ namespace vnlc {
 
     public:
         static constexpr Tag minTag = Tag::LOOP_STATEMENT;
-        static constexpr Tag maxTag = Tag::WHILE_STATEMENT;
+        static constexpr Tag maxTag = Tag::DO_WHILE_STATEMENT;
 
         LoopStatementNode() = delete;
 
@@ -276,6 +276,29 @@ namespace vnlc {
 
         [[nodiscard]] const Condition& getCondition() const noexcept;
         [[nodiscard]] const StatementNode& getBody() const noexcept;
+    };
+
+    class DoWhileStatementNode : public LoopStatementNode {
+    private:
+        std::unique_ptr<StatementNode> body;
+        std::unique_ptr<ExpressionNode> condition;
+
+    public:
+        static constexpr Tag minTag = Tag::DO_WHILE_STATEMENT;
+        static constexpr Tag maxTag = Tag::DO_WHILE_STATEMENT;
+
+        DoWhileStatementNode() = delete;
+
+        DoWhileStatementNode(
+            std::unique_ptr<IdentifierNode>&& label,
+            std::unique_ptr<StatementNode>&& body,
+            std::unique_ptr<ExpressionNode>&& condition,
+            const SourceLocation& firstTokenLoc,
+            const SourceLocation& lastTokenLoc
+        ) noexcept;
+
+        [[nodiscard]] const StatementNode& getBody() const noexcept;
+        [[nodiscard]] const ExpressionNode& getCondition() const noexcept;
     };
 
     class SwitchStatementNode : public ControlFlowStatementNode {

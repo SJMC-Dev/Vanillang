@@ -59,6 +59,7 @@ namespace vnlc {
             LOOP_STATEMENT,
             FOR_STATEMENT,
             WHILE_STATEMENT,
+            DO_WHILE_STATEMENT,
             SWITCH_STATEMENT,
             RETURN_STATEMENT,
             BREAK_STATEMENT,

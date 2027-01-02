@@ -22,6 +22,7 @@ namespace vnlc {
         ELSE,
         FOR,
         WHILE,
+        DO,
         LABEL,
         BREAK,
         CONTINUE,

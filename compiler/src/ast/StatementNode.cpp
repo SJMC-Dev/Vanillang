@@ -221,6 +221,25 @@ namespace vnlc {
         return *body;
     }
 
+    DoWhileStatementNode::DoWhileStatementNode(
+        std::unique_ptr<IdentifierNode>&& label,
+        std::unique_ptr<StatementNode>&& body,
+        std::unique_ptr<ExpressionNode>&& condition,
+        const SourceLocation& firstTokenLoc,
+        const SourceLocation& lastTokenLoc
+    ) noexcept
+        : LoopStatementNode(Tag::DO_WHILE_STATEMENT, std::move(label), firstTokenLoc, lastTokenLoc),
+          body(std::move(body)),
+          condition(std::move(condition)) {}
+
+    const StatementNode& DoWhileStatementNode::getBody() const noexcept {
+        return *body;
+    }
+
+    const ExpressionNode& DoWhileStatementNode::getCondition() const noexcept {
+        return *condition;
+    }
+
     SwitchStatementNode::SwitchStatementNode(
         std::unique_ptr<ExpressionNode>&& conditionExpression,
         std::vector<ExpressionMatchItem>&& expressionMatchItems,

@@ -47,7 +47,7 @@ namespace vnlc {
         [[nodiscard]] bool checkGeneralizedIdentifier() const noexcept;
         [[nodiscard]] bool checkAny(std::span<const TokenKind> expectedKinds) const noexcept;
         [[nodiscard]] bool endsWithNewlineOrEof() const noexcept;
-        [[nodiscard]] bool stmtEnd() const noexcept;
+        [[nodiscard]] bool stmtEnd(StatementParsingContext context) const noexcept;
 
         bool match(TokenKind expectedKind) noexcept;
         bool matchAny(std::span<const TokenKind> expectedKinds) noexcept;
@@ -169,20 +169,21 @@ namespace vnlc {
         [[nodiscard]] SelectorArgumentParsingResult parseSelectorArgument();
 
         // stmt
-        [[nodiscard]] StatementParsingResult parseStatement();
+        [[nodiscard]] StatementParsingResult parseStatement(StatementParsingContext context = {});
         [[nodiscard]] VariableDeclarationStatementParsingResult parseVariableDeclarationStatement();
         [[nodiscard]] ConstantDeclarationStatementParsingResult parseConstantDeclarationStatement();
         [[nodiscard]] BlockStatementParsingResult parseBlockStatement();
-        [[nodiscard]] ControlFlowStatementParsingResult parseControlFlowStatement();
+        [[nodiscard]] ControlFlowStatementParsingResult parseControlFlowStatement(StatementParsingContext context);
         [[nodiscard]] CommandStatementParsingResult parseCommandStatement();
-        [[nodiscard]] IfStatementParsingResult parseIfStatement();
-        [[nodiscard]] UnlessStatementParsingResult parseUnlessStatement();
+        [[nodiscard]] IfStatementParsingResult parseIfStatement(StatementParsingContext context);
+        [[nodiscard]] UnlessStatementParsingResult parseUnlessStatement(StatementParsingContext context);
         [[nodiscard]] SwitchStatementParsingResult parseSwitchStatement();
         [[nodiscard]] WhileStatementParsingResult parseWhileStatement(WhileStatementParsingContext context);
+        [[nodiscard]] DoWhileStatementParsingResult parseDoWhileStatement(DoWhileStatementParsingContext context);
         [[nodiscard]] ForStatementParsingResult parseForStatement(ForStatementParsingContext context);
-        [[nodiscard]] ReturnStatementParsingResult parseReturnStatement();
-        [[nodiscard]] BreakStatementParsingResult parseBreakStatement();
-        [[nodiscard]] ContinueStatementParsingResult parseContinueStatement();
+        [[nodiscard]] ReturnStatementParsingResult parseReturnStatement(StatementParsingContext context);
+        [[nodiscard]] BreakStatementParsingResult parseBreakStatement(StatementParsingContext context);
+        [[nodiscard]] ContinueStatementParsingResult parseContinueStatement(StatementParsingContext context);
         [[nodiscard]] ReloadStatementParsingResult parseReloadStatement();
         [[nodiscard]] ExpressionMatchParsingResult parseExpressionMatch();
         [[nodiscard]] TypeMatchParsingResult parseTypeMatch();

@@ -316,7 +316,7 @@ namespace vnlc {
         });
 
         constexpr std::array controlFlowStarters = {
-            TokenKind::IF,  TokenKind::UNLESS, TokenKind::SWITCH, TokenKind::LABEL,    TokenKind::WHILE,
+            TokenKind::IF,  TokenKind::UNLESS, TokenKind::SWITCH, TokenKind::LABEL,    TokenKind::WHILE,  TokenKind::DO,
             TokenKind::FOR, TokenKind::RETURN, TokenKind::BREAK,  TokenKind::CONTINUE, TokenKind::RELOAD,
         };
 
@@ -406,8 +406,8 @@ namespace vnlc {
         return hasNextToken() && std::ranges::contains(expectedKinds, peek().getKind());
     }
 
-    bool ModuleParser::stmtEnd() const noexcept {
-        return endsWithNewlineOrEof() || check(TokenKind::RIGHT_BRACE) || check(TokenKind::ELSE);
+    bool ModuleParser::stmtEnd(StatementParsingContext context) const noexcept {
+        return endsWithNewlineOrEof() || check(TokenKind::RIGHT_BRACE) || check(TokenKind::ELSE) || (context.allowWhileAsTerminator && check(TokenKind::WHILE));
     }
 
     bool ModuleParser::match(TokenKind expectedKind) noexcept {
@@ -3737,7 +3737,7 @@ namespace vnlc {
         return { .argument = std::move(item) };
     }
 
-    StatementParsingResult ModuleParser::parseStatement() {
+    StatementParsingResult ModuleParser::parseStatement(StatementParsingContext context) {
         std::unique_ptr<StatementNode> node;
 
         SourceLocation firstLoc = locate();
@@ -3774,7 +3774,7 @@ namespace vnlc {
             auto result = parseConstantDeclarationStatement();
             node = std::move(result.statement);
         } else if (checkAny(controlFlowStarters)) {
-            auto result = parseControlFlowStatement();
+            auto result = parseControlFlowStatement(context);
             node = std::move(result.statement);
         } else if (check(TokenKind::COMMAND)) {
             auto result = parseCommandStatement();
@@ -3783,7 +3783,7 @@ namespace vnlc {
             throw SyntaxError("Expected statement", locate());
         }
 
-        if (!stmtEnd()) {
+        if (!stmtEnd(context)) {
             throw SyntaxError("Expected newline", locate());
         }
 
@@ -3867,14 +3867,14 @@ namespace vnlc {
         return BlockStatementParsingResult{ .statement = std::move(node) };
     }
 
-    ControlFlowStatementParsingResult ModuleParser::parseControlFlowStatement() {
+    ControlFlowStatementParsingResult ModuleParser::parseControlFlowStatement(StatementParsingContext context) {
         if (check(TokenKind::IF)) {
-            auto result = parseIfStatement();
+            auto result = parseIfStatement(context);
             return { .statement = std::move(result.statement) };
         }
 
         if (check(TokenKind::UNLESS)) {
-            auto result = parseUnlessStatement();
+            auto result = parseUnlessStatement(context);
             return { .statement = std::move(result.statement) };
         }
 
@@ -3890,44 +3890,56 @@ namespace vnlc {
             auto label = constructCurrentIdentifierNode();
 
             if (check(TokenKind::WHILE)) {
-                WhileStatementParsingContext context{ .label = std::move(label) };
-                auto result = parseWhileStatement(std::move(context));
+                WhileStatementParsingContext whileContext{ .label = std::move(label), .allowWhileAsTerminator = context.allowWhileAsTerminator };
+                auto result = parseWhileStatement(std::move(whileContext));
+
+                return { .statement = std::move(result.statement) };
+            }
+
+            if (check(TokenKind::DO)) {
+                DoWhileStatementParsingContext doWhileContext{ .label = std::move(label) };
+                auto result = parseDoWhileStatement(std::move(doWhileContext));
 
                 return { .statement = std::move(result.statement) };
             }
 
             if (check(TokenKind::FOR)) {
-                ForStatementParsingContext context{ .label = std::move(label) };
-                auto result = parseForStatement(std::move(context));
+                ForStatementParsingContext forContext{ .label = std::move(label), .allowWhileAsTerminator = context.allowWhileAsTerminator };
+                auto result = parseForStatement(std::move(forContext));
 
                 return { .statement = std::move(result.statement) };
             }
 
-            throw SyntaxError("Expected 'while' or 'for' after label declaration", locate());
+            throw SyntaxError("Expected 'while', 'do' or 'for' after label declaration", locate());
         }
 
         if (check(TokenKind::WHILE)) {
-            auto result = parseWhileStatement({ nullptr });
+            auto result = parseWhileStatement({ .label = nullptr, .allowWhileAsTerminator = context.allowWhileAsTerminator });
+            return { .statement = std::move(result.statement) };
+        }
+
+        if (check(TokenKind::DO)) {
+            auto result = parseDoWhileStatement({ nullptr });
             return { .statement = std::move(result.statement) };
         }
 
         if (check(TokenKind::FOR)) {
-            auto result = parseForStatement({ nullptr });
+            auto result = parseForStatement({ .label = nullptr, .allowWhileAsTerminator = context.allowWhileAsTerminator });
             return { .statement = std::move(result.statement) };
         }
 
         if (check(TokenKind::RETURN)) {
-            auto result = parseReturnStatement();
+            auto result = parseReturnStatement(context);
             return { .statement = std::move(result.statement) };
         }
 
         if (check(TokenKind::BREAK)) {
-            auto result = parseBreakStatement();
+            auto result = parseBreakStatement(context);
             return { .statement = std::move(result.statement) };
         }
 
         if (check(TokenKind::CONTINUE)) {
-            auto result = parseContinueStatement();
+            auto result = parseContinueStatement(context);
             return { .statement = std::move(result.statement) };
         }
 
@@ -3978,7 +3990,7 @@ namespace vnlc {
         return { .statement = std::move(node) };
     }
 
-    IfStatementParsingResult ModuleParser::parseIfStatement() {
+    IfStatementParsingResult ModuleParser::parseIfStatement(StatementParsingContext context) {
         std::unique_ptr<ExpressionNode> condition;                  // nullptr if the condition is a variable declaration
         std::unique_ptr<ValueDeclarationNode> conditionDeclaration; // nullptr if the condition is an expression
         std::unique_ptr<StatementNode> thenBranch;
@@ -3995,12 +4007,12 @@ namespace vnlc {
         }
 
         if (check(TokenKind::LET)) {
-            VariableDeclarationParsingContext context{
+            VariableDeclarationParsingContext declarationContext{
                 .context = Context::IF_STMT,
                 .accessModifier = AccessModifier::PRIVATE,
                 .metadataItems = std::vector<MetadataItem>{},
             };
-            auto result = parseVariableDeclaration(std::move(context));
+            auto result = parseVariableDeclaration(std::move(declarationContext));
             conditionDeclaration = std::move(result.declaration);
         } else {
             auto result = parseExpression();
@@ -4011,11 +4023,11 @@ namespace vnlc {
             throw SyntaxError("Expected ')'", locate());
         }
 
-        auto result = parseStatement();
+        auto result = parseStatement(context);
         thenBranch = std::move(result.statement);
 
         if (match(TokenKind::ELSE)) {
-            auto result = parseStatement();
+            auto result = parseStatement(context);
             elseBranch = std::move(result.statement);
         }
 
@@ -4031,7 +4043,7 @@ namespace vnlc {
         return { .statement = std::move(node) };
     }
 
-    UnlessStatementParsingResult ModuleParser::parseUnlessStatement() {
+    UnlessStatementParsingResult ModuleParser::parseUnlessStatement(StatementParsingContext context) {
         std::unique_ptr<ExpressionNode> condition;                  // nullptr if the condition is a variable declaration
         std::unique_ptr<ValueDeclarationNode> conditionDeclaration; // nullptr if the condition is an expression
 
@@ -4046,12 +4058,12 @@ namespace vnlc {
         }
 
         if (check(TokenKind::LET)) {
-            VariableDeclarationParsingContext context{
+            VariableDeclarationParsingContext declarationContext{
                 .context = Context::UNLESS_STMT,
                 .accessModifier = AccessModifier::PRIVATE,
                 .metadataItems = std::vector<MetadataItem>{},
             };
-            auto result = parseVariableDeclaration(std::move(context));
+            auto result = parseVariableDeclaration(std::move(declarationContext));
             conditionDeclaration = std::move(result.declaration);
         } else {
             auto result = parseExpression();
@@ -4062,7 +4074,7 @@ namespace vnlc {
             throw SyntaxError("Expected ')'", locate());
         }
 
-        auto branchResult = parseStatement();
+        auto branchResult = parseStatement(context);
 
         SourceLocation lastLoc = locate();
 
@@ -4117,12 +4129,12 @@ namespace vnlc {
         }
 
         if (check(TokenKind::LET)) {
-            VariableDeclarationParsingContext context{
+            VariableDeclarationParsingContext declarationContext{
                 .context = Context::WHILE_STMT,
                 .accessModifier = AccessModifier::PRIVATE,
                 .metadataItems = std::vector<MetadataItem>{},
             };
-            auto result = parseVariableDeclaration(std::move(context));
+            auto result = parseVariableDeclaration(std::move(declarationContext));
             conditionDeclaration = std::move(result.declaration);
         } else {
             auto result = parseExpression();
@@ -4133,7 +4145,7 @@ namespace vnlc {
             throw SyntaxError("Expected ')' after while condition", locate());
         }
 
-        auto result = parseStatement();
+        auto result = parseStatement({ .allowWhileAsTerminator = context.allowWhileAsTerminator });
         body = std::move(result.statement);
 
         SourceLocation lastLoc = locate();
@@ -4145,6 +4157,35 @@ namespace vnlc {
             node = std::make_unique<WhileStatementNode>(std::move(label), std::move(condition), std::move(body), firstLoc, lastLoc);
         }
 
+        return { .statement = std::move(node) };
+    }
+
+    DoWhileStatementParsingResult ModuleParser::parseDoWhileStatement(DoWhileStatementParsingContext context) {
+        SourceLocation firstLoc = locate();
+
+        if (!match(TokenKind::DO)) {
+            throw SyntaxError("Expected 'do'", locate());
+        }
+
+        auto bodyResult = parseStatement({ .allowWhileAsTerminator = true });
+
+        if (!match(TokenKind::WHILE)) {
+            throw SyntaxError("Expected 'while'", locate());
+        }
+
+        if (!match(TokenKind::LEFT_PARENTHESIS)) {
+            throw SyntaxError("Expected '('", locate());
+        }
+
+        auto conditionResult = parseExpression();
+
+        if (!match(TokenKind::RIGHT_PARENTHESIS)) {
+            throw SyntaxError("Expected ')'", locate());
+        }
+
+        SourceLocation lastLoc = locate();
+
+        auto node = std::make_unique<DoWhileStatementNode>(std::move(context.label), std::move(bodyResult.statement), std::move(conditionResult.expression), firstLoc, lastLoc);
         return { .statement = std::move(node) };
     }
 
@@ -4191,7 +4232,7 @@ namespace vnlc {
             throw SyntaxError("Expected ')'", locate());
         }
 
-        auto bodyResult = parseStatement();
+        auto bodyResult = parseStatement({ .allowWhileAsTerminator = context.allowWhileAsTerminator });
         body = std::move(bodyResult.statement);
 
         SourceLocation lastLoc = locate();
@@ -4200,14 +4241,14 @@ namespace vnlc {
         return { .statement = std::move(node) };
     }
 
-    ReturnStatementParsingResult ModuleParser::parseReturnStatement() {
+    ReturnStatementParsingResult ModuleParser::parseReturnStatement(StatementParsingContext context) {
         SourceLocation firstLoc = locate();
 
         if (!match(TokenKind::RETURN)) {
             throw SyntaxError("Expected 'return' keyword", locate());
         }
 
-        if (stmtEnd()) {
+        if (stmtEnd(context)) {
             SourceLocation lastLoc = locate();
 
             auto node = std::make_unique<ReturnStatementNode>(nullptr, firstLoc, lastLoc);
@@ -4222,14 +4263,14 @@ namespace vnlc {
         return { .statement = std::move(node) };
     }
 
-    BreakStatementParsingResult ModuleParser::parseBreakStatement() {
+    BreakStatementParsingResult ModuleParser::parseBreakStatement(StatementParsingContext context) {
         SourceLocation firstLoc = locate();
 
         if (!match(TokenKind::BREAK)) {
             throw SyntaxError("Expected 'break' keyword", locate());
         }
 
-        if (stmtEnd()) {
+        if (stmtEnd(context)) {
             SourceLocation lastLoc = locate();
 
             auto node = std::make_unique<BreakStatementNode>(nullptr, firstLoc, lastLoc);
@@ -4247,14 +4288,14 @@ namespace vnlc {
         return { .statement = std::move(node) };
     }
 
-    ContinueStatementParsingResult ModuleParser::parseContinueStatement() {
+    ContinueStatementParsingResult ModuleParser::parseContinueStatement(StatementParsingContext context) {
         SourceLocation firstLoc = locate();
 
         if (!match(TokenKind::CONTINUE)) {
             throw SyntaxError("Expected 'continue' keyword", locate());
         }
 
-        if (stmtEnd()) {
+        if (stmtEnd(context)) {
             SourceLocation lastLoc = locate();
 
             auto node = std::make_unique<ContinueStatementNode>(nullptr, firstLoc, lastLoc);

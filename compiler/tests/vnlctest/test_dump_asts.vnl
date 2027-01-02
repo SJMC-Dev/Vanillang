@@ -515,6 +515,18 @@ func statements(player: Player, values: list, info: dict) -> int {
         total += next
     }
 
+    do {
+        total += 1
+    } while (total < limit)
+
+    do total -= 1 while (total > 0)
+
+    label retry do {
+        unless (let next = poll()) continue retry
+        total += next
+    }
+    while (total < limit)
+
     label outer for (let i in 0..9) {
         label inner while (true) {
             if (i % 2 == 0) continue outer

@@ -524,4 +524,8 @@ namespace vnlc {
     struct WhileStatementParsingResult {
         std::unique_ptr<WhileStatementNode> statement;
     };
+
+    struct DoWhileStatementParsingResult {
+        std::unique_ptr<DoWhileStatementNode> statement;
+    };
 } // namespace vnlc
