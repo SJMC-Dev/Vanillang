@@ -406,7 +406,7 @@ func someFunc(x...) {
 ```vanillang
 func save<T>(data: T) -> void {
     const names = reflect.memberNames<T>()
-    let T(fields...) = data
+    let (fields...) = data
     for (const i in 0..(countof(fields) - 1)) {
         let name: string? = names[i]
         writeField(name!, fields[i])
@@ -476,7 +476,7 @@ struct Array<T, N: int> {
 
 ### 枚举成员与 record 的解构语法
 
-在变量声明处可以对 `record` 使用解构语法：
+在变量声明处可以对 `record` 使用解构语法，括号前面不写类型名：
 
 ```vanillang
 record Vec3<T> where numeric<T> {
@@ -485,10 +485,15 @@ record Vec3<T> where numeric<T> {
     z: T
 }
 
-let Vec3<int>(x, y, z) = someFunc() # returns a Vec3<int>
+record Vec2<T> where numeric<T> {
+    x: T
+    z: T
+}
+
+let (x, y, z) = someFunc() # returns a Vec3<int>
 ```
 
-在 `instanceof` 和 `switch-let` 类型匹配中，可以直接对枚举成员使用解构语法：
+在 `instanceof` 和 `switch-let` 类型匹配中，可以直接对枚举成员或 `record` 使用解构语法：
 
 ```vanillang
 func proc() {
@@ -498,6 +503,20 @@ func proc() {
         }
         case Error(message) -> {
             world.print(f"error: $(message)")
+        }
+    }
+}
+
+func norm<C: generic>(vec: C<float>) -> float {
+    switch (let v = vec) {
+        case Vec3<float>(x, y, z) -> {
+            return (x ** 2 + y ** 2 + z ** 2) ** 0.5
+        }
+        case Vec2<float>(x, z) -> {
+            return (x ** 2 + z ** 2) ** 0.5
+        }
+        default -> {
+            return 0
         }
     }
 }
